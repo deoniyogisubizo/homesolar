@@ -2,11 +2,12 @@
 
 import Image from "next/image";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Check, Star } from "lucide-react";
+import { ArrowRight, Check, Star, MessageSquare } from "lucide-react";
 import { ProductIcon } from "@/components/product/ProductIcon";
+import { ProductQA } from "@/components/product/ProductQA";
 import type { Product, Review } from "@/types";
 
-type Tab = "details" | "reviews" | "shipping";
+type Tab = "details" | "reviews" | "qa" | "shipping";
 
 const REVIEWS_PER_PAGE = 6;
 
@@ -14,10 +15,16 @@ export function ProductTabs({
   product,
   initialReviews,
   initialReviewTotal,
+  customerId,
+  customerName,
+  autoPublish,
 }: {
   product: Product;
   initialReviews: Review[];
   initialReviewTotal: number;
+  customerId?: string | null;
+  customerName?: string | null;
+  autoPublish: boolean;
 }) {
   const [activeTab, setActiveTab] = useState<Tab>("details");
   const [reviews, setReviews] = useState(initialReviews);
@@ -122,6 +129,9 @@ return (
             <TabButton active={activeTab === "reviews"} onClick={() => selectTab("reviews")}>
               Reviews ({reviewCount})
             </TabButton>
+            <TabButton active={activeTab === "qa"} onClick={() => selectTab("qa")}>
+              <MessageSquare className="h-4 w-4 inline mr-1" /> Q&A
+            </TabButton>
             <TabButton active={activeTab === "shipping"} onClick={() => selectTab("shipping")}>
               Shipping & Returns
             </TabButton>
@@ -155,7 +165,16 @@ return (
               </div>
             ) : null}
 
-            {activeTab === "reviews" ? (
+            {activeTab === "qa" ? (
+              <div>
+                <ProductQA
+                  productId={product.id}
+                  customerId={customerId ?? null}
+                  customerName={customerName ?? null}
+                  autoPublish={autoPublish}
+                />
+              </div>
+            ) : activeTab === "reviews" ? (
               <div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   <span className="text-[28px] font-bold leading-none text-ink">{average.toFixed(1)}</span>

@@ -10,16 +10,18 @@ import { HeaderCounts } from "@/components/layout/HeaderCounts";
 import { MobileMenu } from "@/components/layout/MobileMenu";
 import { TopBar } from "@/components/layout/TopBar";
 import type { ContactSettings } from "@/lib/admin/settings-defaults";
-import type { SiteContentData } from "@/types";
+import type { NavCategory, SiteContentData } from "@/types";
 
 export function Header({
   content,
   brand,
   contact,
+  categories,
 }: {
   content: SiteContentData;
   brand: { name: string; logo: string };
   contact: ContactSettings;
+  categories: NavCategory[];
 }) {
   const { header } = content;
   const pathname = usePathname();
@@ -55,7 +57,7 @@ export function Header({
       <div className="container-page lg:hidden">
         <div className="flex h-[66px] items-center justify-between gap-3">
           <div className={`flex items-center ${searchCollapsed ? "gap-1.5" : "gap-0"}`}>
-            <MobileMenu header={header} />
+            <MobileMenu header={header} categories={categories} />
             {header.searchEnabled ? (
               <Link
                 href="/search"
@@ -168,30 +170,60 @@ export function Header({
           }`}
         >
           <div className="flex h-[48px] items-center justify-start gap-6 whitespace-nowrap sm:justify-center xl:gap-8">
-            {header.nav.map((item) => (
-              <div key={item.label} className="group relative flex h-full items-center">
-                <Link
-                  href={item.href}
-                  className="flex items-center gap-1.5 text-[13px] font-medium tracking-[0.05em] text-muted transition-colors hover:text-navy"
-                >
-                  {item.label}
-                  {item.children?.length ? <ChevronDown className="h-4 w-4" strokeWidth={1.9} /> : null}
-                </Link>
-                {item.children?.length ? (
-                  <div className="pointer-events-none absolute left-1/2 top-[calc(100%-2px)] z-50 w-[230px] -translate-x-1/2 translate-y-2 rounded-[4px] border border-line bg-white p-2 opacity-0 shadow-[0_18px_45px_rgba(1,38,78,0.12)] transition-all duration-150 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100">
-                    {item.children.map((child) => (
-                      <Link
-                        key={child.label}
-                        href={child.href}
-                        className="block rounded-[3px] px-3 py-2.5 text-[14px] font-medium tracking-[0.02em] text-muted transition-colors hover:bg-brand-pale hover:text-navy"
-                      >
-                        {child.label}
-                      </Link>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ))}
+            {header.nav.map((item) => {
+              const isCategoryMenu = item.source === "categories";
+              const children = isCategoryMenu
+                ? categories.map((category) => ({
+                    label: category.name,
+                    href: `/category/${category.slug}`,
+                  }))
+                : (item.children ?? []);
+
+              return (
+                <div key={item.label} className="group relative flex h-full items-center">
+                  <Link
+                    href={item.href}
+                    className="flex items-center gap-1.5 text-[13px] font-medium tracking-[0.05em] text-muted transition-colors hover:text-navy"
+                  >
+                    {item.label}
+                    {children.length ? <ChevronDown className="h-4 w-4" strokeWidth={1.9} /> : null}
+                  </Link>
+                  {children.length ? (
+                    <div
+                      className={`pointer-events-none absolute top-[calc(100%-2px)] z-50 translate-y-2 rounded-[4px] border border-line bg-white opacity-0 shadow-[0_18px_45px_rgba(1,38,78,0.12)] transition-all duration-150 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100 ${
+                        isCategoryMenu
+                          ? "left-0 w-[min(440px,calc(100vw-3rem))] p-3"
+                          : "left-1/2 w-[230px] -translate-x-1/2 p-2"
+                      }`}
+                    >
+                      {isCategoryMenu ? (
+                        <div className="flex max-h-[min(360px,60vh)] flex-wrap gap-2 overflow-y-auto">
+                          {children.map((child) => (
+                            <Link
+                              key={child.href}
+                              href={child.href}
+                              className="inline-flex items-center rounded-full border border-line bg-white px-3.5 py-1.5 text-[13px] font-medium tracking-[0.01em] text-muted transition-colors hover:border-brand hover:bg-brand-pale hover:text-navy"
+                            >
+                              {child.label}
+                            </Link>
+                          ))}
+                        </div>
+                      ) : (
+                        children.map((child) => (
+                          <Link
+                            key={child.label}
+                            href={child.href}
+                            className="block rounded-[3px] px-3 py-2.5 text-[14px] font-medium tracking-[0.02em] text-muted transition-colors hover:bg-brand-pale hover:text-navy"
+                          >
+                            {child.label}
+                          </Link>
+                        ))
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
         </nav>
       )}

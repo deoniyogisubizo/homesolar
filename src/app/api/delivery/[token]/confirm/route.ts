@@ -32,8 +32,10 @@ export async function POST(
   const { token } = await context.params;
 
   const ip = await getClientIp();
-  const allowedByIp = checkRateLimit(`delivery:confirm:ip:${ip}`, 10, 60 * 1000);
-  const allowedByToken = checkRateLimit(`delivery:confirm:token:${token}`, 10, 60 * 1000);
+  const [allowedByIp, allowedByToken] = await Promise.all([
+    checkRateLimit(`delivery:confirm:ip:${ip}`, 10, 60 * 1000),
+    checkRateLimit(`delivery:confirm:token:${token}`, 10, 60 * 1000),
+  ]);
   if (!allowedByIp || !allowedByToken) {
     return NextResponse.json({ ok: false, error: "Too many delivery attempts. Try again later." }, { status: 429 });
   }

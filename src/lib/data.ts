@@ -20,6 +20,7 @@ import {
 import type {
   Category as CategoryType,
   HeroProduct as HeroProductType,
+  NavCategory as NavCategoryType,
   Product as ProductType,
   Review as ReviewType,
   ReviewSummary,
@@ -192,6 +193,27 @@ export async function getInStockCategories(): Promise<CategoryType[]> {
   return categories
     .map((category) => serializeCategory(category, countByCategory.get(category._id.toString()) ?? 0))
     .filter((category) => (countByCategory.get(category.id) ?? 0) > 0);
+}
+
+/**
+ * Categories shown in the storefront navigation dropdown.
+ * Read straight from the database so the menu always matches the catalogue.
+ */
+export async function getNavCategories(): Promise<NavCategoryType[]> {
+  cacheLife("minutes");
+  cacheTag("categories");
+
+  await connectToDatabase();
+  const categories = await Category.find(PUBLIC_CATEGORY)
+    .sort({ order: 1, name: 1 })
+    .select("name slug")
+    .lean();
+
+  return categories.map((category) => ({
+    id: category._id.toString(),
+    name: category.name,
+    slug: category.slug,
+  }));
 }
 
 export async function getCategoryBySlug(slug: string): Promise<CategoryType | null> {
@@ -867,6 +889,7 @@ export async function getSitemapEntries() {
   });
 
   const staticPages = [
+    { slug: "categories", updatedAt: null as Date | null, images: [] as string[] },
     { slug: "contact", updatedAt: null as Date | null, images: [] as string[] },
     { slug: "privacy-policy", updatedAt: null as Date | null, images: [] as string[] },
     { slug: "terms-and-conditions", updatedAt: null as Date | null, images: [] as string[] },

@@ -4,7 +4,7 @@ dotenv.config({ path: ".env.local" });
 import { connectToDatabase } from "@/lib/mongodb";
 import { Order } from "@/models/Order";
 import { generateInvoicePdf, generateDeliverySlipPdf } from "@/lib/invoices/pdf";
-import { toInvoiceSnapshot, getInvoiceSettings } from "@/lib/invoices";
+import { getInvoiceSettings } from "@/lib/invoices";
 import { getSetting } from "@/lib/admin/settings";
 import fs from "fs/promises";
 

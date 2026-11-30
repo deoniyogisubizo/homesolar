@@ -45,7 +45,7 @@ interface QueuedEvent extends EventPayload {
   timestamp: number;
 }
 
-let eventQueue: QueuedEvent[] = [];
+const eventQueue: QueuedEvent[] = [];
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let isFlushInProgress = false;
 

@@ -4,10 +4,15 @@ import { ArrowDown, ArrowUp, ExternalLink, Link2, Plus, Trash2 } from "lucide-re
 import { saveNavigationAction } from "@/app/(admin)/admin/(dashboard)/storefront/actions";
 import { Field, FieldGrid, FormSection } from "@/components/admin/FormSection";
 import { SettingsSectionForm, fieldError, useSectionForm } from "@/components/admin/settings/SettingsForm";
-import type { SiteContentData } from "@/types";
+import type { NavCategory, SiteContentData } from "@/types";
 
 type NavigationValues = {
-  nav: Array<{ label: string; href: string; children: Array<{ label: string; href: string }> }>;
+  nav: Array<{
+    label: string;
+    href: string;
+    children: Array<{ label: string; href: string }>;
+    source?: "categories";
+  }>;
   searchEnabled: boolean;
   searchPlaceholder: string;
   currency: string;
@@ -22,6 +27,7 @@ function normalize(header: SiteContentData["header"]): NavigationValues {
       label: link.label,
       href: link.href,
       children: (link.children ?? []).map((child) => ({ label: child.label, href: child.href })),
+      source: link.source,
     })),
     searchEnabled: header.searchEnabled,
     searchPlaceholder: header.searchPlaceholder,
@@ -46,7 +52,13 @@ function splitList(value: string, upper = false) {
     .filter(Boolean);
 }
 
-export function NavigationManager({ initial }: { initial: SiteContentData["header"] }) {
+export function NavigationManager({
+  initial,
+  categories,
+}: {
+  initial: SiteContentData["header"];
+  categories: NavCategory[];
+}) {
   const form = useSectionForm(normalize(initial), saveNavigationAction);
   const { value, setValue } = form;
 
@@ -59,6 +71,13 @@ export function NavigationManager({ initial }: { initial: SiteContentData["heade
       children: value.nav[linkIndex].children.map((child, position) =>
         position === childIndex ? { ...child, ...patch } : child,
       ),
+    });
+  };
+
+  const toggleCategorySource = (index: number, enabled: boolean) => {
+    updateLink(index, {
+      source: enabled ? "categories" : undefined,
+      children: enabled ? [] : value.nav[index].children,
     });
   };
 
@@ -144,59 +163,99 @@ export function NavigationManager({ initial }: { initial: SiteContentData["heade
                   </div>
 
                   <div className="mt-3">
-                    <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 text-[11px] font-medium text-admin-muted">
-                        <Link2 className="h-3 w-3" />
-                        Dropdown links
-                      </span>
-                      {link.children.length < 20 ? (
-                        <button
-                          type="button"
-                          onClick={() => updateLink(index, { children: [...link.children, { label: "", href: "/" }] })}
-                          className="inline-flex h-7 items-center gap-1 rounded-[4px] px-2 text-[11px] font-medium text-brand-deep hover:bg-brand-pale"
-                        >
-                          <Plus className="h-3 w-3" />
-                          Add dropdown link
-                        </button>
-                      ) : null}
-                    </div>
-                    {link.children.length ? (
-                      <div className="mt-2 space-y-1.5 border-l-2 border-admin-line pl-3">
-                        {link.children.map((child, childIndex) => (
-                          <div key={childIndex} className="grid gap-1.5 sm:grid-cols-[1fr_1.3fr_32px]">
-                            <input
-                              className="admin-field h-8 text-[12px]"
-                              aria-label={`Menu item ${index + 1} dropdown label ${childIndex + 1}`}
-                              placeholder="Label"
-                              value={child.label}
-                              onChange={(event) => updateChild(index, childIndex, { label: event.target.value })}
-                            />
-                            <input
-                              className="admin-field h-8 text-[12px]"
-                              aria-label={`Menu item ${index + 1} dropdown link ${childIndex + 1}`}
-                              placeholder="/about-us"
-                              value={child.href}
-                              onChange={(event) => updateChild(index, childIndex, { href: event.target.value })}
-                            />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateLink(index, {
-                                  children: link.children.filter((_, position) => position !== childIndex),
-                                })
-                              }
-                              className="flex h-8 w-8 items-center justify-center rounded-[4px] text-admin-muted hover:bg-danger-pale hover:text-danger"
-                              aria-label={`Remove dropdown link ${childIndex + 1}`}
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </button>
+                    <label className="flex items-start gap-2 text-[12px] font-medium text-ink">
+                      <input
+                        type="checkbox"
+                        checked={link.source === "categories"}
+                        onChange={(event) => toggleCategorySource(index, event.target.checked)}
+                        className="mt-0.5 h-4 w-4"
+                      />
+                      Fill this dropdown with the live categories from the database
+                    </label>
+
+                    {link.source === "categories" ? (
+                      <div className="mt-2 rounded-[6px] border border-admin-line bg-tile/60 p-3">
+                        <p className="text-[11px] font-semibold text-admin-muted">
+                          {categories.length} categor{categories.length === 1 ? "y" : "ies"} in the database
+                        </p>
+                        {categories.length ? (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {categories.map((category) => (
+                              <span
+                                key={category.id}
+                                className="inline-flex items-center rounded-full border border-admin-line bg-white px-2.5 py-1 text-[11px] font-medium text-ink"
+                              >
+                                {category.name}
+                              </span>
+                            ))}
                           </div>
-                        ))}
+                        ) : (
+                          <p className="mt-1.5 text-[11px] text-admin-muted">
+                            No active categories yet. Add one in the Categories section.
+                          </p>
+                        )}
+                        <p className="admin-help mt-2">
+                          The storefront menu follows the database automatically. New, renamed or deactivated categories
+                          appear in the dropdown without touching this form.
+                        </p>
                       </div>
                     ) : (
-                      <p className="mt-1.5 text-[11px] text-admin-muted">
-                        No dropdown links. This item links directly to its URL.
-                      </p>
+                      <>
+                        <div className="mt-3 flex items-center justify-between">
+                          <span className="flex items-center gap-1.5 text-[11px] font-medium text-admin-muted">
+                            <Link2 className="h-3 w-3" />
+                            Dropdown links
+                          </span>
+                          {link.children.length < 20 ? (
+                            <button
+                              type="button"
+                              onClick={() => updateLink(index, { children: [...link.children, { label: "", href: "/" }] })}
+                              className="inline-flex h-7 items-center gap-1 rounded-[4px] px-2 text-[11px] font-medium text-brand-deep hover:bg-brand-pale"
+                            >
+                              <Plus className="h-3 w-3" />
+                              Add dropdown link
+                            </button>
+                          ) : null}
+                        </div>
+                        {link.children.length ? (
+                          <div className="mt-2 space-y-1.5 border-l-2 border-admin-line pl-3">
+                            {link.children.map((child, childIndex) => (
+                              <div key={childIndex} className="grid gap-1.5 sm:grid-cols-[1fr_1.3fr_32px]">
+                                <input
+                                  className="admin-field h-8 text-[12px]"
+                                  aria-label={`Menu item ${index + 1} dropdown label ${childIndex + 1}`}
+                                  placeholder="Label"
+                                  value={child.label}
+                                  onChange={(event) => updateChild(index, childIndex, { label: event.target.value })}
+                                />
+                                <input
+                                  className="admin-field h-8 text-[12px]"
+                                  aria-label={`Menu item ${index + 1} dropdown link ${childIndex + 1}`}
+                                  placeholder="/about-us"
+                                  value={child.href}
+                                  onChange={(event) => updateChild(index, childIndex, { href: event.target.value })}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateLink(index, {
+                                      children: link.children.filter((_, position) => position !== childIndex),
+                                    })
+                                  }
+                                  className="flex h-8 w-8 items-center justify-center rounded-[4px] text-admin-muted hover:bg-danger-pale hover:text-danger"
+                                  aria-label={`Remove dropdown link ${childIndex + 1}`}
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="mt-1.5 text-[11px] text-admin-muted">
+                            No dropdown links. This item links directly to its URL.
+                          </p>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
@@ -278,7 +337,22 @@ export function NavigationManager({ initial }: { initial: SiteContentData["heade
               {value.nav.map((link, index) => (
                 <li key={index}>
                   <span className="font-medium">{link.label || "Untitled"}</span>
-                  {link.children.length ? (
+                  {link.source === "categories" ? (
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {categories.length ? (
+                        categories.map((category) => (
+                          <span
+                            key={category.id}
+                            className="inline-flex items-center rounded-full border border-admin-line bg-tile px-2 py-0.5 text-[10px] font-medium text-ink"
+                          >
+                            {category.name}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-[11px] text-admin-muted">No categories in the database.</span>
+                      )}
+                    </div>
+                  ) : link.children.length ? (
                     <ul className="mt-1 space-y-0.5 border-l border-admin-line pl-3 text-[11px] text-admin-muted">
                       {link.children.map((child, childIndex) => (
                         <li key={childIndex}>{child.label || "Untitled"}</li>

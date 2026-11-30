@@ -52,7 +52,7 @@ async function getCartDetails(sessionId: string): Promise<{
   return { items, value, userId: undefined, phone: undefined, email: undefined };
 }
 
-async function createIncentiveCoupon(cartValue: number): Promise<Types.ObjectId | null> {
+async function createIncentiveCoupon(): Promise<Types.ObjectId | null> {
   const incentiveConfig = STAGE_CONFIG[2].incentive;
   if (!incentiveConfig) return null;
   
@@ -108,7 +108,7 @@ async function sendStageMessage(
   };
 
   if (stage === "incentive" && config?.incentive) {
-    const couponId = await createIncentiveCoupon(cartDetails.value);
+    const couponId = await createIncentiveCoupon();
     if (couponId) {
       await CartAbandonment.updateOne(
         { sessionId: abandonment.sessionId },
@@ -202,7 +202,6 @@ export async function detectAbandonedCarts(): Promise<number> {
 export async function processAbandonmentMessages(cartUrlBase = "/cart"): Promise<{ sent: number; errors: number }> {
   await connectToDatabase();
 
-  const now = new Date();
   const abandoned = await CartAbandonment.find({
     recovered: false,
     messageCount: { $lt: cartAbandonment.maxMessagesPerCart },

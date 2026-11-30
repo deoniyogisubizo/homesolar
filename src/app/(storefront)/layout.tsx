@@ -2,13 +2,14 @@ import { CurrencyProvider } from "@/components/currency/CurrencyProvider";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { getSetting } from "@/lib/admin/settings";
-import { getSiteContent } from "@/lib/data";
+import { getNavCategories, getSiteContent } from "@/lib/data";
 
 export default async function StorefrontLayout({ children }: { children: React.ReactNode }) {
-  const [content, general, contact] = await Promise.all([
+  const [content, general, contact, navCategories] = await Promise.all([
     getSiteContent(),
     getSetting("general"),
     getSetting("contact"),
+    getNavCategories(),
   ]);
 
   if (general.maintenanceMode) {
@@ -27,7 +28,12 @@ export default async function StorefrontLayout({ children }: { children: React.R
 
   return (
     <CurrencyProvider>
-      <Header content={content} brand={{ name: general.storeName, logo: general.logo }} contact={contact} />
+      <Header
+        content={content}
+        brand={{ name: general.storeName, logo: general.logo }}
+        contact={contact}
+        categories={navCategories}
+      />
       <main className="flex-1">{children}</main>
       <Footer
         content={content}

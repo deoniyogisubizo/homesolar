@@ -16,6 +16,7 @@ import {
   invoiceSettingsSchema,
   newsletterSettingsSchema,
   notificationSettingsSchema,
+  personalizationSettingsSchema,
   seoSettingsSchema,
   shippingSettingsSchema,
   smtpSettingsSchema,
@@ -47,6 +48,7 @@ function tagsFor(key: SectionKey): Array<"settings" | "site-content" | "homepage
   if (key === "shipping") return ["settings", "products", "site-content"];
   if (key === "seo") return ["settings", "site-content"];
   if (key === "whatsappOrder") return ["settings", "products"];
+  if (key === "personalization") return ["settings", "products", "homepage"];
   return ["settings"];
 }
 
@@ -68,6 +70,7 @@ async function persist<K extends SectionKey>(
       newsletter: "newsletter:write",
       whatsappOrder: "contact:write",
       invoices: "settings:write",
+      personalization: "settings:write",
     } as const;
     const session = await requirePermission(permission[key]);
     const parsed = schema.safeParse(input);
@@ -115,6 +118,15 @@ export async function saveInvoiceSettingsAction(input: unknown) {
 
 export async function saveNewsletterSettingsAction(input: unknown) {
   return persist("newsletter", newsletterSettingsSchema, input, "Updated newsletter settings");
+}
+
+export async function savePersonalizationSettingsAction(input: unknown) {
+  return persist(
+    "personalization",
+    personalizationSettingsSchema,
+    input,
+    "Updated personalization and tools settings",
+  );
 }
 
 export async function saveSmtpSettingsAction(input: unknown): Promise<ActionResult<null>> {

@@ -1,4 +1,10 @@
-import { roundMoney } from "@/lib/pricing";
+import {
+  addMoney,
+  minMoney,
+  mulMoney,
+  percentOfMoney,
+  roundMoney,
+} from "@/lib/money";
 
 export type CouponType = "percent" | "fixed" | "free_shipping";
 
@@ -62,7 +68,7 @@ export function couponStatus(
 }
 
 export function lineTotal(line: CouponLine) {
-  return roundMoney(line.unitPrice * line.quantity);
+  return mulMoney(line.unitPrice, line.quantity);
 }
 
 export function eligibleSubtotal(coupon: Pick<CouponRules, "scope" | "productIds" | "categoryIds">, lines: CouponLine[]) {
@@ -71,7 +77,7 @@ export function eligibleSubtotal(coupon: Pick<CouponRules, "scope" | "productIds
     if (coupon.scope === "products") return coupon.productIds.includes(line.productId);
     return Boolean(line.categoryId && coupon.categoryIds.includes(line.categoryId));
   });
-  return roundMoney(matching.reduce((total, line) => total + lineTotal(line), 0));
+  return addMoney(...matching.map(lineTotal));
 }
 
 export function evaluateCoupon(
@@ -116,12 +122,12 @@ export function evaluateCoupon(
 
   const raw =
     coupon.type === "percent"
-      ? (eligible * Math.min(Math.max(coupon.value, 0), 100)) / 100
+      ? percentOfMoney(eligible, Math.min(Math.max(coupon.value, 0), 100))
       : Math.max(coupon.value, 0);
 
-  let discount = roundMoney(Math.min(raw, eligible));
+  let discount = minMoney(roundMoney(raw), eligible);
   if (typeof coupon.maxDiscount === "number" && coupon.maxDiscount > 0) {
-    discount = roundMoney(Math.min(discount, coupon.maxDiscount));
+    discount = minMoney(discount, coupon.maxDiscount);
   }
 
   return {

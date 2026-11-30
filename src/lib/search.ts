@@ -1,7 +1,6 @@
 import { Types, PipelineStage } from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Product } from "@/models/Product";
-import { PopularityScore } from "@/models/PopularityScore";
 import { SearchSynonym } from "@/models/SearchSynonym";
 import { Event } from "@/models/Event";
 import { COMMERCE_CONFIG } from "@/lib/commerce-config";
@@ -146,13 +145,13 @@ async function atlasSearch(query: string, limit: number): Promise<SearchResult[]
 }
 
 async function textSearchFallback(query: string, limit: number): Promise<SearchResult[]> {
-  const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
+  // $text is not a regular expression: escaping punctuation turns a normal
+  // search such as "550W panel" into a phrase with literal backslashes.
   const pipeline: PipelineStage[] = [
     {
       $match: {
         publishStatus: "active",
-        $text: { $search: escapedQuery },
+        $text: { $search: query },
       },
     },
     {

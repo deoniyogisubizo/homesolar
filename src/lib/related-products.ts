@@ -60,7 +60,6 @@ async function getCoPurchasePairs(): Promise<CoPurchasePair[]> {
     if (productAOrders === 0 || productBOrders === 0) continue;
 
     const confidenceA = count / productAOrders;
-    const confidenceB = count / productBOrders;
     const lift = (count * productOrders.size) / (productAOrders * productBOrders);
 
     if (confidenceA >= relatedProducts.confidenceThreshold && lift >= relatedProducts.liftThreshold) {
@@ -94,6 +93,14 @@ async function buildFallbackRelations(): Promise<Array<{
     .lean();
 
   const byCategory = new Map<string, Types.ObjectId[]>();
+  const byId = new Map(products.map((product) => [product._id.toString(), product]));
+  const tagSets = new Map(
+    products.map((product) => [
+      product._id.toString(),
+      new Set(product.tags.map((tag) => tag.toLowerCase())),
+    ]),
+  );
+
   for (const p of products) {
     const cat = p.category.toString();
     if (!byCategory.has(cat)) byCategory.set(cat, []);
@@ -114,14 +121,14 @@ async function buildFallbackRelations(): Promise<Array<{
     for (const candidateId of sameCategory) {
       if (candidateId.equals(product._id)) continue;
 
-      const candidate = products.find((p) => p._id.equals(candidateId));
+      const candidate = byId.get(candidateId.toString());
       if (!candidate) continue;
 
       const priceRatio = Math.min(product.price, candidate.price) / Math.max(product.price, candidate.price);
       if (priceRatio < 1 - relatedProducts.fallbackPriceBandPct) continue;
 
-      const tagSetA = new Set(product.tags.map((t) => t.toLowerCase()));
-      const tagSetB = new Set(candidate.tags.map((t) => t.toLowerCase()));
+      const tagSetA = tagSets.get(product._id.toString()) ?? new Set<string>();
+      const tagSetB = tagSets.get(candidateId.toString()) ?? new Set<string>();
       const tagSim = jaccardSimilarity(tagSetA, tagSetB);
 
       let score = 0;

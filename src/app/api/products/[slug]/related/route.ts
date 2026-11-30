@@ -10,7 +10,7 @@ async function getCachedRelatedProducts(
   productId: Types.ObjectId,
   limit: number,
   type: string,
-): Promise<{ products: any[]; type: string }> {
+): Promise<{ products: unknown[]; type: string }> {
   "use cache";
   cacheLife("minutes");
   cacheTag("related-products");

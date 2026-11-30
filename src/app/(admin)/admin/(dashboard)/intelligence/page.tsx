@@ -6,15 +6,10 @@ import {
   TrendingUp,
   Search,
   Package,
-  AlertTriangle,
   Users,
   DollarSign,
   Shield,
   RefreshCw,
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  Zap,
   Star,
   Target,
   CheckCircle2,
@@ -122,19 +117,6 @@ function SegmentBadge({ segment }: { segment: string }) {
   );
 }
 
-function DecisionBadge({ decision }: { decision: string }) {
-  const colors: Record<string, string> = {
-    auto_approve: "bg-emerald-100 text-emerald-700",
-    manual_review: "bg-amber-100 text-amber-700",
-    hold: "bg-red-100 text-red-700",
-  };
-  return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${colors[decision] ?? "bg-gray-100 text-gray-700"}`}>
-      {decision.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase())}
-    </span>
-  );
-}
-
 function toTrendingRows(items: TrendingProduct[]): AdminTableRow[] {
   return items.map((item) => ({
     id: item.productId,
@@ -209,9 +191,8 @@ export default function IntelligencePage() {
   const [promotions, setPromotions] = useState<ActivePromotion[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchData = async () => {
-    setLoading(true);
-    setError(null);
+  const fetchData = async ({ silent = false }: { silent?: boolean } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const [trendingRes, zeroRes, abandonmentRes, fraudRes, restockRes, segmentsRes, loyaltyRes, promosRes] = await Promise.all([
         fetch("/api/admin/intelligence/trending").then((r) => r.json()),
@@ -224,6 +205,7 @@ export default function IntelligencePage() {
         fetch("/api/admin/intelligence/promotions").then((r) => r.json()),
       ]);
 
+      setError(null);
       if (trendingRes.ok) setTrending(trendingRes.products ?? []);
       if (zeroRes.ok) setZeroResults(zeroRes.queries ?? []);
       if (abandonmentRes.ok) setAbandonment(abandonmentRes);
@@ -240,7 +222,9 @@ export default function IntelligencePage() {
   };
 
   useEffect(() => {
-    fetchData();
+    void (async () => {
+      await fetchData({ silent: true });
+    })();
   }, []);
 
   if (loading) {
@@ -302,7 +286,7 @@ export default function IntelligencePage() {
         description="AI-powered insights and automation metrics."
         breadcrumbs={[{ label: "Intelligence" }]}
         action={
-          <button onClick={fetchData} className="inline-flex items-center gap-2 h-9 rounded-[6px] border border-admin-line bg-white px-3 text-[12px] font-medium text-ink hover:bg-tile">
+          <button onClick={() => void fetchData()} className="inline-flex items-center gap-2 h-9 rounded-[6px] border border-admin-line bg-white px-3 text-[12px] font-medium text-ink hover:bg-tile">
             <RefreshCw className="h-4 w-4" />
             Refresh
           </button>

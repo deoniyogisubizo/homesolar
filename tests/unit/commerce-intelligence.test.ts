@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 
 describe("Commerce Intelligence - Trending Scores", () => {
   const EVENT_WEIGHTS = { purchase: 5, cart_add: 2, wishlist: 1.5, view: 0.5 };
@@ -126,7 +126,6 @@ describe("Commerce Intelligence - Fraud Scoring", () => {
 });
 
 describe("Commerce Intelligence - Inventory Forecasting", () => {
-  const VELOCITY_WINDOWS = [7, 14, 30];
   const VELOCITY_WEIGHTS = [0.5, 0.3, 0.2];
   const SAFETY_STOCK_DAYS = 7;
   const LEAD_TIME_DAYS = 14;

@@ -23,12 +23,9 @@ export const DEFAULT_SITE_CONTENT: SiteContentData = {
       { label: "Home", href: "/" },
       {
         label: "Categories",
-        href: "/category/solar-panels",
-        children: [
-          { label: "Solar Panels", href: "/category/solar-panels" },
-          { label: "Inverters", href: "/category/inverters" },
-          { label: "Batteries", href: "/category/batteries" },
-        ],
+        href: "/categories",
+        source: "categories",
+        children: [],
       },
       {
         label: "Products",

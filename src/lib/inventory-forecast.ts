@@ -42,7 +42,7 @@ async function getSalesData(windowDays: number): Promise<SalesData[]> {
   return Array.from(byProduct.values());
 }
 
-function calculateWeightedVelocity(dailySales: Map<string, number>, windows: readonly number[]): number {
+function calculateWeightedVelocity(dailySales: Map<string, number>): number {
   const today = new Date();
   const last7Days: number[] = [];
   const last14Days: number[] = [];
@@ -74,7 +74,6 @@ export async function computeInventoryForecasts(): Promise<{ updated: number; al
     .select("_id stock lowStockThreshold")
     .lean();
 
-  const productIds = products.map((p) => p._id);
   const productMap = new Map(products.map((p) => [p._id.toString(), p]));
 
   const salesData30 = await getSalesData(30);
@@ -96,7 +95,7 @@ export async function computeInventoryForecasts(): Promise<{ updated: number; al
     const velocity7d = calculateVelocity(sales.dailySales, 7);
     const velocity14d = calculateVelocity(sales.dailySales, 14);
     const velocity30d = calculateVelocity(sales.dailySales, 30);
-    const weightedVelocity = calculateWeightedVelocity(sales.dailySales, inventory.velocityWindows);
+    const weightedVelocity = calculateWeightedVelocity(sales.dailySales);
 
     const stock = product.stock ?? 0;
     const daysOfStockLeft = weightedVelocity > 0 ? stock / weightedVelocity : Infinity;

@@ -193,6 +193,49 @@ export type NewsletterSettings = {
   doubleOptIn: boolean;
 };
 
+export type PersonalizationSettings = {
+  enabled: boolean;
+  recentlyViewed: {
+    enabled: boolean;
+    limit: number;
+  };
+  recentSearches: {
+    enabled: boolean;
+    limit: number;
+  };
+  smartFeed: {
+    enabled: boolean;
+    limit: number;
+    sessionTtlHours: number;
+    decayHalfLifeDays: number;
+    explorationPercent: number;
+    diversityLambda: number;
+    candidatePoolMultiplier: number;
+    interestWeight: number;
+    popularityWeight: number;
+  };
+  compare: {
+    enabled: boolean;
+    maxItems: number;
+  };
+  solarCalculator: {
+    enabled: boolean;
+    defaultTariff: number;
+    defaultBackupHours: number;
+  };
+  leads: {
+    enabled: boolean;
+    consentText: string;
+  };
+  guides: {
+    enabled: boolean;
+  };
+  questions: {
+    enabled: boolean;
+    autoPublish: boolean;
+  };
+};
+
 export type SettingsMap = {
   general: GeneralSettings;
   contact: ContactSettings;
@@ -203,6 +246,7 @@ export type SettingsMap = {
   newsletter: NewsletterSettings;
   whatsappOrder: WhatsAppOrderSettings;
   invoices: InvoiceSettings;
+  personalization: PersonalizationSettings;
 };
 
 export const DEFAULT_ORDER_MESSAGE_TEMPLATE = `Hello {{customerName}},
@@ -317,6 +361,31 @@ export const DEFAULT_SETTINGS: SettingsMap = {
     checkoutHelperText:
       "Your order is saved first. WhatsApp opens with the details so our team can confirm delivery.",
     customerOrderEmail: false,
+  },
+  personalization: {
+    enabled: false,
+    recentlyViewed: { enabled: true, limit: 12 },
+    recentSearches: { enabled: true, limit: 8 },
+    smartFeed: {
+      enabled: true,
+      limit: 12,
+      sessionTtlHours: 24,
+      decayHalfLifeDays: 14,
+      explorationPercent: 15,
+      diversityLambda: 0.7,
+      candidatePoolMultiplier: 3,
+      interestWeight: 0.6,
+      popularityWeight: 0.3,
+    },
+    compare: { enabled: true, maxItems: 4 },
+    solarCalculator: { enabled: true, defaultTariff: 250, defaultBackupHours: 6 },
+    leads: {
+      enabled: true,
+      consentText:
+        "I agree to be contacted about this quote. My details are only used to prepare and follow up on the quote.",
+    },
+    guides: { enabled: true },
+    questions: { enabled: true, autoPublish: false },
   },
   invoices: {
     business: {

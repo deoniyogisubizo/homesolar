@@ -2,6 +2,19 @@ import { COMMERCE_CONFIG } from "@/lib/commerce-config";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Order } from "@/models/Order";
 import { getInvoiceSigningSecret, deriveDeliveryPin, hashDeliveryPin, verifyDeliveryPin } from "@/lib/invoices";
+import { getSetting } from "@/lib/admin/settings";
+import { toMinor } from "@/lib/money";
+import {
+  STORE_TIME_ZONE,
+  addBusinessDays,
+  isCutoffPassed as cutoffPassedInZone,
+} from "@/lib/time";
+
+export const DELIVERY_CONFIRMABLE_STATUSES = [
+  "confirmed",
+  "processing",
+  "out_for_delivery",
+] as const;
 
 const { delivery } = COMMERCE_CONFIG;
 
@@ -74,21 +87,15 @@ function getDistrictConfig(district: string): DistrictDeliveryConfig | null {
   return DISTRICT_CONFIG[normalized] ?? null;
 }
 
-function addBusinessDays(startDate: Date, days: number, weekendsCount = false): Date {
-  const result = new Date(startDate);
-  let added = 0;
-  while (added < days) {
-    result.setDate(result.getDate() + 1);
-    if (weekendsCount || (result.getDay() !== 0 && result.getDay() !== 6)) {
-      added++;
-    }
-  }
-  return result;
+function isCutoffPassed(cutoffHour: number): boolean {
+  return cutoffPassedInZone(cutoffHour);
 }
 
-function isCutoffPassed(cutoffHour: number): boolean {
-  const now = new Date();
-  return now.getHours() >= cutoffHour;
+function businessDate(days: number): Date {
+  return addBusinessDays(new Date(), days, {
+    timeZone: STORE_TIME_ZONE,
+    weekendsCount: delivery.weekendsCount,
+  });
 }
 
 export function calculateDelivery(input: DeliveryCalculationInput): DeliveryCalculationResult {
@@ -102,7 +109,7 @@ export function calculateDelivery(input: DeliveryCalculationInput): DeliveryCalc
       fee: 5000,
       standardDays: 3,
       expressDays: 2,
-      estimatedDeliveryDate: addBusinessDays(new Date(), 3, delivery.weekendsCount),
+      estimatedDeliveryDate: businessDate(3),
       isFreeShipping: itemsValue >= freeShippingThreshold,
       freeShippingRemaining: Math.max(0, freeShippingThreshold - itemsValue),
       cutoffPassed: isCutoffPassed(cutoffHour),
@@ -117,10 +124,13 @@ export function calculateDelivery(input: DeliveryCalculationInput): DeliveryCalc
   const finalFee = isFreeShipping ? 0 : calculatedFee;
 
   const cutoffPassed = isCutoffPassed(cutoffHour);
-  const shipDate = cutoffPassed ? addBusinessDays(new Date(), 1, delivery.weekendsCount) : new Date();
+  const shipDate = cutoffPassed ? businessDate(1) : new Date();
 
   const transitDays = isExpress ? config.expressDays : config.standardDays;
-  const estimatedDeliveryDate = addBusinessDays(shipDate, transitDays, delivery.weekendsCount);
+  const estimatedDeliveryDate = addBusinessDays(shipDate, transitDays, {
+    timeZone: STORE_TIME_ZONE,
+    weekendsCount: delivery.weekendsCount,
+  });
 
   return {
     fee: finalFee,
@@ -146,6 +156,7 @@ export function formatDeliveryDate(date: Date): string {
     weekday: "short",
     day: "numeric",
     month: "short",
+    timeZone: STORE_TIME_ZONE,
   });
 }
 
@@ -163,7 +174,6 @@ export async function confirmDelivery(input: ConfirmDeliveryInput): Promise<Conf
     return { ok: false, error: "Order not found." };
   }
 
-  // Check if already delivered
   if (order.status === "delivered") {
     return {
       ok: true,
@@ -173,39 +183,87 @@ export async function confirmDelivery(input: ConfirmDeliveryInput): Promise<Conf
     };
   }
 
-  // Check if delivery code is locked
-  if (order.deliveryCodeLockedUntil && new Date(order.deliveryCodeLockedUntil) > new Date()) {
+  if (!DELIVERY_CONFIRMABLE_STATUSES.includes(order.status as (typeof DELIVERY_CONFIRMABLE_STATUSES)[number])) {
+    return {
+      ok: false,
+      error: `Order ${order.orderNumber} is not ready for delivery confirmation (status: ${order.status}).`,
+    };
+  }
+
+  const now = new Date();
+  if (order.deliveryCodeLockedUntil && new Date(order.deliveryCodeLockedUntil) > now) {
     return { ok: false, error: "Delivery code is locked due to too many failed attempts.", locked: true };
   }
 
+  const invoiceSettings = await getSetting("invoices");
   const secret = getInvoiceSigningSecret();
   const version = Number(order.deliveryCodeVersion ?? 0);
+  const isValidPin =
+    invoiceSettings.confirmationMode === "scan_only" ||
+    verifyDeliveryPin(secret, input.orderId, input.pin, order.deliveryCodeHash, version);
 
-  // Verify the PIN
-  const isValidPin = verifyDeliveryPin(secret, input.orderId, input.pin, order.deliveryCodeHash, version);
   if (!isValidPin) {
-    // Increment attempts and potentially lock
-    const newAttempts = Number(order.deliveryCodeAttempts ?? 0) + 1;
-    const update: Record<string, unknown> = { deliveryCodeAttempts: newAttempts };
+    // The attempt counter and lock are one atomic update. Two failed PINs that
+    // arrive together can no longer both read the same stale attempt count.
+    const attempted = await Order.findOneAndUpdate(
+      {
+        _id: input.orderId,
+        status: { $in: DELIVERY_CONFIRMABLE_STATUSES },
+        $or: [
+          { deliveryCodeLockedUntil: null },
+          { deliveryCodeLockedUntil: { $lte: now } },
+        ],
+      },
+      [
+        {
+          $set: {
+            deliveryCodeAttempts: {
+              $add: [{ $ifNull: ["$deliveryCodeAttempts", 0] }, 1],
+            },
+          },
+        },
+        {
+          $set: {
+            deliveryCodeLockedUntil: {
+              $cond: [
+                { $gte: ["$deliveryCodeAttempts", invoiceSettings.pinAttempts] },
+                new Date(now.getTime() + invoiceSettings.pinLockMinutes * 60 * 1000),
+                "$deliveryCodeLockedUntil",
+              ],
+            },
+          },
+        },
+      ],
+      { new: true },
+    ).lean();
 
-    if (newAttempts >= 5) {
-      update.deliveryCodeLockedUntil = new Date(Date.now() + 30 * 60 * 1000); // Lock for 30 minutes
+    if (!attempted) {
+      return { ok: false, error: "This delivery can no longer be confirmed." };
     }
-
-    await Order.updateOne({ _id: input.orderId }, { $set: update });
-    return { ok: false, error: "Invalid delivery code.", locked: newAttempts >= 5 };
+    const locked = Number(attempted.deliveryCodeAttempts ?? 0) >= invoiceSettings.pinAttempts;
+    return { ok: false, error: "Invalid delivery code.", locked };
   }
 
-  // PIN is valid - mark as delivered
   const deliveredAt = new Date();
-  const mismatch = input.collectedAmount > 0 && order.total > 0 && Math.abs(input.collectedAmount - order.total) > 100;
+  const mismatch = toMinor(input.collectedAmount) !== toMinor(order.total);
+  const paymentStatus = order.paymentStatus === "unpaid" ? "paid" : order.paymentStatus;
+  const paymentMethod =
+    order.paymentMethod ||
+    (input.collectedMethod === "mobile_money" ? "mobile_money" : "cash_on_delivery");
 
-  await Order.updateOne(
-    { _id: input.orderId },
+  // A single conditional update is the idempotency boundary: only one caller
+  // can move a confirmable order to delivered, and a replay returns the
+  // alreadyDelivered result instead of appending a second status event.
+  const delivered = await Order.findOneAndUpdate(
+    {
+      _id: input.orderId,
+      status: { $in: DELIVERY_CONFIRMABLE_STATUSES },
+    },
     {
       $set: {
         status: "delivered",
-        paymentStatus: "paid",
+        paymentStatus,
+        paymentMethod,
         deliveredAt,
         deliveryProof: {
           confirmedBy: input.confirmedBy,
@@ -229,11 +287,25 @@ export async function confirmDelivery(input: ConfirmDeliveryInput): Promise<Conf
         },
       },
     },
-  );
+    { new: true },
+  ).lean();
+
+  if (!delivered) {
+    const latest = await Order.findById(input.orderId).select("status deliveredAt orderNumber").lean();
+    if (latest?.status === "delivered") {
+      return {
+        ok: true,
+        alreadyDelivered: true,
+        orderNumber: latest.orderNumber,
+        deliveredAt: latest.deliveredAt,
+      };
+    }
+    return { ok: false, error: "The order status changed before delivery was confirmed." };
+  }
 
   return {
     ok: true,
-    orderNumber: order.orderNumber,
+    orderNumber: delivered.orderNumber,
     deliveredAt,
     mismatch,
   };

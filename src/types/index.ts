@@ -192,10 +192,18 @@ export type NavChild = {
   href: string;
 };
 
+export type NavCategory = {
+  id: string;
+  name: string;
+  slug: string;
+};
+
 export type NavLink = {
   label: string;
   href: string;
   children?: NavChild[];
+  /** "categories" fills the dropdown with the live categories from the database. */
+  source?: "categories";
 };
 
 export type CtaLink = {
@@ -388,4 +396,54 @@ export type CartResponse = {
 export type WishlistResponse = {
   items: Product[];
   count: number;
+};
+
+export type Appliance = {
+  id: string;
+  name: string;
+  slug: string;
+  powerWatts: number;
+  dailyHours: number;
+  category: string;
+  icon: string;
+  sortOrder: number;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type BuyingGuide = {
+  id: string;
+  title: string;
+  slug: string;
+  slugHistory: string[];
+  excerpt: string;
+  content: string;
+  coverImage: string;
+  category: string;
+  tags: string[];
+  featuredOrder: number | null;
+  seoTitle: string;
+  seoDescription: string;
+  noindex: boolean;
+  status: "draft" | "published" | "archived";
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ProductQuestion = {
+  id: string;
+  productId: string;
+  customerId: string | null;
+  question: string;
+  answer: string | null;
+  status: "pending" | "published" | "rejected";
+  helpfulCount: number;
+  reportedCount: number;
+  askedAt: string;
+  answeredAt: string | null;
+  answeredBy: string | null;
+  createdAt: string;
+  updatedAt: string;
 };

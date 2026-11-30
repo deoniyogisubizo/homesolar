@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { Types } from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Product } from "@/models/Product";
-import { PopularityScore } from "@/models/PopularityScore";
 import { getTrendingProducts } from "@/lib/trending";
 import { cacheLife, cacheTag } from "next/cache";
 import { COMMERCE_CONFIG } from "@/lib/commerce-config";

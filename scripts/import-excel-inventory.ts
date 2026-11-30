@@ -1,4 +1,5 @@
 import dotenv from "dotenv";
+import fs from "node:fs";
 import mongoose from "mongoose";
 import XLSX from "xlsx";
 import { Category } from "../src/models/Category";
@@ -12,6 +13,35 @@ import { Review } from "../src/models/Review";
 dotenv.config({ path: ".env.local" });
 
 const EXCEL_PATH = "dataset/SHS_Website_Catalog_Images_Voltage_TemperatureFINAL.xlsx";
+const IMAGE_MAP_FILE = "generated-images/image-map.json";
+const PLACEHOLDER_IMAGE = "/images/products/component-placeholder.jpg";
+
+/** Cloudinary image map produced by scripts/upload-generated-images.mjs. */
+type ImageMap = {
+  products: Record<string, { images: Array<{ key: string; url: string; thumbUrl: string; alt: string }> }>;
+  categories: Record<string, { image: string; thumbUrl: string; name: string }>;
+};
+
+function loadImageMap(): ImageMap {
+  if (!fs.existsSync(IMAGE_MAP_FILE)) {
+    console.warn(`Image map ${IMAGE_MAP_FILE} not found — falling back to Excel URLs / placeholder.`);
+    return { products: {}, categories: {} };
+  }
+  return JSON.parse(fs.readFileSync(IMAGE_MAP_FILE, "utf8")) as ImageMap;
+}
+
+/** Display order: main front shot first, then alternate angles. */
+const VARIANT_ORDER: Record<string, number> = { front: 0, angle: 1, macro: 2 };
+
+function productImages(map: ImageMap, sku: string) {
+  const entry = map.products[sku];
+  if (!entry?.images?.length) return null;
+  return [...entry.images].sort((a, b) => (VARIANT_ORDER[a.key] ?? 9) - (VARIANT_ORDER[b.key] ?? 9));
+}
+
+function categoryImage(map: ImageMap, slug: string): string {
+  return map.categories[slug]?.image || PLACEHOLDER_IMAGE;
+}
 
 function parseStatus(listingStatus: string): "draft" | "active" | "archived" {
   if (!listingStatus) return "draft";
@@ -59,7 +89,7 @@ function generateDescription(name: string, specs: string, model: string, voltage
   return desc.slice(0, 10000);
 }
 
-function generateImage(imageUrl: string, name: string): string {
+function generateImage(imageUrl: string): string {
   if (imageUrl && imageUrl.trim() && (imageUrl.startsWith("http") || imageUrl.startsWith("/"))) {
     return imageUrl.trim();
   }
@@ -133,8 +163,10 @@ async function main() {
 
   // 4. CREATE CATEGORIES
   console.log("\n=== CREATING CATEGORIES ===");
+  const imageMap = loadImageMap();
+  console.log(`Loaded image map: ${Object.keys(imageMap.products).length} products, ${Object.keys(imageMap.categories).length} categories`);
   const categoryMap = new Map<string, mongoose.Types.ObjectId>();
-  
+
   for (let i = 0; i < categories.length; i++) {
     const categoryName = categories[i];
     const slug = categoryName
@@ -150,6 +182,8 @@ async function main() {
           name: categoryName,
           slug,
           description: `${categoryName} components and parts`,
+          image: categoryImage(imageMap, slug),
+          bannerImage: categoryImage(imageMap, slug),
           active: true,
           order: i + 1,
         },
@@ -183,15 +217,12 @@ async function main() {
       const price = row[6];
       const imageUrl = (row[7] as string)?.trim();
       const listingStatus = (row[8] as string)?.trim();
-      const refUrl = (row[9] as string)?.trim();
-      const photoSearch = (row[10] as string)?.trim();
       const minVoltage = row[11];
       const maxVoltage = row[12];
       const minTemp = row[13];
       const maxTemp = row[14];
       const voltageTempMeaning = (row[15] as string)?.trim();
       const datasheet = (row[16] as string)?.trim();
-      const photoStatus = (row[17] as string)?.trim();
 
       // Validate required fields
       if (!sku) {
@@ -217,7 +248,16 @@ async function main() {
       const slug = generateSlug(name, sku);
       const shortDescription = generateShortDescription(specs, model);
       const description = generateDescription(name, specs, model, voltageTempMeaning, datasheet);
-      const image = generateImage(imageUrl, name);
+
+      // Images: generated Cloudinary shots (front / angle / macro) win over
+      // the raw Excel URL, which falls back to a placeholder.
+      const mappedImages = productImages(imageMap, sku);
+      const fallbackImage = generateImage(imageUrl);
+      const image = mappedImages?.[0]?.url ?? fallbackImage;
+      const gallery = mappedImages?.map((img) => img.url) ?? [fallbackImage];
+      const imageEntries = mappedImages
+        ? mappedImages.map((img) => ({ src: img.url, thumbSrc: img.thumbUrl, alt: img.alt }))
+        : [{ src: fallbackImage, thumbSrc: null, alt: name }];
 
       // Build voltage/temp specs for specs array
       const specItems: Array<{ label: string; value: string }> = [];
@@ -247,6 +287,10 @@ async function main() {
         continue;
       }
 
+      if (!mappedImages) {
+        errors.push(`Line ${lineNumber}: no generated images for ${sku} — using fallback`);
+      }
+
       // Create product
       await Product.create({
         name,
@@ -268,7 +312,7 @@ async function main() {
         price: unitPrice,
         priceMax: null,
         image,
-        gallery: [image],
+        gallery,
         category: categoryId,
         badge: null,
         rating: 0,
@@ -278,7 +322,7 @@ async function main() {
         stock,
         status,
         compareAtPrice: null,
-        images: [{ src: image, thumbSrc: null, alt: name }],
+        images: imageEntries,
         options: { colors: [], sizes: [] },
         variants: [],
         detailsIntro: description,

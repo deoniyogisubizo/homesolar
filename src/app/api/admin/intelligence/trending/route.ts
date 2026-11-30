@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { Types } from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Product } from "@/models/Product";
-import { PopularityScore } from "@/models/PopularityScore";
 import { getAdminSession } from "@/lib/admin/auth";
 import { can } from "@/lib/admin/permissions";
 

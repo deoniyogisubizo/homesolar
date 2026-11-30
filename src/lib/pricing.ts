@@ -1,4 +1,7 @@
 import type { PriceQuote, ProductVariant } from "@/types";
+import { minMoney, percentOfMoney, roundMoney, subMoney } from "@/lib/money";
+
+export { roundMoney } from "@/lib/money";
 
 export type CampaignStatus = "draft" | "scheduled" | "active" | "expired" | "paused";
 
@@ -41,11 +44,6 @@ export type CampaignQuote = {
   discountAmount: number;
   discountPercent: number;
 };
-
-export function roundMoney(value: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.round((value + Number.EPSILON) * 100) / 100;
-}
 
 function timestamp(value: Date | string) {
   return value instanceof Date ? value.getTime() : new Date(value).getTime();
@@ -92,9 +90,9 @@ export function campaignDiscountAmount(basePrice: number, campaign: PricingCampa
   if (!Number.isFinite(basePrice) || basePrice <= 0) return 0;
   const raw =
     campaign.discountType === "percent"
-      ? (basePrice * Math.min(Math.max(campaign.value, 0), 100)) / 100
+      ? percentOfMoney(basePrice, Math.min(Math.max(campaign.value, 0), 100))
       : Math.max(campaign.value, 0);
-  return roundMoney(Math.min(raw, basePrice));
+  return minMoney(roundMoney(raw), roundMoney(basePrice));
 }
 
 export function executableCampaigns(context: PricingContext): PricingCampaign[] {
@@ -122,7 +120,7 @@ export function bestCampaignForProduct(
 
     const quote: CampaignQuote = {
       campaign,
-      effectivePrice: roundMoney(basePrice - discountAmount),
+      effectivePrice: subMoney(basePrice, discountAmount),
       discountAmount,
       discountPercent: Math.round((discountAmount / basePrice) * 100),
     };

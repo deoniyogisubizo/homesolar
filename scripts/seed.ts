@@ -15,6 +15,9 @@ import { Page } from "../src/models/Page";
 import { RWANDA_PROVINCES } from "../src/lib/rwanda-locations";
 import { DEFAULT_SETTINGS } from "../src/lib/admin/settings-defaults";
 import { DEFAULT_EMAIL_TEMPLATES } from "../src/lib/emails/templates";
+import { Appliance } from "../src/models/Appliance";
+import { BuyingGuide } from "../src/models/BuyingGuide";
+import { ProductQuestion } from "../src/models/ProductQuestion";
 import type {
   ProductDetailBanner,
   ProductFeature,
@@ -843,11 +846,9 @@ const siteContent: SiteContentData = {
       { label: "Home", href: "/" },
       {
         label: "Categories",
-        href: "/category/solar-panels",
-        children: categories.map((category) => ({
-          label: category.name,
-          href: `/category/${category.slug}`,
-        })),
+        href: "/categories",
+        source: "categories",
+        children: [],
       },
       {
         label: "Products",
@@ -1366,6 +1367,85 @@ async function main() {
     console.log("Admin user already exists");
   }
 
+  // Seed appliances
+  const appliances = [
+    { name: "LED Bulb (5W)", slug: "led-bulb-5w", powerWatts: 5, dailyHours: 5, category: "Lighting", icon: "lightbulb", sortOrder: 1 },
+    { name: "LED Bulb (10W)", slug: "led-bulb-10w", powerWatts: 10, dailyHours: 5, category: "Lighting", icon: "lightbulb", sortOrder: 2 },
+    { name: "Refrigerator (150W)", slug: "refrigerator-150w", powerWatts: 150, dailyHours: 24, category: "Appliances", icon: "home", sortOrder: 3 },
+    { name: "Freezer (100W)", slug: "freezer-100w", powerWatts: 100, dailyHours: 24, category: "Appliances", icon: "home", sortOrder: 4 },
+    { name: "TV (50W)", slug: "tv-50w", powerWatts: 50, dailyHours: 4, category: "Electronics", icon: "tv", sortOrder: 5 },
+    { name: "Laptop (65W)", slug: "laptop-65w", powerWatts: 65, dailyHours: 6, category: "Electronics", icon: "laptop", sortOrder: 6 },
+    { name: "Phone Charger (10W)", slug: "phone-charger-10w", powerWatts: 10, dailyHours: 4, category: "Electronics", icon: "smartphone", sortOrder: 7 },
+    { name: "Fan (50W)", slug: "fan-50w", powerWatts: 50, dailyHours: 8, category: "Appliances", icon: "fan", sortOrder: 8 },
+    { name: "Water Pump (300W)", slug: "water-pump-300w", powerWatts: 300, dailyHours: 2, category: "Appliances", icon: "droplet", sortOrder: 9 },
+    { name: "Microwave (1000W)", slug: "microwave-1000w", powerWatts: 1000, dailyHours: 0.5, category: "Appliances", icon: "microwave", sortOrder: 10 },
+    { name: "Iron (1200W)", slug: "iron-1200w", powerWatts: 1200, dailyHours: 0.5, category: "Appliances", icon: "shirt", sortOrder: 11 },
+    { name: "Washing Machine (500W)", slug: "washing-machine-500w", powerWatts: 500, dailyHours: 1, category: "Appliances", icon: "rotate-ccw", sortOrder: 12 },
+  ];
+
+  for (const [index, appliance] of appliances.entries()) {
+    await Appliance.updateOne(
+      { slug: appliance.slug },
+      { $setOnInsert: { ...appliance, active: true, sortOrder: index } },
+      { upsert: true, setDefaultsOnInsert: true },
+    );
+  }
+
+  // Seed buying guides (outlines only, no demo content)
+  const guides = [
+    {
+      title: "How to Choose Solar Panels for Your Home",
+      slug: "how-to-choose-solar-panels",
+      excerpt: "A complete guide to selecting the right solar panels based on roof space, budget, and energy needs.",
+      content: "",
+      coverImage: "",
+      category: "Solar Panels",
+      tags: ["panels", "selection", "roof"],
+      status: "draft" as const,
+    },
+    {
+      title: "Inverter Sizing Guide: Match Your Load",
+      slug: "inverter-sizing-guide",
+      excerpt: "Learn how to size your inverter correctly for your appliances and future expansion.",
+      content: "",
+      coverImage: "",
+      category: "Inverters",
+      tags: ["inverter", "sizing", "load"],
+      status: "draft" as const,
+    },
+    {
+      title: "Battery Storage: Lithium vs Lead-Acid",
+      slug: "battery-storage-lithium-vs-lead-acid",
+      excerpt: "Compare battery chemistries for solar backup: lifespan, depth of discharge, and total cost of ownership.",
+      content: "",
+      coverImage: "",
+      category: "Batteries",
+      tags: ["battery", "lithium", "lead-acid", "comparison"],
+      status: "draft" as const,
+    },
+    {
+      title: "Solar Water Heating: Is It Worth It?",
+      slug: "solar-water-heating-worth-it",
+      excerpt: "Evaluate solar thermal vs photovoltaic water heating for your household hot water needs.",
+      content: "",
+      coverImage: "",
+      category: "Water Heating",
+      tags: ["water-heating", "thermal", "roi"],
+      status: "draft" as const,
+    },
+  ];
+
+  for (const guide of guides) {
+    await BuyingGuide.updateOne(
+      { slug: guide.slug },
+      { $setOnInsert: { ...guide, slugHistory: [], featuredOrder: null, seoTitle: "", seoDescription: "", noindex: false, publishedAt: null } },
+      { upsert: true, setDefaultsOnInsert: true },
+    );
+  }
+
+  // Ensure ProductQuestion collection exists
+  await ProductQuestion.deleteMany({});
+
   const [
     categoryCount,
     productCount,
@@ -1377,6 +1457,8 @@ async function main() {
     settingCount,
     templateCount,
     pageCount,
+    applianceCount,
+    guideCount,
   ] = await Promise.all([
     Category.countDocuments({}),
     Product.countDocuments({}),
@@ -1388,6 +1470,8 @@ async function main() {
     Setting.countDocuments({}),
     EmailTemplate.countDocuments({}),
     Page.countDocuments({}),
+    Appliance.countDocuments({}),
+    BuyingGuide.countDocuments({}),
   ]);
 
   console.log(`categories: ${categoryCount}`);
@@ -1400,6 +1484,8 @@ async function main() {
   console.log(`settings: ${settingCount}`);
   console.log(`email templates: ${templateCount}`);
   console.log(`pages: ${pageCount}`);
+  console.log(`appliances: ${applianceCount}`);
+  console.log(`buying guides: ${guideCount}`);
 
   await mongoose.disconnect();
 }

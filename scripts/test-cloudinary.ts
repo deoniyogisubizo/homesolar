@@ -2,8 +2,6 @@ import dotenv from "dotenv";
 dotenv.config({ path: ".env.local" });
 
 import { v2 as cloudinary } from "cloudinary";
-import fs from "fs/promises";
-import path from "path";
 
 async function main() {
   console.log("Cloudinary config check:");
@@ -48,7 +46,7 @@ async function main() {
     console.log("❌ Upload failed:");
     console.log("  Error:", JSON.stringify(error, null, 2));
     if (error && typeof error === "object" && "http_code" in error) {
-      console.log("  HTTP Code:", (error as any).http_code);
+      console.log("  HTTP Code:", (error as { http_code?: number }).http_code);
     }
   }
 }

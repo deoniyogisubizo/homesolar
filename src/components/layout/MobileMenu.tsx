@@ -6,9 +6,15 @@ import Link from "next/link";
 import { Menu, Search, X } from "lucide-react";
 import { CurrencySelector } from "@/components/currency/CurrencySelector";
 import { UserRound } from "lucide-react";
-import type { SiteContentData } from "@/types";
+import type { NavCategory, SiteContentData } from "@/types";
 
-export function MobileMenu({ header }: { header: SiteContentData["header"] }) {
+export function MobileMenu({
+  header,
+  categories,
+}: {
+  header: SiteContentData["header"];
+  categories: NavCategory[];
+}) {
   const [open, setOpen] = useState(false);
   const openedAt = useRef(0);
 
@@ -110,31 +116,54 @@ export function MobileMenu({ header }: { header: SiteContentData["header"] }) {
                   </div>
 
                   <nav className="mt-4 px-3 pb-[calc(2rem+env(safe-area-inset-bottom))]">
-                    {header.nav.map((item) => (
-                      <div key={item.label} className="border-b border-line/70 py-1 last:border-0">
-                        <Link
-                          href={item.href}
-                          onClick={() => setOpen(false)}
-                          className="block truncate px-3 py-2.5 text-[15px] font-semibold text-ink transition-colors hover:text-brand"
-                        >
-                          {item.label}
-                        </Link>
-                        {item.children?.length ? (
-                          <div className="mb-1 space-y-0.5 pl-3">
-                            {item.children.map((child) => (
-                              <Link
-                                key={child.label}
-                                href={child.href}
-                                onClick={() => setOpen(false)}
-                                className="block truncate rounded-[3px] px-3 py-2 text-[13.5px] font-medium text-muted transition-colors hover:bg-brand-pale hover:text-navy"
-                              >
-                                {child.label}
-                              </Link>
-                            ))}
-                          </div>
-                        ) : null}
-                      </div>
-                    ))}
+                    {header.nav.map((item) => {
+                      const isCategoryMenu = item.source === "categories";
+                      const children = isCategoryMenu
+                        ? categories.map((category) => ({
+                            label: category.name,
+                            href: `/category/${category.slug}`,
+                          }))
+                        : (item.children ?? []);
+
+                      return (
+                        <div key={item.label} className="border-b border-line/70 py-1 last:border-0">
+                          <Link
+                            href={item.href}
+                            onClick={() => setOpen(false)}
+                            className="block truncate px-3 py-2.5 text-[15px] font-semibold text-ink transition-colors hover:text-brand"
+                          >
+                            {item.label}
+                          </Link>
+                          {isCategoryMenu ? (
+                            <div className="mb-2 flex flex-wrap gap-2 px-3 pt-1">
+                              {children.map((child) => (
+                                <Link
+                                  key={child.href}
+                                  href={child.href}
+                                  onClick={() => setOpen(false)}
+                                  className="inline-flex items-center rounded-full border border-line bg-white px-3.5 py-1.5 text-[13px] font-medium text-muted transition-colors hover:border-brand hover:bg-brand-pale hover:text-navy"
+                                >
+                                  {child.label}
+                                </Link>
+                              ))}
+                            </div>
+                          ) : children.length ? (
+                            <div className="mb-1 space-y-0.5 pl-3">
+                              {children.map((child) => (
+                                <Link
+                                  key={child.label}
+                                  href={child.href}
+                                  onClick={() => setOpen(false)}
+                                  className="block truncate rounded-[3px] px-3 py-2 text-[13.5px] font-medium text-muted transition-colors hover:bg-brand-pale hover:text-navy"
+                                >
+                                  {child.label}
+                                </Link>
+                              ))}
+                            </div>
+                          ) : null}
+                        </div>
+                      );
+                    })}
                   </nav>
                 </div>
               </div>

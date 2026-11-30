@@ -1,10 +1,9 @@
 import { Types } from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb";
-import { PromotionRule, type PromotionRuleDocument, type PromotionRuleType } from "@/models/PromotionRule";
+import { PromotionRule, type PromotionRuleType } from "@/models/PromotionRule";
 import { PromotionUsage } from "@/models/PromotionUsage";
 import { Product } from "@/models/Product";
 import { Order } from "@/models/Order";
-import { Customer } from "@/models/Customer";
 import { COMMERCE_CONFIG } from "@/lib/commerce-config";
 
 const { promotions } = COMMERCE_CONFIG;
@@ -59,27 +58,6 @@ interface ApplicableRule {
   discount: number;
   freeShipping: boolean;
   applicableItems: Types.ObjectId[];
-}
-
-async function getCustomerSegment(userId: Types.ObjectId): Promise<"new" | "returning" | "vip" | "at_risk"> {
-  const customer = await Customer.findById(userId).select("orderCount lifetimeValue createdAt").lean();
-  if (!customer) return "new";
-
-  if (customer.orderCount === 0) return "new";
-  if (customer.lifetimeValue > 500000) return "vip";
-
-  const daysSinceLastOrder = customer.lastOrderAt
-    ? (Date.now() - new Date(customer.lastOrderAt).getTime()) / (1000 * 60 * 60 * 24)
-    : 365;
-
-  if (daysSinceLastOrder > 90) return "at_risk";
-
-  return "returning";
-}
-
-async function isFirstOrder(userId: Types.ObjectId): Promise<boolean> {
-  const count = await Order.countDocuments({ customerId: userId, status: { $in: ["delivered", "confirmed"] } });
-  return count === 0;
 }
 
 function checkConditions(rule: LeanPromotionRule, context: EvaluationContext): { valid: boolean; applicableItems: Types.ObjectId[] } {

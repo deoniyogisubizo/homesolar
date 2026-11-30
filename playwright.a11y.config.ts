@@ -1,5 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const baseURL =
+  process.env.PLAYWRIGHT_BASE_URL ??
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  "http://localhost:3000";
+const port = new URL(baseURL).port || "3000";
+
 export default defineConfig({
   testDir: "./tests/a11y",
   fullyParallel: true,
@@ -7,7 +13,7 @@ export default defineConfig({
   retries: 0,
   workers: 2,
   use: {
-    baseURL: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+    baseURL,
     trace: "on-first-retry",
     screenshot: "only-on-failure",
   },
@@ -18,8 +24,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run start",
-    url: "http://localhost:3000",
+    command: `npm run start -- -p ${port}`,
+    url: baseURL,
     timeout: 120000,
     reuseExistingServer: true,
   },

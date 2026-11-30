@@ -24,6 +24,9 @@
 .DS_Store
 *.pem
 
+# generated product/category images (staging before Cloudinary upload)
+/generated-images
+
 # debug
 npm-debug.log*
 yarn-debug.log*

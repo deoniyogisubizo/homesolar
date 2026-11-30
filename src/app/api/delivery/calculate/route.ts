@@ -5,7 +5,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 export async function POST(request: NextRequest) {
   try {
     const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-    if (!checkRateLimit(`delivery:${clientIp}`, 30, 60 * 1000)) {
+    if (!(await checkRateLimit(`delivery:${clientIp}`, 30, 60 * 1000))) {
       return NextResponse.json({ ok: false, error: "Rate limit exceeded" }, { status: 429 });
     }
 

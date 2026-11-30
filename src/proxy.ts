@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminToken, verifyAdminToken } from "@/lib/admin/token";
+import { guardStorefrontSlug } from "@/lib/seo/storefront-guard";
 
 const COOKIE_NAME = "homesolar_admin";
 const PUBLIC_PATHS = ["/admin/login", "/admin/forgot-password", "/admin/reset-password"];
@@ -38,7 +39,19 @@ export async function proxy(request: NextRequest) {
   const isAdminPage = pathname.startsWith("/admin");
   const isAdminApi = pathname.startsWith("/api/admin");
 
-  if (!isAdminPage && !isAdminApi) return NextResponse.next();
+  if (!isAdminPage && !isAdminApi) {
+    if (request.method === "GET" || request.method === "HEAD") {
+      const guard = await guardStorefrontSlug(pathname);
+      if (guard.action === "redirect") {
+        return NextResponse.redirect(new URL(guard.target, request.url), 308);
+      }
+      if (guard.action === "not-found") {
+        const notFoundUrl = new URL("/_not-found", request.url);
+        return NextResponse.rewrite(notFoundUrl, { status: 404 });
+      }
+    }
+    return NextResponse.next();
+  }
 
   if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) {
     const origin = request.headers.get("origin");

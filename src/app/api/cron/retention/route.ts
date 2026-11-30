@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const type = searchParams.get("type") ?? "all";
 
-    let result: Record<string, unknown> = {};
+    const result: Record<string, unknown> = {};
 
     if (type === "rfm" || type === "all") {
       const rfm = await computeRFMAndSegments();

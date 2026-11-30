@@ -70,7 +70,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const product = await resolveProduct(slug);
 
   if (!product) {
-    return { title: "Product not found", robots: { index: false, follow: false } };
+    notFound();
   }
 
   const image = product.images[0]?.src ?? product.image;
@@ -92,12 +92,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   if (!product) notFound();
 
-  const [siteContent, reviewPage, relatedProducts, store, shipping] = await Promise.all([
+  const [siteContent, reviewPage, relatedProducts, store, shipping, personalization] = await Promise.all([
     getSiteContent(),
     getProductReviews(product.id, 1, 6),
     getRelatedProducts(product.id, product.category.slug, product.relatedProductIds),
     getStoreIdentity(),
     getSetting("shipping"),
+    getSetting("personalization"),
   ]);
 
   const productUrl = toAbsoluteUrl(`/product/${product.slug}`);
@@ -153,6 +154,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
           product={product}
           initialReviews={reviewPage.items}
           initialReviewTotal={reviewPage.total}
+          customerId={null}
+          customerName={null}
+          autoPublish={personalization.questions.autoPublish}
         />
 
         <RelatedProducts products={relatedProducts} categorySlug={product.category.slug} />

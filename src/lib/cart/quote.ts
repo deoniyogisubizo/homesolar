@@ -1,10 +1,19 @@
 import "server-only";
 
 import { Coupon } from "@/models/Coupon";
+import { CouponCustomerUsage } from "@/models/CouponCustomerUsage";
 import { getSetting } from "@/lib/admin/settings";
 import { getPricingCampaigns } from "@/lib/data";
 import { evaluateCoupon, normalizeCouponCode, type CouponRules } from "@/lib/coupons";
-import { getEffectivePrice, roundMoney, type PricingContext } from "@/lib/pricing";
+import { getEffectivePrice, type PricingContext } from "@/lib/pricing";
+import {
+  addMoney,
+  maxMoney,
+  mulMoney,
+  percentOfMoney,
+  roundMoney,
+  subMoney,
+} from "@/lib/money";
 import { serializeProduct } from "@/lib/serialize";
 import type { CartResponse } from "@/types";
 
@@ -22,6 +31,7 @@ export type CartQuoteOptions = {
   district?: string | null;
   province?: string | null;
   couponCode?: string | null;
+  customerIdentity?: string | null;
 };
 
 export type CartQuote = CartResponse & {
@@ -89,18 +99,18 @@ export async function quoteCart(
       stockIssue,
       compareAtPrice,
       unitPrice: quote.effectivePrice,
-      lineTotal: roundMoney(quote.effectivePrice * item.quantity),
-      campaignDiscount: roundMoney((quote.originalPrice - quote.effectivePrice) * item.quantity),
+      lineTotal: mulMoney(quote.effectivePrice, item.quantity),
+      campaignDiscount: mulMoney(subMoney(quote.originalPrice, quote.effectivePrice), item.quantity),
       quantity: item.quantity,
     };
   });
 
   const valid = lines.filter((line) => !line.unavailable && !line.stockIssue);
-  const subtotal = roundMoney(
-    lines.reduce((sum, line) => sum + roundMoney(line.quote.originalPrice * line.quantity), 0),
+  const subtotal = addMoney(
+    ...lines.map((line) => mulMoney(line.quote.originalPrice, line.quantity)),
   );
-  const campaignDiscount = roundMoney(lines.reduce((sum, line) => sum + line.campaignDiscount, 0));
-  const validSubtotal = roundMoney(valid.reduce((sum, line) => sum + line.lineTotal, 0));
+  const campaignDiscount = addMoney(...lines.map((line) => line.campaignDiscount));
+  const validSubtotal = addMoney(...valid.map((line) => line.lineTotal));
 
   const couponLines = valid.map((line) => ({
     productId: line.serialized.id,
@@ -108,12 +118,22 @@ export async function quoteCart(
     unitPrice: line.unitPrice,
     quantity: line.quantity,
   }));
+  const customerUsageCount =
+    coupon && options.customerIdentity
+      ? await CouponCustomerUsage.countDocuments({
+          couponId: coupon._id,
+          identity: options.customerIdentity,
+        })
+      : 0;
   const evaluation = couponRules
-    ? evaluateCoupon(couponRules, couponLines, validSubtotal)
+    ? evaluateCoupon(couponRules, couponLines, validSubtotal, { customerUsageCount })
     : null;
   const couponDiscount = evaluation?.ok ? evaluation.discount : 0;
   const freeShipping = Boolean(evaluation?.ok && evaluation.freeShipping);
-  const payableSubtotal = Math.max(0, roundMoney(subtotal - campaignDiscount - couponDiscount));
+  const payableSubtotal = maxMoney(
+    0,
+    roundMoney(subMoney(subMoney(subtotal, campaignDiscount), couponDiscount)),
+  );
 
   const shippingRate = shippingRateFor(options.district ?? null, options.province ?? null, shipping.zones);
   const shippingPending = !options.district;
@@ -126,7 +146,7 @@ export async function quoteCart(
       : shipping.zones.length
         ? shippingRate
         : 0;
-  const tax = roundMoney((payableSubtotal * shipping.taxRate) / 100);
+  const tax = percentOfMoney(payableSubtotal, shipping.taxRate);
 
   return {
     items: lines.map((line) => ({
@@ -148,7 +168,7 @@ export async function quoteCart(
     couponDiscount,
     shipping: shippingCost,
     tax,
-    total: roundMoney(payableSubtotal + shippingCost + tax),
+    total: addMoney(payableSubtotal, shippingCost, tax),
     freeShipping: freeShipping || thresholdMet,
     shippingPending,
     coupon:

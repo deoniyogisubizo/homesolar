@@ -76,6 +76,12 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         permission: "settings:read",
       },
       {
+        label: "Personalization and tools",
+        href: "/admin/settings/personalization",
+        icon: "layout",
+        permission: "settings:read",
+      },
+      {
         label: "Notifications",
         href: "/admin/settings/notifications",
         icon: "bell",

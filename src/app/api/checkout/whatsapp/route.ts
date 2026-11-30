@@ -20,12 +20,10 @@ export async function POST(request: Request) {
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     request.headers.get("x-real-ip") ||
     "unknown";
-  const allowedByIp = checkRateLimit(`checkout:ip:${ip}`, 5, 60 * 60 * 1000);
-  const allowedByPhone = checkRateLimit(
-    `checkout:phone:${parsed.data.customer.phone}`,
-    5,
-    60 * 60 * 1000,
-  );
+  const [allowedByIp, allowedByPhone] = await Promise.all([
+    checkRateLimit(`checkout:ip:${ip}`, 5, 60 * 60 * 1000),
+    checkRateLimit(`checkout:phone:${parsed.data.customer.phone}`, 5, 60 * 60 * 1000),
+  ]);
   if (!allowedByIp || !allowedByPhone) {
     return apiError("Too many checkout attempts. Please wait an hour or contact us on WhatsApp.", 429);
   }

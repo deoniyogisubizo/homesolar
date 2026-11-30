@@ -100,42 +100,91 @@ export async function addToCart(
   if (!variant && (product.stock ?? 0) <= 0) return null;
 
   const unitPrice = variant?.price ?? product.price;
+  const resolvedSku = variant?.sku ?? null;
+  const available = variant?.stock ?? product.stock ?? 0;
 
-  const cart = await Cart.findOneAndUpdate(
-    { sessionId },
-    { $setOnInsert: { sessionId, items: [] } },
-    { upsert: true, new: true },
-  );
-
-  const existing = cart.items.find(
-    (item) =>
-      item.product.toString() === productId &&
-      (item.variantSku ?? null) === (variant?.sku ?? null),
-  );
-
-  if (existing) {
-    const nextQuantity = existing.quantity + quantity;
-    if (nextQuantity > 99 || nextQuantity > (variant?.stock ?? product.stock ?? 0)) {
-      throw new CartStockError("The requested quantity is not available.", variant?.stock ?? product.stock ?? 0);
-    }
-    existing.quantity = nextQuantity;
-    existing.priceSnapshot = unitPrice;
-  } else {
-    if (quantity > 99 || quantity > (variant?.stock ?? product.stock ?? 0)) {
-      throw new CartStockError("The requested quantity is not available.", variant?.stock ?? product.stock ?? 0);
-    }
-    cart.items.push({
-      product: product._id,
-      variantSku: variant?.sku ?? null,
-      color: variant?.color ?? null,
-      size: variant?.size ?? null,
-      priceSnapshot: unitPrice,
-      quantity,
-    });
+  if (quantity <= 0) throw new CartStockError("Choose at least one item.", available);
+  if (quantity > 99) throw new CartStockError("The maximum quantity per item is 99.", 99);
+  if (quantity > available) {
+    throw new CartStockError("The requested quantity is not available.", available);
   }
 
-  await cart.save();
-  return getCart(sessionId);
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    // Fast path: increment an existing line only when the resulting quantity
+    // still fits inside the stock we just read.
+    const incremented = await Cart.findOneAndUpdate(
+      {
+        sessionId,
+        items: {
+          $elemMatch: {
+            product: product._id,
+            variantSku: resolvedSku,
+            quantity: { $lte: available - quantity },
+          },
+        },
+      },
+      {
+        $inc: { "items.$[item].quantity": quantity },
+        $set: { "items.$[item].priceSnapshot": unitPrice },
+      },
+      {
+        arrayFilters: [{ "item.product": product._id, "item.variantSku": resolvedSku }],
+        new: true,
+      },
+    );
+    if (incremented) return getCart(sessionId);
+
+    const current = await Cart.findOne({ sessionId }).select("items").lean();
+    const existing = current?.items.find(
+      (item) =>
+        item.product.toString() === productId &&
+        (item.variantSku ?? null) === resolvedSku,
+    );
+
+    if (existing) {
+      if (existing.quantity + quantity > available) {
+        throw new CartStockError("The requested quantity is not available.", available);
+      }
+      // Another request changed the line between our conditional update and
+      // this read. Retry the atomic increment.
+      continue;
+    }
+
+    try {
+      const pushed = await Cart.findOneAndUpdate(
+        {
+          sessionId,
+          items: {
+            $not: {
+              $elemMatch: { product: product._id, variantSku: resolvedSku },
+            },
+          },
+        },
+        {
+          $push: {
+            items: {
+              product: product._id,
+              variantSku: resolvedSku,
+              color: variant?.color ?? null,
+              size: variant?.size ?? null,
+              priceSnapshot: unitPrice,
+              quantity,
+            },
+          },
+          $setOnInsert: { sessionId },
+        },
+        { upsert: true, new: true },
+      );
+      if (pushed) return getCart(sessionId);
+    } catch (error) {
+      if (!(typeof error === "object" && error !== null && "code" in error && error.code === 11000)) {
+        throw error;
+      }
+      // A concurrent request created the cart or the line; retry.
+    }
+  }
+
+  throw new CartStockError("The cart changed while updating. Please try again.", available);
 }
 
 export async function updateCartItem(
@@ -145,33 +194,42 @@ export async function updateCartItem(
   variantSku?: string | null,
 ) {
   await connectToDatabase();
-  const cart = await Cart.findOne({ sessionId });
-  if (!cart) return getCart(sessionId);
-
-  const matches = (item: { product: { toString(): string }; variantSku?: string | null }) =>
-    item.product.toString() === productId && (item.variantSku ?? null) === (variantSku ?? null);
+  const sku = variantSku ?? null;
 
   if (quantity <= 0) {
-    cart.items = cart.items.filter((item) => !matches(item));
-  } else {
-    if (quantity > 99) {
-      throw new CartStockError("The maximum quantity per item is 99.", 99);
-    }
-    const existing = cart.items.find(matches);
-    if (existing) {
-      const product = await Product.findById(productId).select("stock variants").lean();
-      const variant = variantSku
-        ? product?.variants?.find((option) => option.sku === variantSku) ?? null
-        : null;
-      const available = variant?.stock ?? product?.stock ?? 0;
-      if (quantity > available) {
-        throw new CartStockError("The requested quantity is not available.", available);
-      }
-      existing.quantity = quantity;
-    }
+    await Cart.updateOne(
+      { sessionId },
+      { $pull: { items: { product: productId, variantSku: sku } } },
+    );
+    return getCart(sessionId);
   }
 
-  await cart.save();
+  if (quantity > 99) {
+    throw new CartStockError("The maximum quantity per item is 99.", 99);
+  }
+
+  const product = await Product.findById(productId).select("stock variants").lean();
+  if (!product) {
+    await Cart.updateOne(
+      { sessionId },
+      { $pull: { items: { product: productId, variantSku: sku } } },
+    );
+    return getCart(sessionId);
+  }
+
+  const variant = sku ? product.variants?.find((option) => option.sku === sku) ?? null : null;
+  const available = variant?.stock ?? product.stock ?? 0;
+  if (quantity > available) {
+    throw new CartStockError("The requested quantity is not available.", available);
+  }
+
+  await Cart.updateOne(
+    { sessionId },
+    { $set: { "items.$[item].quantity": quantity } },
+    {
+      arrayFilters: [{ "item.product": productId, "item.variantSku": sku }],
+    },
+  );
   return getCart(sessionId);
 }
 

@@ -41,7 +41,7 @@ export async function generateMetadata({
   const category = await resolveCategory(slug);
 
   if (!category) {
-    return { title: "Category not found", robots: { index: false, follow: false } };
+    notFound();
   }
 
   return pageMetadata({

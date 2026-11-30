@@ -15,6 +15,13 @@ import { findDeliveryLocation } from "@/lib/locations";
 import { getWhatsAppNumber, buildOrderMessage, buildWhatsAppLink, orderItemOptions } from "@/lib/whatsapp";
 import { issueOrderInvoice } from "@/lib/invoices";
 import { getSiteUrl } from "@/lib/site";
+import {
+  couponIdentity,
+  recordCouponUsage,
+  releaseCouponReservation,
+  reserveCouponUsage,
+  type CouponReservation,
+} from "@/lib/orders/coupon-redemption";
 import type { CheckoutInput } from "@/schemas/checkout";
 
 export class CheckoutError extends Error {
@@ -88,9 +95,11 @@ export async function createWhatsAppOrder(
     });
   }
 
+  const customerIdentity = couponIdentity(input.customer.email, input.customer.phone);
   const quote = await loadCartQuote(sessionId, {
     district: location.name,
     province: location.province,
+    customerIdentity,
   });
 
   if (!quote.items.length) throw new CheckoutError("Your cart is empty.", 422);
@@ -145,6 +154,20 @@ export async function createWhatsAppOrder(
   const customer = await findOrCreateCustomer(input.customer);
   const addressLabel = [input.delivery.address, input.delivery.landmark].filter(Boolean).join(", ");
   const coupon = quote.coupon ? await Coupon.findOne({ codeLower: quote.coupon.code.toLowerCase() }).lean() : null;
+
+  let reservation: CouponReservation | null = null;
+  if (quote.coupon && coupon) {
+    const reserved = await reserveCouponUsage(
+      coupon._id,
+      customerIdentity,
+      quote.couponDiscount,
+      coupon.perCustomerLimit,
+    );
+    if (!reserved.ok) {
+      throw new CheckoutError(reserved.error, 422, { coupon: reserved.error });
+    }
+    reservation = reserved.reservation;
+  }
 
   let order;
   try {
@@ -210,6 +233,7 @@ export async function createWhatsAppOrder(
       whatsappOptInSource: input.whatsappOptIn ? "checkout" : "",
     });
   } catch (error) {
+    await releaseCouponReservation(reservation);
     if (typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
       const duplicate = await Order.findOne({ idempotencyKey: input.idempotencyKey }).lean();
       if (duplicate) return resultFor(duplicate);
@@ -230,7 +254,9 @@ export async function createWhatsAppOrder(
       { sessionId },
       { $set: { items: [], couponCode: "", couponAppliedAt: null } },
     ),
-    coupon ? Coupon.updateOne({ _id: coupon._id }, { $inc: { usageCount: 1 } }) : Promise.resolve(),
+    reservation
+      ? recordCouponUsage(reservation, String(order._id)).catch(() => undefined)
+      : Promise.resolve(),
   ]);
 
   await recordAudit({

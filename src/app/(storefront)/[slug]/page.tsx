@@ -29,7 +29,7 @@ async function resolvePage(slug: string): Promise<StorePage | null> {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const page = await resolvePage(slug);
-  if (!page) return { title: "Page not found", robots: { index: false, follow: false } };
+  if (!page) notFound();
 
   const store = await getStoreIdentity();
   return pageMetadata({

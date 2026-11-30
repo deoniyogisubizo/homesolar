@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     }
 
     const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-    if (!checkRateLimit(`merge:${clientIp}`, 20, 60 * 1000)) {
+    if (!(await checkRateLimit(`merge:${clientIp}`, 20, 60 * 1000))) {
       return NextResponse.json({ ok: false, error: "Rate limit exceeded" }, { status: 429 });
     }
 

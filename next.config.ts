@@ -1,5 +1,17 @@
 import type { NextConfig } from "next";
 
+// next/image only optimizes images from configured remote hosts (Next.js 16).
+// res.cloudinary.com serves every product/category image after the reseed;
+// the legacy hosts below cover the hand-entered Excel image URLs that are
+// still in the database until the reseed replaces them.
+const imageHosts = [
+  "res.cloudinary.com",
+  "i.ebayimg.com",
+  "media.rs-online.com",
+  "botland.store",
+  "cdn.awsli.com.br",
+];
+
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -7,8 +19,7 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   {
     key: "Content-Security-Policy",
-    value:
-      "default-src 'self'; img-src 'self' data: blob: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    value: `default-src 'self'; img-src 'self' data: blob: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}; connect-src 'self' https:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`,
   },
 ];
 
@@ -38,6 +49,21 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  images: {
+    remotePatterns: imageHosts.map((hostname) => ({
+      protocol: "https",
+      hostname,
+      pathname: "/**",
+    })),
+  },
+  async rewrites() {
+    return {
+      // `app/sitemap.ts` splits the sitemap with `generateSitemaps`; Next.js
+      // serves those chunks at /sitemap/[id].xml without an index, so the
+      // public sitemap address is rewritten onto the index route.
+      beforeFiles: [{ source: "/sitemap.xml", destination: "/sitemap-index.xml" }],
+    };
   },
   async headers() {
     return [

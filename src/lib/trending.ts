@@ -67,7 +67,7 @@ export async function computeTrendingScores(): Promise<{
     const weight = EVENT_WEIGHTS[type];
     if (!weight) continue;
 
-    let productScore = scoresByProduct.get(productId) ?? {
+    const productScore = scoresByProduct.get(productId) ?? {
       score: 0,
       purchases: 0,
       cartAdds: 0,
@@ -125,10 +125,17 @@ export async function computeTrendingScores(): Promise<{
     updated = result.upsertedCount + result.modifiedCount;
   }
 
-  await Product.updateMany(
-    { _id: { $in: Array.from(scoresByProduct.keys()).map((id) => new Types.ObjectId(id)) } },
-    [{ $set: { popularityScore: { $arrayElemAt: [{ $filter: { input: "$$ROOT", cond: { $eq: ["$$this._id", "$productId"] } } }, 0] } } }],
-  ).catch(() => {});
+  if (scoresByProduct.size > 0) {
+    await Product.bulkWrite(
+      Array.from(scoresByProduct.entries()).map(([productId, data]) => ({
+        updateOne: {
+          filter: { _id: new Types.ObjectId(productId) },
+          update: { $set: { popularityScore: data.score } },
+        },
+      })),
+      { ordered: false },
+    );
+  }
 
   return { updated, windowStart, windowEnd };
 }

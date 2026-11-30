@@ -8,32 +8,13 @@ import { assertSameOrigin, requirePermission } from "@/lib/admin/auth";
 import { recordAudit } from "@/lib/admin/audit";
 import { actionError, actionOk, fieldErrorsFromZod, runAdminAction, type ActionResult } from "@/lib/admin/action-result";
 import { revalidateStorefront } from "@/lib/admin/revalidate";
+import { recomputeProductRating } from "@/lib/reviews";
 import {
   reviewBulkDeleteSchema,
   reviewDeleteSchema,
   reviewModerateSchema,
   reviewReplySchema,
 } from "@/schemas/reviews";
-
-async function refreshProductRating(productId: unknown) {
-  const [summary] = await Review.aggregate<{ count: number; average: number }>([
-    { $match: { productId, status: "approved" } },
-    { $group: { _id: null, count: { $sum: 1 }, average: { $avg: "$rating" } } },
-  ]);
-  const count = summary?.count ?? 0;
-  const average = summary?.average ?? 0;
-  await Product.updateOne(
-    { _id: productId },
-    {
-      $set: {
-        ratingAverage: count ? Math.round(average * 10) / 10 : 0,
-        ratingCount: count,
-        reviewCount: count,
-        rating: count ? Math.round(average * 10) / 10 : 0,
-      },
-    },
-  );
-}
 
 async function revalidateForReview(productId: unknown) {
   const product = await Product.findById(productId).select("slug").lean();
@@ -62,7 +43,7 @@ export async function moderateReviewAction(input: unknown): Promise<ActionResult
     review.moderatedBy = session.email;
     review.moderatedAt = new Date();
     await review.save();
-    await refreshProductRating(review.productId);
+    await recomputeProductRating(review.productId);
 
     await recordAudit({
       actor: session,
@@ -135,7 +116,7 @@ export async function deleteReviewAction(input: unknown): Promise<ActionResult<n
       status: review.status,
     };
     await review.deleteOne();
-    await refreshProductRating(productId);
+    await recomputeProductRating(productId);
 
     await recordAudit({
       actor: session,

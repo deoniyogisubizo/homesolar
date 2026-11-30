@@ -165,6 +165,50 @@ export const newsletterSettingsSchema = z.object({
   doubleOptIn: z.boolean(),
 }) satisfies z.ZodType<SettingsMap["newsletter"]>;
 
+const percentage = z.coerce.number().min(0).max(100);
+const boundedInt = (min: number, max: number) => z.coerce.number().int().min(min).max(max);
+
+export const personalizationSettingsSchema = z.object({
+  enabled: z.boolean(),
+  recentlyViewed: z.object({
+    enabled: z.boolean(),
+    limit: boundedInt(1, 24),
+  }),
+  recentSearches: z.object({
+    enabled: z.boolean(),
+    limit: boundedInt(1, 20),
+  }),
+  smartFeed: z.object({
+    enabled: z.boolean(),
+    limit: boundedInt(1, 40),
+    sessionTtlHours: boundedInt(1, 168),
+    decayHalfLifeDays: boundedInt(1, 90),
+    explorationPercent: percentage,
+    diversityLambda: z.coerce.number().min(0).max(1),
+    candidatePoolMultiplier: z.coerce.number().min(1).max(10),
+    interestWeight: z.coerce.number().min(0).max(1),
+    popularityWeight: z.coerce.number().min(0).max(1),
+  }),
+  compare: z.object({
+    enabled: z.boolean(),
+    maxItems: boundedInt(2, 4),
+  }),
+  solarCalculator: z.object({
+    enabled: z.boolean(),
+    defaultTariff: z.coerce.number().min(0).max(1_000_000),
+    defaultBackupHours: z.coerce.number().min(1).max(72),
+  }),
+  leads: z.object({
+    enabled: z.boolean(),
+    consentText: text(500),
+  }),
+  guides: z.object({ enabled: z.boolean() }),
+  questions: z.object({
+    enabled: z.boolean(),
+    autoPublish: z.boolean(),
+  }),
+}) satisfies z.ZodType<SettingsMap["personalization"]>;
+
 export const whatsappOrderSettingsSchema = z.object({
   messageTemplate: text(4000, 10),
   staffReplyTemplate: text(1000, 10),

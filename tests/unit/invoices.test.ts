@@ -177,7 +177,7 @@ describe("invoice numbering and revisions", () => {
 
   it("allocates a gapless prefixed number for the first revision", async () => {
     mocks.invoiceFindOne.mockReturnValue({
-      sort: () => ({ lean: () => Promise.resolve(null as any) }),
+      sort: () => ({ lean: () => Promise.resolve(null as unknown) }),
     });
     mocks.counterUpdate.mockResolvedValue({ seq: 1 });
     mocks.invoiceCreate.mockImplementation(async (doc: Record<string, unknown>) => ({

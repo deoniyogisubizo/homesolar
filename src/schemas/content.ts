@@ -45,6 +45,7 @@ export const headerContentSchema = z.object({
         label: required(80),
         href: hrefSchema,
         children: z.array(z.object({ label: required(80), href: hrefSchema })).max(20).default([]),
+        source: z.enum(["categories"]).optional(),
       }),
     )
     .max(16),

@@ -6,7 +6,7 @@ import { getProductBySlugOrId, getProductReviews } from "@/lib/data";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { ensureSessionId } from "@/lib/session";
 import { Review } from "@/models/Review";
-import { Product } from "@/models/Product";
+import { recomputeProductRating } from "@/lib/reviews";
 
 const reviewSchema = z.object({
   author: z.string().trim().min(2).max(80),
@@ -50,7 +50,7 @@ export async function POST(
     request.headers.get("x-real-ip") ??
     "unknown";
 
-  if (!checkRateLimit(`review:${ip}:${sessionId}`)) {
+  if (!(await checkRateLimit(`review:${ip}:${sessionId}`))) {
     return apiError("Too many reviews submitted. Please try again later.", 429);
   }
 
@@ -63,38 +63,9 @@ export async function POST(
   });
 
   try {
-    await Product.updateOne({ _id: product.id }, [
-      {
-        $set: {
-          nextRatingCount: { $add: [{ $ifNull: ["$ratingCount", "$reviewCount"] }, 1] },
-          nextRatingAverage: {
-            $divide: [
-              {
-                $add: [
-                  {
-                    $multiply: [
-                      { $ifNull: ["$ratingAverage", "$rating"] },
-                      { $ifNull: ["$ratingCount", "$reviewCount"] },
-                    ],
-                  },
-                  parsed.data.rating,
-                ],
-              },
-              { $add: [{ $ifNull: ["$ratingCount", "$reviewCount"] }, 1] },
-            ],
-          },
-        },
-      },
-      {
-        $set: {
-          ratingCount: "$nextRatingCount",
-          reviewCount: "$nextRatingCount",
-          ratingAverage: "$nextRatingAverage",
-          rating: "$nextRatingAverage",
-        },
-      },
-      { $unset: ["nextRatingCount", "nextRatingAverage"] },
-    ]);
+    // New reviews are pending. Rebuild the rating from approved reviews only,
+    // so a submission cannot move the public score before moderation.
+    await recomputeProductRating(product.id);
   } catch (error) {
     await Review.deleteOne({ _id: review._id }).catch(() => undefined);
     throw error;
