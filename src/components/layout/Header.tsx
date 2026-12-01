@@ -53,21 +53,27 @@ export function Header({
       <TopBar contact={contact} />
 
       <div className="container-page lg:hidden">
-        <div className="flex h-[70px] items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2.5">
+        <div className="grid h-[70px] grid-cols-[1fr_auto_1fr] items-center gap-3">
+          <div className="flex min-w-0 items-center justify-start">
             <MobileMenu header={header} categories={categories} />
-            <Link href="/" className="flex shrink-0 items-center" aria-label={brand.name}>
-              <Image
-                src={header.logo || brand.logo}
-                alt={brand.name}
-                width={2172}
-                height={724}
-                priority
-                className="h-[40px] w-auto sm:h-[46px]"
-              />
-            </Link>
           </div>
-          <HeaderCounts labels={{ wishlist: header.wishlistLabel, cart: header.cartLabel }} />
+          <Link
+            href="/"
+            className="flex shrink-0 items-center justify-self-center"
+            aria-label={brand.name}
+          >
+            <Image
+              src={header.logo || brand.logo}
+              alt={brand.name}
+              width={2172}
+              height={724}
+              priority
+              className="h-[40px] w-auto sm:h-[46px]"
+            />
+          </Link>
+          <div className="flex min-w-0 items-center justify-end">
+            <HeaderCounts labels={{ wishlist: header.wishlistLabel, cart: header.cartLabel }} />
+          </div>
         </div>
 
         {header.searchEnabled ? (
