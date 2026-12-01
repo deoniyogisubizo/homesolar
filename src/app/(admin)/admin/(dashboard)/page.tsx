@@ -155,7 +155,7 @@ export default function OverviewPage() {
     low: 0,
     out: 0,
   });
-  const [currencySymbol, setCurrencySymbol] = useState<string>("RWF");
+  const [currencySymbol, setCurrencySymbol] = useState<string>("FRw");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
@@ -173,7 +173,7 @@ export default function OverviewPage() {
         if (data.ok) {
           setLoadError(false);
           setStatusCounts(data.ordersByStatus ?? []);
-          setCurrencySymbol(data.currencySymbol ?? "RWF");
+          setCurrencySymbol(data.currencySymbol ?? "FRw");
           setInventory({
             units: Number(data.stockUnits ?? 0),
             value: Number(data.stockValue ?? 0),

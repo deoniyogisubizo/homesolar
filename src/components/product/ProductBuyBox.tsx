@@ -213,12 +213,12 @@ return (
 
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 lg:mt-3 lg:gap-x-4">
         <span className="text-[28px] font-bold tracking-[-0.03em] text-ink lg:text-[28px] xl:text-[32px]">
-          <Price value={price} compact />
+          <Price value={price} testId="product-price" />
         </span>
         {compareAtPrice && discount ? (
           <>
             <span className="text-[14px] text-muted line-through lg:text-[14px]">
-              <Price value={compareAtPrice} compact />
+              <Price value={compareAtPrice} />
             </span>
             <span className="inline-flex h-[22px] items-center rounded-full bg-gold px-3 text-[10px] font-semibold text-white">
               {discount}% OFF

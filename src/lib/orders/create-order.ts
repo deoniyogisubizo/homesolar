@@ -144,6 +144,7 @@ export async function createWhatsAppOrder(
     deliveryLocation,
     notes: input.notes,
     currencySymbol: general.currencySymbol,
+    currency: general.currency,
     maxEncodedLength: 1580,
   });
   const whatsappUrl = buildWhatsAppLink(number, message);
@@ -307,6 +308,7 @@ export async function createWhatsAppOrder(
     deliveryLocation,
     notes: input.notes,
     currencySymbol: general.currencySymbol,
+    currency: general.currency,
     maxEncodedLength: 1580,
     invoiceUrl,
   });

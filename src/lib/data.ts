@@ -3,6 +3,7 @@
 import { cacheLife, cacheTag, unstable_noStore } from "next/cache";
 import { isValidObjectId, Types, type QueryFilter } from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb";
+import { cataloguePriceTiers } from "@/lib/price-bands";
 import { Category, type CategoryDocument } from "@/models/Category";
 import { Product, type ProductDocument } from "@/models/Product";
 import { Review } from "@/models/Review";
@@ -318,6 +319,7 @@ export async function getDynamicFeaturedProducts(
 
   await connectToDatabase();
   const context = await storefrontPricingContext();
+  const tiers = await cataloguePriceTiers();
 
   // Use aggregation with $sample for true random selection
   // Filter: active products, prefer those with featuredOrder set or real images
@@ -330,8 +332,8 @@ export async function getDynamicFeaturedProducts(
           $add: [
             { $cond: [{ $ne: ["$images.0.src", "/images/products/component-placeholder.jpg"] }, 100, 0] },
             { $cond: [{ $ne: ["$featuredOrder", null] }, 50, 0] },
-            { $cond: [{ $gt: ["$price", 2000] }, 30, 0] },
-            { $cond: [{ $gt: ["$price", 1000] }, 20, 0] },
+            { $cond: [{ $gt: ["$price", tiers.mid] }, 30, 0] },
+            { $cond: [{ $gt: ["$price", tiers.budget] }, 20, 0] },
             { $cond: [{ $gt: ["$stock", 100] }, 10, 0] },
           ],
         },
@@ -366,23 +368,24 @@ export async function getDynamicBestSellingProducts(
 
   await connectToDatabase();
   const context = await storefrontPricingContext();
+  const tiers = await cataloguePriceTiers();
 
   // Get a diverse pool across price tiers
   const [budget, midRange, premium] = await Promise.all([
     Product.aggregate<ProductDocument>([
-      { $match: { ...PUBLIC_PRODUCT, price: { $gte: 500, $lte: 1500 }, stock: { $gte: 50 } } },
+      { $match: { ...PUBLIC_PRODUCT, price: { $gte: 0, $lte: tiers.budget }, stock: { $gte: 50 } } },
       { $sample: { size: Math.ceil(limit * 0.5) } },
       { $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" } },
       { $unwind: "$category" },
     ]).exec(),
     Product.aggregate<ProductDocument>([
-      { $match: { ...PUBLIC_PRODUCT, price: { $gt: 1500, $lte: 3500 }, stock: { $gte: 50 } } },
+      { $match: { ...PUBLIC_PRODUCT, price: { $gt: tiers.budget, $lte: tiers.mid }, stock: { $gte: 50 } } },
       { $sample: { size: Math.ceil(limit * 0.3) } },
       { $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" } },
       { $unwind: "$category" },
     ]).exec(),
     Product.aggregate<ProductDocument>([
-      { $match: { ...PUBLIC_PRODUCT, price: { $gt: 3500 }, stock: { $gte: 30 } } },
+      { $match: { ...PUBLIC_PRODUCT, price: { $gt: tiers.mid }, stock: { $gte: 30 } } },
       { $sample: { size: Math.ceil(limit * 0.2) } },
       { $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" } },
       { $unwind: "$category" },

@@ -223,9 +223,13 @@ export async function sendTestWhatsAppAction(
       );
     }
 
-    const invoices = await getSetting("invoices");
+    const [invoices, general] = await Promise.all([
+      getSetting("invoices"),
+      getSetting("general"),
+    ]);
     const template = invoices.templates.order_invoice_customer;
     const provider = getWhatsAppProvider();
+    const sampleTotal = `${general.currencySymbol || "FRw"} 250,000`;
     const result = await provider.sendTemplate({
       to,
       templateName: template.metaTemplateName,
@@ -235,8 +239,8 @@ export async function sendTestWhatsAppAction(
         customerPhone: to,
         orderNumber: "SH-000123",
         storeName: "Homesolar",
-        total: "RWF 250,000",
-        orderTotal: "RWF 250,000",
+        total: sampleTotal,
+        orderTotal: sampleTotal,
         primaryNumber: to,
         invoiceUrl: `${(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "")}/invoice/test`,
       }),

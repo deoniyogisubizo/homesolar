@@ -6,6 +6,7 @@ import { Coupon } from "@/models/Coupon";
 import { Product } from "@/models/Product";
 import { Order } from "@/models/Order";
 import { sendNotification, buildAbandonmentMessage } from "@/lib/notifications";
+import { getSetting } from "@/lib/admin/settings";
 import { COMMERCE_CONFIG } from "@/lib/commerce-config";
 
 const { cartAbandonment } = COMMERCE_CONFIG;
@@ -100,11 +101,13 @@ async function sendStageMessage(
 
   const itemNames = cartDetails.items.map((i) => i.name);
   const config = STAGE_CONFIG.find((s) => s.template === stage);
+  const general = await getSetting("general");
 
   const variables = {
     cartUrl,
     itemNames,
     cartValue: cartDetails.value,
+    currencySymbol: general.currencySymbol || "FRw",
   };
 
   if (stage === "incentive" && config?.incentive) {

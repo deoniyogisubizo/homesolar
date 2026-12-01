@@ -4,6 +4,7 @@ import { saveGeneralSettingsAction } from "@/app/(admin)/admin/settings/actions"
 import { Field, FieldGrid, FormSection } from "@/components/admin/FormSection";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { useSectionForm, SettingsSectionForm, fieldError } from "@/components/admin/settings/SettingsForm";
+import { CURRENCY_LIST } from "@/lib/calculator";
 import type { GeneralSettings } from "@/lib/admin/settings-defaults";
 
 export function GeneralSettingsForm({ initial }: { initial: GeneralSettings }) {
@@ -55,14 +56,24 @@ export function GeneralSettingsForm({ initial }: { initial: GeneralSettings }) {
 
       <FormSection title="Currency and timezone" description="Applies to prices, orders and date fields across the dashboard.">
         <FieldGrid columns={3}>
-          <Field label="Currency code" htmlFor="currency" error={fieldError(form, "currency")}>
-            <input
+          <Field
+            label="Store currency"
+            htmlFor="currency"
+            hint="The currency every price is stored in. Amounts are only converted when a shopper picks a different display currency."
+            error={fieldError(form, "currency")}
+          >
+            <select
               id="currency"
               className="admin-field"
               value={value.currency}
-              maxLength={3}
-              onChange={(event) => setValue({ ...value, currency: event.target.value.toUpperCase() })}
-            />
+              onChange={(event) => setValue({ ...value, currency: event.target.value })}
+            >
+              {CURRENCY_LIST.map((info) => (
+                <option key={info.code} value={info.code}>
+                  {info.code} - {info.name}
+                </option>
+              ))}
+            </select>
           </Field>
           <Field label="Currency symbol" htmlFor="currencySymbol" error={fieldError(form, "currencySymbol")}>
             <input

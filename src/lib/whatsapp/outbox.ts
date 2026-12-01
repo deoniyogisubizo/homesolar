@@ -5,6 +5,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { MessageOutbox } from "@/models/MessageOutbox";
 import { Order } from "@/models/Order";
 import { getSetting } from "@/lib/admin/settings";
+import { currencyDecimals } from "@/lib/money";
 import { getWhatsAppProvider } from "@/lib/whatsapp/provider";
 import { getWhatsAppConfig } from "@/lib/whatsapp/config";
 import { normalizePhone } from "@/lib/whatsapp-core";
@@ -32,8 +33,7 @@ export type ProcessOutboxResult = {
 
 const MAX_ATTEMPTS = 5;
 
-function money(value: number, symbol: string): string {
-  const decimals = ["$", "£", "€"].includes(symbol) ? 2 : 0;
+function money(value: number, symbol: string, decimals: number): string {
   return `${symbol}${Number(value || 0).toLocaleString("en-US", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
@@ -107,14 +107,15 @@ function customerValues(
   primaryNumber: string,
   invoiceUrl: string,
   symbol: string,
+  decimals: number,
 ): Record<string, string> {
   return {
     customerName: order.customer.name,
     customerPhone: order.customer.phone,
     orderNumber: order.orderNumber,
     storeName,
-    total: money(order.total, symbol),
-    orderTotal: money(order.total, symbol),
+    total: money(order.total, symbol, decimals),
+    orderTotal: money(order.total, symbol, decimals),
     primaryNumber,
     supportPhone: primaryNumber,
     invoiceUrl,
@@ -139,6 +140,7 @@ export async function enqueueOrderPlacementMessages(orderId: string): Promise<nu
     contact.primaryPhone || contact.whatsappNumber,
     invoiceUrl,
     general.currencySymbol,
+    currencyDecimals(general.currency),
   );
   const jobId = String(order._id);
   let queued = 0;
@@ -165,8 +167,8 @@ export async function enqueueOrderPlacementMessages(orderId: string): Promise<nu
     customerPhone: order.customer.phone,
     orderNumber: order.orderNumber,
     storeName: general.storeName,
-    total: money(order.total, general.currencySymbol),
-    orderTotal: money(order.total, general.currencySymbol),
+    total: money(order.total, general.currencySymbol, currencyDecimals(general.currency)),
+    orderTotal: money(order.total, general.currencySymbol, currencyDecimals(general.currency)),
     invoiceUrl,
     primaryNumber: contact.primaryPhone,
   };
@@ -206,6 +208,7 @@ export async function enqueueOrderConfirmationMessages(orderId: string): Promise
     contact.primaryPhone || contact.whatsappNumber,
     invoiceUrl,
     general.currencySymbol,
+    currencyDecimals(general.currency),
   );
   const template = invoices.templates.order_invoice_customer;
   const created = await enqueueOutboxMessage({
@@ -239,6 +242,7 @@ export async function enqueueDeliveryMessage(orderId: string): Promise<number> {
     contact.primaryPhone || contact.whatsappNumber,
     invoiceUrl,
     general.currencySymbol,
+    currencyDecimals(general.currency),
   );
   const template = invoices.templates.order_delivered_customer;
   const created = await enqueueOutboxMessage({

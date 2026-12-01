@@ -7,7 +7,7 @@ export const store: StoreIdentity = {
   url: "https://shop.example",
   logo: "https://shop.example/images/logo.png",
   image: "https://shop.example/images/og.jpg",
-  currency: "USD",
+  currency: "RWF",
   telephone: "+250 783 110 111",
   whatsappNumber: "+250783110111",
   email: "info@shop.example",

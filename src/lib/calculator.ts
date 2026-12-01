@@ -1,5 +1,21 @@
-export const BASE_CURRENCY = "USD" as const;
-export const DEFAULT_CURRENCY = "RWF" as const;
+/**
+ * Currency helpers.
+ *
+ * Two currencies matter here and they must never be confused:
+ *
+ * - The **rate feed currency** (USD). The market feed quotes every supported
+ *   currency as "units per 1 USD", so the conversion table is anchored to USD.
+ * - The **store currency** (RWF by default, configurable in admin settings).
+ *   Every amount the app persists - product and variant prices, cart totals,
+ *   order and invoice totals, coupon amounts, shipping rates - is denominated
+ *   in this currency.
+ *
+ * A rate is only ever applied when an amount is converted from the store
+ * currency into a shopper's display currency. Rendering an amount in the store
+ * currency must never apply a rate.
+ */
+export const RATE_FEED_CURRENCY = "USD" as const;
+export const DEFAULT_STORE_CURRENCY = "RWF" as const;
 
 export type CurrencyCode =
   | "RWF"
@@ -94,6 +110,15 @@ export function isCurrencyCode(value: string): value is CurrencyCode {
   return CURRENCY_CODES.includes(value as CurrencyCode);
 }
 
+/**
+ * Resolves the currency persisted amounts are denominated in. Falls back to the
+ * default store currency when the configured code is not supported.
+ */
+export function resolveStoreCurrency(value: unknown): CurrencyCode {
+  const code = typeof value === "string" ? value.trim().toUpperCase() : "";
+  return isCurrencyCode(code) ? code : DEFAULT_STORE_CURRENCY;
+}
+
 export function sanitizeRates(input: Record<string, unknown> | null | undefined): ExchangeRates {
   const rates: ExchangeRates = { ...FALLBACK_RATES };
   if (!input) return rates;
@@ -113,6 +138,10 @@ export function getRate(currency: CurrencyCode, rates: ExchangeRates = FALLBACK_
   return Number.isFinite(rate) && rate > 0 ? rate : FALLBACK_RATES[currency];
 }
 
+/**
+ * Converts an amount denominated in `from` into `to`. Rates are units per
+ * 1 USD, so any pair of currencies can be converted through the USD anchor.
+ */
 export function convertCurrency(
   amount: number,
   from: CurrencyCode,
@@ -127,41 +156,76 @@ export function convertCurrency(
   return (amount / fromRate) * toRate;
 }
 
-export function convertToCurrency(
-  amountInBaseCurrency: number,
-  currency: CurrencyCode = DEFAULT_CURRENCY,
+/** Converts a store-currency amount (product price, cart total, ...) into `currency`. */
+export function convertStoreAmount(
+  amountInStoreCurrency: number,
+  storeCurrency: CurrencyCode,
+  currency: CurrencyCode,
   rates: ExchangeRates = FALLBACK_RATES,
 ) {
-  return convertCurrency(amountInBaseCurrency, BASE_CURRENCY, currency, rates);
+  return convertCurrency(amountInStoreCurrency, storeCurrency, currency, rates);
 }
 
-export function formatCurrency(
-  amountInBaseCurrency: number,
-  currency: CurrencyCode = DEFAULT_CURRENCY,
-  rates: ExchangeRates = FALLBACK_RATES,
-  display: "code" | "symbol" = "code",
+/** How an amount is labelled: the ISO code ("RWF 300") or a symbol ("FRw 300"). */
+export type CurrencyDisplay = "code" | "symbol";
+
+/**
+ * Formats an amount that is already denominated in `currency` without converting it.
+ *
+ * `symbol` overrides the currency's built-in symbol with the one configured in
+ * the admin settings (for example "FRw" for RWF).
+ */
+export function formatAmount(
+  amount: number,
+  currency: CurrencyCode,
+  display: CurrencyDisplay = "code",
+  symbol?: string,
 ) {
   const info = CURRENCIES[currency];
-  const value = convertToCurrency(amountInBaseCurrency, currency, rates);
+  const value = Number.isFinite(amount) ? amount : 0;
+  const digits = {
+    minimumFractionDigits: info.decimals,
+    maximumFractionDigits: info.decimals,
+  };
+
+  if (display === "symbol" && symbol) {
+    return `${symbol} ${new Intl.NumberFormat("en-US", digits).format(value)}`;
+  }
 
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,
     currencyDisplay: display,
-    minimumFractionDigits: info.decimals,
-    maximumFractionDigits: info.decimals,
+    ...digits,
   }).format(value);
 }
 
-export function formatCurrencyRange(
-  price: number,
-  priceMax?: number | null,
-  currency: CurrencyCode = DEFAULT_CURRENCY,
+/**
+ * Converts a store-currency amount into `currency` and formats it. When the
+ * target currency is the store currency the amount is rendered untouched.
+ */
+export function formatStoreAmount(
+  amountInStoreCurrency: number,
+  storeCurrency: CurrencyCode,
+  currency: CurrencyCode,
+  rates: ExchangeRates = FALLBACK_RATES,
+  display: CurrencyDisplay = "code",
+  symbol?: string,
+) {
+  const value = convertStoreAmount(amountInStoreCurrency, storeCurrency, currency, rates);
+  return formatAmount(value, currency, display, symbol);
+}
+
+export function formatStoreAmountRange(
+  priceInStoreCurrency: number,
+  priceMaxInStoreCurrency: number | null | undefined,
+  storeCurrency: CurrencyCode,
+  currency: CurrencyCode,
   rates: ExchangeRates = FALLBACK_RATES,
 ) {
-  return priceMax && priceMax > price
-    ? `${formatCurrency(price, currency, rates)} \u2013 ${formatCurrency(priceMax, currency, rates)}`
-    : formatCurrency(price, currency, rates);
+  return priceMaxInStoreCurrency && priceMaxInStoreCurrency > priceInStoreCurrency
+    ? `${formatStoreAmount(priceInStoreCurrency, storeCurrency, currency, rates)} \u2013 ${formatStoreAmount(priceMaxInStoreCurrency, storeCurrency, currency, rates)}`
+    : formatStoreAmount(priceInStoreCurrency, storeCurrency, currency, rates);
 }
 
 const MARKET_RATES_URL = "https://open.er-api.com/v6/latest/USD";

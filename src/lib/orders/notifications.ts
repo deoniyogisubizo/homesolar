@@ -3,6 +3,7 @@ import "server-only";
 import { Order } from "@/models/Order";
 import { sendTemplatedEmail, siteUrl } from "@/lib/admin/mail";
 import { getSetting } from "@/lib/admin/settings";
+import { currencyDecimals } from "@/lib/money";
 import {
   deliveryPinForOrder,
   getInvoiceSigningSecret,
@@ -32,7 +33,7 @@ export async function notifyNewOrder(orderId: string) {
       getSetting("whatsappOrder"),
     ]);
     const symbol = general.currencySymbol;
-    const decimals = ["$", "£", "€"].includes(symbol) ? 2 : 0;
+    const decimals = currencyDecimals(general.currency);
     const items = order.items
       .map(
         (item) =>

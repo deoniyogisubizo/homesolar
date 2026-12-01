@@ -1,4 +1,4 @@
-import { BASE_CURRENCY } from "@/lib/calculator";
+import { resolveStoreCurrency } from "@/lib/calculator";
 import { getSetting } from "@/lib/admin/settings";
 import { getAllCategories, getBestSellerRanking, getPublishedPages } from "@/lib/data";
 import { priceString } from "@/lib/seo/text";
@@ -26,6 +26,7 @@ export async function GET() {
     getBestSellerRanking(10),
   ]);
 
+  const storeCurrency = resolveStoreCurrency(general.currency);
   const siteUrl = getSiteUrl();
   const visibleCategories = categories.filter(
     (category) => category.active && !category.noindex && (category.productCount ?? 0) > 0,
@@ -62,7 +63,7 @@ export async function GET() {
     for (const product of products) {
       const price = product.pricing?.effectivePrice ?? product.price;
       lines.push(
-        `- [${product.name}](${absoluteUrl(`/product/${product.slug}`)}): ${BASE_CURRENCY} ${priceString(price)}. ${product.shortDescription}`,
+        `- [${product.name}](${absoluteUrl(`/product/${product.slug}`)}): ${storeCurrency} ${priceString(price)}. ${product.shortDescription}`,
       );
     }
   }

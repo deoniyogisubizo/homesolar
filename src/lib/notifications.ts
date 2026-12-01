@@ -70,15 +70,19 @@ export function buildAbandonmentMessage(
     cartUrl: string;
     itemNames: string[];
     cartValue: number;
+    /** Symbol of the currency the cart value is denominated in. */
+    currencySymbol?: string;
     incentiveCode?: string;
     incentivePercent?: number;
     incentiveExpiresHours?: number;
   },
 ): { template: string; variables: Record<string, string> } {
+  const symbol = variables.currencySymbol?.trim() || "FRw";
+  const cartValue = `${variables.cartValue.toLocaleString("en-RW")} ${symbol}`;
   const baseVars = {
     cart_url: variables.cartUrl,
     item_list: variables.itemNames.join(", "),
-    cart_value: variables.cartValue.toLocaleString("en-RW"),
+    cart_value: cartValue,
   };
 
   switch (stage) {
@@ -87,7 +91,7 @@ export function buildAbandonmentMessage(
         template: "cart_abandonment_reminder",
         variables: {
           ...baseVars,
-          message: `You left ${variables.itemNames.length} item(s) in your cart worth ${variables.cartValue.toLocaleString("en-RW")} RWF. Complete your order: ${variables.cartUrl}`,
+          message: `You left ${variables.itemNames.length} item(s) in your cart worth ${cartValue}. Complete your order: ${variables.cartUrl}`,
         },
       };
     case "social_proof":

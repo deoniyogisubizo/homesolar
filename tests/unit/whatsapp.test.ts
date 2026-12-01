@@ -65,6 +65,8 @@ describe("order message formatting", () => {
     total: 598,
     deliveryLocation: "Kigali, Gasabo",
     maxEncodedLength: WHATSAPP_URL_LIMIT,
+    currencySymbol: "FRw",
+    currency: "RWF",
   };
 
   it("formats item lines with options, quantity and line total", () => {
@@ -76,8 +78,29 @@ describe("order message formatting", () => {
         lineTotal: 598,
       },
       1,
+      "FRw",
+      0,
     );
-    expect(line).toBe("1. Monocrystalline Solar Panel 550W (Blue, 550W) x2 - $598.00");
+    expect(line).toBe("1. Monocrystalline Solar Panel 550W (Blue, 550W) x2 - FRw598");
+  });
+
+  it("falls back to the store currency instead of a dollar sign", () => {
+    const line = buildOrderItemLine(
+      { name: "Battery", quantity: 1, lineTotal: 120000 },
+      1,
+    );
+    expect(line).toBe("1. Battery x1 - FRw120,000");
+    expect(line).not.toContain("$");
+  });
+
+  it("uses two decimals for currencies that have them", () => {
+    const line = buildOrderItemLine(
+      { name: "Battery", quantity: 1, lineTotal: 120 },
+      1,
+      "$",
+      2,
+    );
+    expect(line).toBe("1. Battery x1 - $120.00");
   });
 
   it("derives options from colour and size when options are absent", () => {
@@ -99,8 +122,9 @@ describe("order message formatting", () => {
     });
 
     expect(message).toContain("New order SH-000123");
-    expect(message).toContain("1. Monocrystalline Solar Panel 550W (Blue, 550W) x2 - $598.00");
-    expect(message).toContain("Total: $598.00");
+    expect(message).toContain("1. Monocrystalline Solar Panel 550W (Blue, 550W) x2 - FRw598");
+    expect(message).toContain("Total: FRw598");
+    expect(message).not.toContain("$");
     expect(message).not.toContain("Notes:");
     expect(renderWhatsAppTemplate("Hello {{unknown}}", {})).toBe("Hello {{unknown}}");
   });
@@ -132,7 +156,7 @@ describe("order message formatting", () => {
 
     expect(message).toContain("more items (see order SH-000123)");
     expect(message).toContain("SH-000123");
-    expect(message).toContain("Total: $1,000.00");
+    expect(message).toContain("Total: FRw1,000");
     expect(encodeURIComponent(message).length).toBeLessThanOrEqual(900);
   });
 });

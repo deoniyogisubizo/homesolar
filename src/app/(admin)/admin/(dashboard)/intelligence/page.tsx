@@ -89,10 +89,6 @@ type ActivePromotion = {
   endsAt: string | null;
 };
 
-function formatMoney(value: number): string {
-  return `${value.toLocaleString("en-RW")} RWF`;
-}
-
 function formatNumber(value: number): string {
   return value.toLocaleString("en-RW");
 }
@@ -140,7 +136,7 @@ function toZeroResultRows(items: ZeroResultSearch[]): AdminTableRow[] {
   }));
 }
 
-function toFraudRows(items: FraudQueueItem[]): AdminTableRow[] {
+function toFraudRows(items: FraudQueueItem[], formatMoney: (value: number) => string): AdminTableRow[] {
   return items.map((item) => ({
     id: item.orderId,
     cells: {
@@ -166,7 +162,7 @@ function toRestockRows(items: RestockSuggestion[]): AdminTableRow[] {
   }));
 }
 
-function toPromotionRows(items: ActivePromotion[]): AdminTableRow[] {
+function toPromotionRows(items: ActivePromotion[], formatMoney: (value: number) => string): AdminTableRow[] {
   return items.map((item) => ({
     id: item._id,
     cells: {
@@ -189,12 +185,15 @@ export default function IntelligencePage() {
   const [segments, setSegments] = useState<SegmentStat[]>([]);
   const [loyalty, setLoyalty] = useState<LoyaltyStat | null>(null);
   const [promotions, setPromotions] = useState<ActivePromotion[]>([]);
+  const [currencySymbol, setCurrencySymbol] = useState("FRw");
   const [error, setError] = useState<string | null>(null);
+
+  const formatMoney = (value: number) => `${value.toLocaleString("en-RW")} ${currencySymbol}`;
 
   const fetchData = async ({ silent = false }: { silent?: boolean } = {}) => {
     if (!silent) setLoading(true);
     try {
-      const [trendingRes, zeroRes, abandonmentRes, fraudRes, restockRes, segmentsRes, loyaltyRes, promosRes] = await Promise.all([
+      const [trendingRes, zeroRes, abandonmentRes, fraudRes, restockRes, segmentsRes, loyaltyRes, promosRes, currencyRes] = await Promise.all([
         fetch("/api/admin/intelligence/trending").then((r) => r.json()),
         fetch("/api/admin/intelligence/zero-results").then((r) => r.json()),
         fetch("/api/admin/intelligence/abandonment").then((r) => r.json()),
@@ -203,6 +202,7 @@ export default function IntelligencePage() {
         fetch("/api/admin/intelligence/segments").then((r) => r.json()),
         fetch("/api/admin/intelligence/loyalty").then((r) => r.json()),
         fetch("/api/admin/intelligence/promotions").then((r) => r.json()),
+        fetch("/api/admin/settings/currency").then((r) => r.json()),
       ]);
 
       setError(null);
@@ -214,6 +214,7 @@ export default function IntelligencePage() {
       if (segmentsRes.ok) setSegments(segmentsRes.segments ?? []);
       if (loyaltyRes.ok) setLoyalty(loyaltyRes);
       if (promosRes.ok) setPromotions(promosRes.promotions ?? []);
+      if (currencyRes.ok && currencyRes.currencySymbol) setCurrencySymbol(currencyRes.currencySymbol);
     } catch {
       setError("Failed to load intelligence data");
     } finally {
@@ -409,7 +410,7 @@ export default function IntelligencePage() {
               ) : (
                 <DataTable
                   columns={fraudColumns}
-                  rows={toFraudRows(fraudQueue.slice(0, 10))}
+                  rows={toFraudRows(fraudQueue.slice(0, 10), formatMoney)}
                   total={fraudQueue.length}
                   page={1}
                   pageSize={10}
@@ -492,7 +493,7 @@ export default function IntelligencePage() {
               ) : (
                 <DataTable
                   columns={promoColumns}
-                  rows={toPromotionRows(promotions.slice(0, 10))}
+                  rows={toPromotionRows(promotions.slice(0, 10), formatMoney)}
                   total={promotions.length}
                   page={1}
                   pageSize={10}

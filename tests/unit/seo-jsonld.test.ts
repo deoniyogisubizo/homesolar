@@ -25,7 +25,7 @@ describe("product JSON-LD", () => {
     expect(schema["@type"]).toBe("Product");
     const offers = offersOf(schema);
     expect(offers.price).toBe("229.00");
-    expect(offers.priceCurrency).toBe("USD");
+    expect(offers.priceCurrency).toBe("RWF");
     expect(offers.availability).toBe("https://schema.org/InStock");
     expect(offers.priceValidUntil).toBeUndefined();
     expect(offers.priceSpecification).toBeUndefined();

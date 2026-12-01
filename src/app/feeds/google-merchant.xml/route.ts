@@ -1,5 +1,5 @@
 import { getSetting } from "@/lib/admin/settings";
-import { BASE_CURRENCY } from "@/lib/calculator";
+import { resolveStoreCurrency } from "@/lib/calculator";
 import { getMerchantFeedProducts } from "@/lib/data";
 import { buildMerchantFeed, renderMerchantXml } from "@/lib/seo/merchant-feed";
 import { getSiteUrl } from "@/lib/site";
@@ -14,7 +14,7 @@ export async function GET() {
   const context = {
     siteUrl: getSiteUrl(),
     storeName: general.storeName,
-    currency: BASE_CURRENCY,
+    currency: resolveStoreCurrency(general.currency),
     shippingZones: shipping.zones,
     taxRate: shipping.taxRate,
   };

@@ -38,7 +38,7 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
   const [price, setPrice] = useState<string>("");
   const [categories, setCategories] = useState<Array<{ slug: string; name: string; productCount?: number }>>([]);
 
-  const { format } = useCurrency();
+  const { formatStore } = useCurrency();
 
   useEffect(() => {
     const load = async () => {
@@ -112,9 +112,9 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
 
   const priceLabel = (bucket: (typeof PRICE_BUCKETS)[number]) => {
     if (bucket.min === null && bucket.max === null) return "Any price";
-    if (bucket.min === 0 && bucket.max !== null) return `Under ${format(bucket.max)}`;
-    if (bucket.max === null && bucket.min !== null) return `${format(bucket.min)} & above`;
-    if (bucket.min !== null && bucket.max !== null) return `${format(bucket.min)} – ${format(bucket.max)}`;
+    if (bucket.min === 0 && bucket.max !== null) return `Under ${formatStore(bucket.max)}`;
+    if (bucket.max === null && bucket.min !== null) return `${formatStore(bucket.min)} & above`;
+    if (bucket.min !== null && bucket.max !== null) return `${formatStore(bucket.min)} – ${formatStore(bucket.max)}`;
     return "Any price";
   };
 

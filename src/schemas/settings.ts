@@ -6,6 +6,7 @@ import {
   socialLinkSchema,
 } from "@/schemas/common";
 import { normalizePhone } from "@/lib/whatsapp";
+import { isCurrencyCode } from "@/lib/calculator";
 import type { SettingsMap } from "@/lib/admin/settings-defaults";
 
 const text = (max: number, min = 0) =>
@@ -26,7 +27,15 @@ export const generalSettingsSchema = z.object({
   logo: text(500),
   logoLight: text(500),
   favicon: text(500),
-  currency: z.string().trim().length(3, "Use a three-letter currency code.").toUpperCase(),
+  currency: z
+    .string()
+    .trim()
+    .length(3, "Use a three-letter currency code.")
+    .toUpperCase()
+    .refine(
+      (value) => isCurrencyCode(value),
+      "Choose a supported currency. Prices are stored in this currency.",
+    ),
   currencySymbol: text(8),
   currencyFormat: z.enum(["code", "symbol"]),
   timezone: text(80),

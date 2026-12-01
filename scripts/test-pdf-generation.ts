@@ -91,9 +91,8 @@ async function main() {
     terms: invoicesSettings.terms,
   };
   
-  const decimals = ["$", "£", "€"].includes(general.currencySymbol) ? 2 : 0;
   const deliveryToken = "test-delivery-token-" + Date.now();
-  
+
   // Generate customer copy (with PIN + QR)
   console.log("Generating customer invoice PDF with QR + PIN...");
   const invoiceBuffer = await generateInvoicePdf({
@@ -105,7 +104,7 @@ async function main() {
     deliveryToken,
     pin: "123456",
     currencySymbol: general.currencySymbol,
-    decimals,
+    currency: general.currency,
   });
   
   await fs.writeFile("/tmp/test-invoice-customer.pdf", invoiceBuffer);
@@ -121,7 +120,7 @@ async function main() {
     deliveryToken,
     slipSize: "A5",
     currencySymbol: general.currencySymbol,
-    decimals,
+    currency: general.currency,
   });
   
   await fs.writeFile("/tmp/test-delivery-slip.pdf", slipBuffer);

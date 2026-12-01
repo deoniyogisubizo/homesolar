@@ -2,6 +2,7 @@ import { CurrencyProvider } from "@/components/currency/CurrencyProvider";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { getSetting } from "@/lib/admin/settings";
+import { resolveStoreCurrency } from "@/lib/calculator";
 import { getNavCategories, getSiteContent } from "@/lib/data";
 
 export default async function StorefrontLayout({ children }: { children: React.ReactNode }) {
@@ -27,7 +28,11 @@ export default async function StorefrontLayout({ children }: { children: React.R
   }
 
   return (
-    <CurrencyProvider>
+    <CurrencyProvider
+      storeCurrency={resolveStoreCurrency(general.currency)}
+      currencyFormat={general.currencyFormat}
+      currencySymbol={general.currencySymbol}
+    >
       <Header
         content={content}
         brand={{ name: general.storeName, logo: general.logo }}

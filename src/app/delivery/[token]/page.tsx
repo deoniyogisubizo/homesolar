@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { DeliveryConfirmForm } from "@/components/delivery/DeliveryConfirmForm";
 import { getInvoiceByDeliveryToken, getInvoiceSettings, toInvoiceSnapshot } from "@/lib/invoices";
 import { getSetting } from "@/lib/admin/settings";
+import { currencyDecimals } from "@/lib/money";
 import { Order } from "@/models/Order";
 import { connectToDatabase } from "@/lib/mongodb";
 
@@ -45,7 +46,7 @@ export default async function DeliveryPage({ params }: PageProps) {
   const alreadyDelivered = order.status === "delivered";
   const confirmable = CONFIRMABLE_STATUSES.includes(order.status);
   const amountToCollect = snapshot.totals.amountDue;
-  const decimals = ["$", "£", "€"].includes(general.currencySymbol) ? 2 : 0;
+  const decimals = currencyDecimals(general.currency);
   const money = (value: number) => formatMoney(value, general.currencySymbol, decimals);
   const pinRequired = invoiceSettings.confirmationMode === "pin_and_scan";
 

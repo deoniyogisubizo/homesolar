@@ -31,7 +31,7 @@ export function SearchFilters({
   terms: string[];
   price: string;
 }) {
-  const { format } = useCurrency();
+  const { formatStore } = useCurrency();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -57,10 +57,10 @@ export function SearchFilters({
 
   const priceLabel = (bucket: (typeof PRICE_BUCKETS)[number]) => {
     if (bucket.min === null && bucket.max === null) return "Any price";
-    if (bucket.min === 0 && bucket.max !== null) return `Under ${format(bucket.max)}`;
-    if (bucket.max === null && bucket.min !== null) return `${format(bucket.min)} & above`;
+    if (bucket.min === 0 && bucket.max !== null) return `Under ${formatStore(bucket.max)}`;
+    if (bucket.max === null && bucket.min !== null) return `${formatStore(bucket.min)} & above`;
     if (bucket.min !== null && bucket.max !== null) {
-      return `${format(bucket.min)} \u2013 ${format(bucket.max)}`;
+      return `${formatStore(bucket.min)} \u2013 ${formatStore(bucket.max)}`;
     }
     return "Any price";
   };

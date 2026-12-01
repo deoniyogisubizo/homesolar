@@ -106,7 +106,7 @@ async function main() {
       deliveryToken: delivery?.token,
       pin: "123456",
       currencySymbol: settings.currencySymbol,
-      decimals: ["$", "£", "€"].includes(settings.currencySymbol) ? 2 : 0,
+      currency: settings.currency,
     });
 
     await fs.writeFile("/tmp/test-order-invoice.pdf", pdfBuffer);

@@ -49,8 +49,8 @@ test.describe("server-rendered SEO output", () => {
     });
     expect(defaultVariant, "default variant offer").toBeTruthy();
     expect(offersOf(defaultVariant as JsonLdNode)).toMatchObject({
-      priceCurrency: "USD",
-      price: "299.00",
+      priceCurrency: "RWF",
+      price: "299000.00",
       availability: "https://schema.org/InStock",
     });
 
@@ -67,8 +67,8 @@ test.describe("server-rendered SEO output", () => {
     const product = nodes.find((node) => node["@type"] === "Product");
     expect(product).toBeTruthy();
     expect(offersOf(product as JsonLdNode)).toMatchObject({
-      priceCurrency: "USD",
-      price: "159.00",
+      priceCurrency: "RWF",
+      price: "159000.00",
       availability: "https://schema.org/OutOfStock",
     });
   });

@@ -129,7 +129,7 @@ async function main() {
   const { buildSitemapEntries } = await import("../src/lib/seo/sitemap");
   const { buildRobots, ROBOTS_DISALLOW } = await import("../src/lib/seo/robots");
   const { getSiteUrl } = await import("../src/lib/site");
-  const { BASE_CURRENCY } = await import("../src/lib/calculator");
+  const { resolveStoreCurrency } = await import("../src/lib/calculator");
 
   const Product = ProductModel as mongoose.Model<Record<string, unknown>>;
   const Category = CategoryModel as mongoose.Model<Record<string, unknown>>;
@@ -253,7 +253,7 @@ async function main() {
   const feed = buildMerchantFeed(serializedProducts, {
     siteUrl,
     storeName: general.storeName,
-    currency: BASE_CURRENCY,
+    currency: resolveStoreCurrency(general.currency),
     shippingZones: shipping.zones ?? [],
     taxRate: shipping.taxRate ?? 0,
   });
@@ -290,7 +290,7 @@ async function main() {
   const badPrices = feed.items.filter((item) => !/^\d+\.\d{2} [A-Z]{3}$/.test(item.price));
   check(
     badPrices.length === 0,
-    "Merchant feed: prices use two decimals and the base currency",
+    "Merchant feed: prices use two decimals and the store currency",
     badPrices.map((item) => `${item.id}=${item.price}`).join(", "),
   );
 

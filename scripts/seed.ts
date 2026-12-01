@@ -67,7 +67,7 @@ type SeedProduct = {
 };
 
 const trustBadges: TrustBadge[] = [
-  { icon: "truck", title: "Free Shipping", subtitle: "On orders over $50" },
+  { icon: "truck", title: "Free Shipping", subtitle: "On orders over RWF 50,000" },
   { icon: "shield", title: "Cash on Delivery", subtitle: "Pay at your doorstep" },
   { icon: "headset", title: "24/7 Customer Support", subtitle: "" },
 ];
@@ -85,11 +85,12 @@ const panelSizes = [
   { value: "600w", label: "600W" },
 ];
 
+/** Catalogue prices are denominated in the store currency (RWF). */
 const panelPriceBySize: Record<string, number> = {
-  "350w": 199,
-  "450w": 249,
-  "550w": 299,
-  "600w": 349,
+  "350w": 199000,
+  "450w": 249000,
+  "550w": 299000,
+  "600w": 349000,
 };
 
 const panelVariants: ProductVariant[] = ["550w", "450w", "350w", "600w"].flatMap((size) =>
@@ -98,7 +99,7 @@ const panelVariants: ProductVariant[] = ["550w", "450w", "350w", "600w"].flatMap
     color: color.value,
     size,
     price: panelPriceBySize[size],
-    compareAtPrice: size === "550w" ? 399 : null,
+    compareAtPrice: size === "550w" ? 399000 : null,
     stock:
       size === "550w" && color.value === "blue"
         ? 24
@@ -149,7 +150,7 @@ const panelSizeGuide: ProductSizeGuide = {
 };
 
 const productShipping =
-  "Orders are processed within one business day. Delivery within Kigali usually takes 1-2 business days, while up-country deliveries take 3-5 business days. Shipping is free on orders over $50.\n\nIf something is not right, contact us within 30 days of delivery for a return or exchange. Products must be unused and in their original packaging. Faulty items are covered by the manufacturer's warranty.";
+  "Orders are processed within one business day. Delivery within Kigali usually takes 1-2 business days, while up-country deliveries take 3-5 business days. Shipping is free on orders over RWF 50,000.\n\nIf something is not right, contact us within 30 days of delivery for a return or exchange. Products must be unused and in their original packaging. Faulty items are covered by the manufacturer's warranty.";
 
 const categories = [
   {
@@ -215,7 +216,7 @@ const products: SeedProduct[] = [
     cardTitle: "Monocrystalline Solar Panel",
     slug: "monocrystalline-solar-panel",
     category: "solar-panels",
-    price: 199,
+    price: 199000,
     image: "/images/products/monocrystalline-panel.jpg",
     shortDescription:
       "High-efficiency solar panel with monocrystalline cells for maximum energy output and durability.",
@@ -225,7 +226,7 @@ const products: SeedProduct[] = [
     reviewCount: 120,
     stock: 72,
     status: "in_stock",
-    compareAtPrice: 399,
+    compareAtPrice: 399000,
     images: panelImages,
     options: {
       colors: panelColors,
@@ -267,8 +268,8 @@ const products: SeedProduct[] = [
     name: "Bifacial Solar Panel 450W",
     slug: "bifacial-solar-panel-450w",
     category: "solar-panels",
-    price: 229,
-    priceMax: 279,
+    price: 229000,
+    priceMax: 279000,
     image: "/images/products/monocrystalline-panel.jpg",
     shortDescription: "Double-sided generation for rooftops, carports, and ground mounts.",
     description:
@@ -284,8 +285,8 @@ const products: SeedProduct[] = [
       ],
     },
     variants: [
-      { sku: "BSP-450W", color: null, size: "450w", price: 229, compareAtPrice: null, stock: 18, isDefault: true },
-      { sku: "BSP-550W", color: null, size: "550w", price: 279, compareAtPrice: null, stock: 10 },
+      { sku: "BSP-450W", color: null, size: "450w", price: 229000, compareAtPrice: null, stock: 18, isDefault: true },
+      { sku: "BSP-550W", color: null, size: "550w", price: 279000, compareAtPrice: null, stock: 10 },
     ],
     specs: [
       { label: "Power", value: "450W" },
@@ -300,7 +301,7 @@ const products: SeedProduct[] = [
     name: "Portable Solar Panel 200W",
     slug: "portable-solar-panel-200w",
     category: "solar-panels",
-    price: 159,
+    price: 159000,
     image: "/images/products/monocrystalline-panel.jpg",
     shortDescription: "Foldable 200W charging for camping, travel, and backup power.",
     description:
@@ -322,7 +323,7 @@ const products: SeedProduct[] = [
     name: "Solar Panel Cleaning Kit",
     slug: "solar-panel-cleaning-kit",
     category: "solar-panels",
-    price: 39,
+    price: 39000,
     image: "/images/products/solar-tool-kit.jpg",
     shortDescription: "A safe, streak-free cleaning set for keeping panel output high.",
     description:
@@ -342,8 +343,8 @@ const products: SeedProduct[] = [
     name: "Solar Mounting Kit",
     slug: "solar-mounting-kit",
     category: "solar-panels",
-    price: 59,
-    priceMax: 99,
+    price: 59000,
+    priceMax: 99000,
     image: "/images/products/solar-mounting-kit.jpg",
     shortDescription: "Corrosion-resistant rails and clamps for a secure panel install.",
     description:
@@ -375,8 +376,8 @@ const products: SeedProduct[] = [
     name: "Solar Cable",
     slug: "solar-cable",
     category: "solar-panels",
-    price: 49,
-    priceMax: 79,
+    price: 49000,
+    priceMax: 79000,
     image: "/images/products/solar-cable.jpg",
     shortDescription: "UV-rated twin-core cable with durable MC4 connectors.",
     description:
@@ -392,8 +393,8 @@ const products: SeedProduct[] = [
       ],
     },
     variants: [
-      { sku: "SC-5M", color: null, size: "5m", price: 49, compareAtPrice: null, stock: 80, isDefault: true },
-      { sku: "SC-10M", color: null, size: "10m", price: 79, compareAtPrice: null, stock: 40 },
+      { sku: "SC-5M", color: null, size: "5m", price: 49000, compareAtPrice: null, stock: 80, isDefault: true },
+      { sku: "SC-10M", color: null, size: "10m", price: 79000, compareAtPrice: null, stock: 40 },
     ],
     specs: [
       { label: "Length", value: "5 m or 10 m" },
@@ -409,7 +410,7 @@ const products: SeedProduct[] = [
     cardTitle: "Hybrid Inverter",
     slug: "hybrid-inverter",
     category: "inverters",
-    price: 499,
+    price: 499000,
     image: "/images/products/hybrid-inverter.jpg",
     shortDescription: "A 5kW hybrid inverter that manages solar, battery, and grid power.",
     description:
@@ -442,8 +443,8 @@ const products: SeedProduct[] = [
     name: "Solar Charge Controller",
     slug: "solar-charge-controller",
     category: "inverters",
-    price: 89,
-    priceMax: 129,
+    price: 89000,
+    priceMax: 129000,
     image: "/images/products/charge-controller.jpg",
     shortDescription: "MPPT charge control that protects batteries and improves harvest.",
     description:
@@ -461,9 +462,9 @@ const products: SeedProduct[] = [
       ],
     },
     variants: [
-      { sku: "MPPT-30A", color: null, size: "30a", price: 89, compareAtPrice: null, stock: 24 },
-      { sku: "MPPT-40A", color: null, size: "40a", price: 109, compareAtPrice: null, stock: 22, isDefault: true },
-      { sku: "MPPT-50A", color: null, size: "50a", price: 129, compareAtPrice: null, stock: 14 },
+      { sku: "MPPT-30A", color: null, size: "30a", price: 89000, compareAtPrice: null, stock: 24 },
+      { sku: "MPPT-40A", color: null, size: "40a", price: 109000, compareAtPrice: null, stock: 22, isDefault: true },
+      { sku: "MPPT-50A", color: null, size: "50a", price: 129000, compareAtPrice: null, stock: 14 },
     ],
     specs: [
       { label: "Current", value: "30A or 50A" },
@@ -490,7 +491,7 @@ const products: SeedProduct[] = [
     name: "Portable Power Station",
     slug: "portable-power-station",
     category: "inverters",
-    price: 199,
+    price: 199000,
     image: "/images/products/portable-power-station.jpg",
     shortDescription: "A compact 500Wh station for outages, travel, and outdoor work.",
     description:
@@ -512,7 +513,7 @@ const products: SeedProduct[] = [
     name: "Off-Grid Inverter 5kW",
     slug: "off-grid-inverter-5kw",
     category: "inverters",
-    price: 899,
+    price: 899000,
     image: "/images/products/hybrid-inverter.jpg",
     shortDescription: "Purpose-built off-grid power with a high surge rating.",
     description:
@@ -533,7 +534,7 @@ const products: SeedProduct[] = [
     name: "Pure Sine Wave Inverter 3kW",
     slug: "pure-sine-wave-inverter-3kw",
     category: "inverters",
-    price: 549,
+    price: 549000,
     image: "/images/products/hybrid-inverter.jpg",
     shortDescription: "Clean 3kW output for sensitive electronics and appliances.",
     description:
@@ -554,7 +555,7 @@ const products: SeedProduct[] = [
     name: "MPPT Solar Inverter 3.6kW",
     slug: "mppt-solar-inverter-3-6kw",
     category: "inverters",
-    price: 649,
+    price: 649000,
     image: "/images/products/hybrid-inverter.jpg",
     shortDescription: "A grid-tied inverter with dual MPPT inputs and app monitoring.",
     description:
@@ -575,7 +576,7 @@ const products: SeedProduct[] = [
     name: "Lithium Battery 100Ah",
     slug: "lithium-battery-100ah",
     category: "batteries",
-    price: 799,
+    price: 799000,
     image: "/images/products/lithium-battery.jpg",
     shortDescription: "A 100Ah lithium battery with deep cycles and smart protection.",
     description:
@@ -609,7 +610,7 @@ const products: SeedProduct[] = [
     name: "Deep Cycle Battery 200Ah",
     slug: "deep-cycle-battery-200ah",
     category: "batteries",
-    price: 349,
+    price: 349000,
     image: "/images/products/lithium-battery.jpg",
     shortDescription: "A dependable 200Ah lead-acid battery for daily cycling.",
     description:
@@ -630,7 +631,7 @@ const products: SeedProduct[] = [
     name: "LiFePO4 Battery 200Ah",
     slug: "lifepo4-battery-200ah",
     category: "batteries",
-    price: 1099,
+    price: 1099000,
     image: "/images/products/lithium-battery.jpg",
     shortDescription: "Large-capacity lithium storage for whole-home backup.",
     description:
@@ -651,7 +652,7 @@ const products: SeedProduct[] = [
     name: "Gel Battery 150Ah",
     slug: "gel-battery-150ah",
     category: "batteries",
-    price: 279,
+    price: 279000,
     image: "/images/products/lithium-battery.jpg",
     shortDescription: "Maintenance-free gel storage for solar and backup systems.",
     description:
@@ -672,7 +673,7 @@ const products: SeedProduct[] = [
     name: "Battery Rack",
     slug: "battery-rack",
     category: "batteries",
-    price: 129,
+    price: 129000,
     image: "/images/products/solar-mounting-kit.jpg",
     shortDescription: "A sturdy steel rack that keeps battery banks organized.",
     description:
@@ -692,7 +693,7 @@ const products: SeedProduct[] = [
     name: "Battery Monitor Shunt",
     slug: "battery-monitor-shunt",
     category: "batteries",
-    price: 79,
+    price: 79000,
     image: "/images/products/solar-cable.jpg",
     shortDescription: "Track battery state of charge, voltage, and current draw.",
     description:
@@ -712,7 +713,7 @@ const products: SeedProduct[] = [
     name: "Solar LED Light",
     slug: "solar-led-light",
     category: "lighting",
-    price: 49,
+    price: 49000,
     image: "/images/products/solar-led-light.jpg",
     shortDescription: "A bright, weather-ready solar light for paths and patios.",
     description:
@@ -733,8 +734,8 @@ const products: SeedProduct[] = [
     name: "LED Solar Bulb",
     slug: "led-solar-bulb",
     category: "lighting",
-    price: 19,
-    priceMax: 29,
+    price: 19000,
+    priceMax: 29000,
     image: "/images/products/led-solar-bulb.jpg",
     shortDescription: "An efficient solar-charged bulb for sheds, stalls, and rooms.",
     description:
@@ -750,8 +751,8 @@ const products: SeedProduct[] = [
       ],
     },
     variants: [
-      { sku: "LSB-SINGLE", color: null, size: "single", price: 19, compareAtPrice: null, stock: 90, isDefault: true },
-      { sku: "LSB-TWIN", color: null, size: "twin", price: 29, compareAtPrice: null, stock: 50 },
+      { sku: "LSB-SINGLE", color: null, size: "single", price: 19000, compareAtPrice: null, stock: 90, isDefault: true },
+      { sku: "LSB-TWIN", color: null, size: "twin", price: 29000, compareAtPrice: null, stock: 50 },
     ],
     specs: [
       { label: "Power", value: "9W" },
@@ -766,7 +767,7 @@ const products: SeedProduct[] = [
     name: "Solar Garden Light",
     slug: "solar-garden-light",
     category: "lighting",
-    price: 29,
+    price: 29000,
     image: "/images/products/solar-garden-light.jpg",
     shortDescription: "Stake-mounted solar lighting that brightens garden beds.",
     description:
@@ -787,7 +788,7 @@ const products: SeedProduct[] = [
     name: "Solar Water Heater",
     slug: "solar-water-heater",
     category: "water-heating",
-    price: 299,
+    price: 299000,
     image: "/images/products/solar-water-heater.jpg",
     shortDescription: "A rooftop solar heater that cuts water-heating bills.",
     description:
@@ -810,7 +811,7 @@ const products: SeedProduct[] = [
     name: "Solar Tool Kit",
     slug: "solar-tool-kit",
     category: "accessories",
-    price: 59,
+    price: 59000,
     image: "/images/products/solar-tool-kit.jpg",
     shortDescription: "The essential hand tools for safe solar installations.",
     description:

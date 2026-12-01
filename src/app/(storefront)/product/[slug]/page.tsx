@@ -8,7 +8,7 @@ import { ProductTabs } from "@/components/product/ProductTabs";
 import { RelatedProducts } from "@/components/product/RelatedProducts";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getSetting } from "@/lib/admin/settings";
-import { BASE_CURRENCY } from "@/lib/calculator";
+import { resolveStoreCurrency } from "@/lib/calculator";
 import {
   getProductBySlugOrId,
   getProductRedirect,
@@ -74,6 +74,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   }
 
   const image = product.images[0]?.src ?? product.image;
+  const general = await getSetting("general");
   return pageMetadata({
     title: seoTitle(product.seoTitle || product.pageTitle, product.name),
     description: product.shortDescription || product.description,
@@ -82,7 +83,10 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     imageAlt: product.images[0]?.alt ?? product.name,
     ogType: "product",
     noindex: product.noindex,
-    price: { amount: priceString(initialPrice(product)), currency: BASE_CURRENCY },
+    price: {
+      amount: priceString(initialPrice(product)),
+      currency: resolveStoreCurrency(general.currency),
+    },
   });
 }
 

@@ -19,7 +19,7 @@ export default async function WishlistPage() {
           </div>
         </div>
 
-        <WishlistItems items={wishlistResponse.ok ? wishlistResponse.data.items : []} currencySymbol={wishlistResponse.ok ? wishlistResponse.data.currencySymbol : "RWF"} />
+        <WishlistItems items={wishlistResponse.ok ? wishlistResponse.data.items : []} currencySymbol={wishlistResponse.ok ? wishlistResponse.data.currencySymbol : "FRw"} />
       </div>
     </AccountLayout>
   );

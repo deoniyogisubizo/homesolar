@@ -173,7 +173,7 @@ export async function sendTemplatedEmail(options: {
       deliveryToken: options.invoice.deliveryToken,
       pin: options.invoice.pin,
       currencySymbol: general.currencySymbol,
-      decimals: ["$", "£", "€"].includes(general.currencySymbol) ? 2 : 0,
+      currency: general.currency,
     });
     attachments = [
       { filename: `${options.invoice.invoiceNumber}.pdf`, content: pdfBuffer, contentType: "application/pdf" },

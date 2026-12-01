@@ -57,7 +57,7 @@ export async function GET(request: Request) {
     const prevTo = from;
 
     const general = await getSetting("general");
-    const currencySymbol = general.currencySymbol ?? "RWF";
+    const currencySymbol = general.currencySymbol ?? "FRw";
 
     const [current, previous] = await Promise.all([
       getOrderReportMetrics(from, to),

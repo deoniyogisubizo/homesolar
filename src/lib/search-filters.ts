@@ -11,12 +11,21 @@ export const SOLAR_TERMS = [
   { value: "led", label: "LED" },
 ] as const;
 
+/**
+ * Price filter buckets. The thresholds are denominated in the store currency
+ * (RWF), the same unit the products are priced in, so the filter can compare
+ * them against the raw product price without any conversion.
+ *
+ * The catalogue mixes two very different segments - electronic components
+ * (hundreds of RWF) and solar hardware (hundreds of thousands of RWF) - so the
+ * buckets span the whole range instead of assuming a single price scale.
+ */
 export const PRICE_BUCKETS = [
   { value: "", min: null, max: null },
-  { value: "0-100", min: 0, max: 100 },
-  { value: "100-300", min: 100, max: 300 },
-  { value: "300-600", min: 300, max: 600 },
-  { value: "600-", min: 600, max: null },
+  { value: "0-5000", min: 0, max: 5000 },
+  { value: "5000-50000", min: 5000, max: 50000 },
+  { value: "50000-500000", min: 50000, max: 500000 },
+  { value: "500000-", min: 500000, max: null },
 ] as const;
 
 const ELECTRONICS_CATEGORY_SLUGS = new Set(["inverters", "batteries", "lighting"]);

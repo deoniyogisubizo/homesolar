@@ -4,6 +4,8 @@
  * cannot introduce half-cent drift between the cart, order, invoice, WhatsApp
  * message and structured data.
  */
+import { CURRENCIES, isCurrencyCode } from "@/lib/calculator";
+
 export const MONEY_SCALE = 100;
 
 export function toMinor(value: number): number {
@@ -70,4 +72,14 @@ export function formatMoneySafe(value: number | string | null | undefined, minim
 export function formatMoneyWithSymbol(value: number | string | null | undefined, symbol: string = "FRw", minimumFractionDigits = 0): string {
   const num = typeof value === "number" ? value : (value === null || value === undefined ? 0 : Number(value) || 0);
   return symbol + formatMoney(num, minimumFractionDigits);
+}
+
+/**
+ * Decimal places used when rendering a currency. Derived from the currency
+ * code (RWF has none, USD has two) rather than from the display symbol, so a
+ * custom symbol such as "FRw" cannot silently change the number of decimals.
+ */
+export function currencyDecimals(currency: string | null | undefined): number {
+  const code = (currency ?? "").trim().toUpperCase();
+  return isCurrencyCode(code) ? CURRENCIES[code].decimals : 0;
 }

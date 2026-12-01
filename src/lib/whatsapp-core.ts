@@ -1,5 +1,9 @@
+import { currencyDecimals } from "@/lib/money";
+
 export const WHATSAPP_URL_LIMIT = 1800;
 const DEFAULT_COUNTRY_CODE = "+250";
+/** Store currency symbol used when the caller does not provide one. */
+const DEFAULT_CURRENCY_SYMBOL = "FRw";
 
 export type WhatsAppOrderItem = {
   name: string;
@@ -23,6 +27,8 @@ export type OrderMessageInput = {
   deliveryLocation: string;
   notes?: string | null;
   currencySymbol?: string;
+  /** Currency code the amounts are denominated in; drives the decimal places. */
+  currency?: string;
   maxEncodedLength?: number;
   invoiceUrl?: string | null;
 };
@@ -102,24 +108,31 @@ export function orderItemOptions(
     .map(formatOption);
 }
 
-function money(value: number, symbol: string) {
-  const decimals = symbol === "$" || symbol === "£" || symbol === "€" ? 2 : 0;
+function money(value: number, symbol: string, decimals: number) {
   return `${symbol}${value.toLocaleString("en-US", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   })}`;
 }
 
-export function buildOrderItemLine(item: WhatsAppOrderItem, index: number, symbol = "$") {
+export function buildOrderItemLine(
+  item: WhatsAppOrderItem,
+  index: number,
+  symbol = DEFAULT_CURRENCY_SYMBOL,
+  decimals = 0,
+) {
   const options = orderItemOptions(item);
   const optionText = options.length ? ` (${options.join(", ")})` : "";
-  return `${index}. ${item.name}${optionText} x${item.quantity} - ${money(item.lineTotal, symbol)}`;
+  return `${index}. ${item.name}${optionText} x${item.quantity} - ${money(item.lineTotal, symbol, decimals)}`;
 }
 
 export function buildOrderMessage(input: OrderMessageInput): string {
-  const symbol = input.currencySymbol ?? "$";
+  const symbol = input.currencySymbol || DEFAULT_CURRENCY_SYMBOL;
+  const decimals = currencyDecimals(input.currency);
   const maxEncodedLength = input.maxEncodedLength ?? 1600;
-  const itemLines = input.items.map((item, index) => buildOrderItemLine(item, index + 1, symbol));
+  const itemLines = input.items.map((item, index) =>
+    buildOrderItemLine(item, index + 1, symbol, decimals),
+  );
   const itemCount = input.items.reduce((total, item) => total + item.quantity, 0);
   const notes = input.notes?.trim() ? `Notes: ${input.notes.trim()}` : "";
 
@@ -132,9 +145,9 @@ export function buildOrderMessage(input: OrderMessageInput): string {
       .filter(Boolean)
       .join("\n"),
     itemCount,
-    subtotal: money(input.subtotal, symbol),
-    discount: money(input.discount, symbol),
-    total: money(input.total, symbol),
+    subtotal: money(input.subtotal, symbol, decimals),
+    discount: money(input.discount, symbol, decimals),
+    total: money(input.total, symbol, decimals),
     deliveryLocation: input.deliveryLocation,
     notes: notesText,
     invoiceUrl: input.invoiceUrl?.trim() ?? "",

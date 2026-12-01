@@ -5,7 +5,7 @@ import { CopyableUrl } from "@/components/admin/CopyableUrl";
 import { IndexNowButton } from "@/app/(admin)/admin/(dashboard)/seo-health/IndexNowButton";
 import { getSetting } from "@/lib/admin/settings";
 import { guardPage } from "@/lib/admin/page-guard";
-import { BASE_CURRENCY } from "@/lib/calculator";
+import { resolveStoreCurrency } from "@/lib/calculator";
 import { getAllCategories, getMerchantFeedProducts, getPublishedPages } from "@/lib/data";
 import { buildMerchantFeed } from "@/lib/seo/merchant-feed";
 import { indexNowKey } from "@/lib/seo/indexnow";
@@ -115,7 +115,7 @@ export default async function SeoHealthPage() {
   const feed = buildMerchantFeed(products, {
     siteUrl: getSiteUrl(),
     storeName: general.storeName,
-    currency: BASE_CURRENCY,
+    currency: resolveStoreCurrency(general.currency),
     shippingZones: shipping.zones,
     taxRate: shipping.taxRate,
   });
@@ -222,8 +222,8 @@ export default async function SeoHealthPage() {
             <Stat label="Skipped from feed" value={feed.skipped.length} detail="Missing required product data" />
             <Stat
               label="Merchant currency"
-              value={BASE_CURRENCY}
-              detail="Feed prices use the stored base currency"
+              value={resolveStoreCurrency(general.currency)}
+              detail="Feed prices use the stored store currency"
             />
           </div>
 

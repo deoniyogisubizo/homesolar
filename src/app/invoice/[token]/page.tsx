@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getInvoiceByOrderToken, getInvoiceByToken, toInvoiceSnapshot } from "@/lib/invoices";
 import { getSetting } from "@/lib/admin/settings";
+import { currencyDecimals } from "@/lib/money";
 
 export const instant = false;
 
@@ -24,8 +25,9 @@ export default async function InvoicePage({ params }: { params: Promise<{ token:
   if (!invoice) notFound();
 
   const snapshot = toInvoiceSnapshot(invoice);
-  const currencySymbol = (await getSetting("general")).currencySymbol || "$";
-  const decimals = currencySymbol === "$" || currencySymbol === "£" || currencySymbol === "€" ? 2 : 0;
+  const general = await getSetting("general");
+  const currencySymbol = general.currencySymbol || "FRw";
+  const decimals = currencyDecimals(general.currency);
 
   return (
     <div className="container-page py-8 sm:py-12">

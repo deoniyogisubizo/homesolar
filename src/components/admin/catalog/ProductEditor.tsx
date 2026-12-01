@@ -10,7 +10,7 @@ import { ImagePicker } from "@/components/admin/ImagePicker";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { SettingsSectionForm, fieldError, useSectionForm } from "@/components/admin/settings/SettingsForm";
 import { ProductPicker, type ProductOption } from "@/components/admin/content/ProductPicker";
-import { BASE_CURRENCY } from "@/lib/calculator";
+import type { CurrencyCode } from "@/lib/calculator";
 import type { ProductInput } from "@/schemas/product";
 
 export type ProductFormValues = Omit<ProductInput, "tags" | "highlights"> & {
@@ -102,10 +102,12 @@ export function ProductEditor({
   initial,
   categories,
   relatedOptions,
+  storeCurrency,
 }: {
   initial: ProductFormValues;
   categories: CategoryOption[];
   relatedOptions: ProductOption[];
+  storeCurrency: CurrencyCode;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("basics");
@@ -144,7 +146,7 @@ export function ProductEditor({
     const offerFor = (price: number, stock: number) => ({
       "@type": "Offer",
       url,
-      priceCurrency: BASE_CURRENCY,
+      priceCurrency: storeCurrency,
       price: price.toFixed(2),
       availability:
         stock <= 0
@@ -196,7 +198,7 @@ export function ProductEditor({
         offers: offerFor(variant.price, variant.stock),
       })),
     };
-  }, [categories, value]);
+  }, [categories, storeCurrency, value]);
 
   const updateImage = (index: number, patch: Partial<ProductFormValues["images"][number]>) => {
     setValue({

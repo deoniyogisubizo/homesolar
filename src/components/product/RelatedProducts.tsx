@@ -64,7 +64,7 @@ export function RelatedProducts({
 
                   <div className="mt-3 flex items-end justify-between gap-2">
                     <span className="text-[14px] font-bold text-ink">
-                      <Price value={product.price} compact />
+                      <Price value={product.price} />
                     </span>
                     <WishlistButton
                       productId={product.id}

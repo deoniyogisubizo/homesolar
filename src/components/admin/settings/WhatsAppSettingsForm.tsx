@@ -35,10 +35,14 @@ export function WhatsAppSettingsForm({
   initial,
   whatsappNumber,
   storeName,
+  currencySymbol,
+  currency,
 }: {
   initial: CheckoutSettingsValue;
   whatsappNumber: string;
   storeName: string;
+  currencySymbol: string;
+  currency: string;
 }) {
   const form = useSectionForm(initial, saveWhatsAppSettingsAction);
   const { value, setValue } = form;
@@ -66,8 +70,10 @@ export function WhatsAppSettingsForm({
         total: 598,
         deliveryLocation: "Gasabo, Kimironko",
         notes: "Please call before delivery.",
+        currencySymbol,
+        currency,
       }),
-    [settings.messageTemplate, settings.orderPrefix, storeName, whatsappNumber],
+    [settings.messageTemplate, settings.orderPrefix, storeName, whatsappNumber, currencySymbol, currency],
   );
 
   const staffPreview = renderWhatsAppTemplate(settings.staffReplyTemplate, {

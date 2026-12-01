@@ -38,7 +38,6 @@ export async function GET(
   const documentType = new URL(request.url).searchParams.get("document") ?? "invoice";
   const snapshot = invoice ? toInvoiceSnapshot(invoice) : null;
   const delivery = invoice ? await getOrCreateDeliveryToken(String(invoice._id)) : null;
-  const decimals = ["$", "£", "€"].includes(general.currencySymbol) ? 2 : 0;
 
   if (!snapshot || !invoice) {
     return NextResponse.json({ error: "Issue the invoice first." }, { status: 409 });
@@ -53,7 +52,7 @@ export async function GET(
       deliveryToken: delivery?.token,
       slipSize: documentType === "packing-slip" ? "A4" : "A5",
       currencySymbol: general.currencySymbol,
-      decimals,
+      currency: general.currency,
     });
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
@@ -80,7 +79,7 @@ export async function GET(
     deliveryToken: delivery?.token,
     pin: invoices.confirmationMode === "pin_and_scan" ? pin : undefined,
     currencySymbol: general.currencySymbol,
-    decimals,
+    currency: general.currency,
   });
 
   return new NextResponse(new Uint8Array(buffer), {

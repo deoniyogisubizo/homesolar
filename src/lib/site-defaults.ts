@@ -155,7 +155,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentData = {
   },
   settings: {
     trustBadges: [
-      { icon: "truck", title: "Free Shipping", subtitle: "On orders over $50" },
+      { icon: "truck", title: "Free Shipping", subtitle: "On orders over RWF 50,000" },
       { icon: "shield", title: "Cash on Delivery", subtitle: "Pay at your doorstep" },
       { icon: "headset", title: "24/7 Customer Support", subtitle: "" },
     ],

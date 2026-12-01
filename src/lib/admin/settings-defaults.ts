@@ -303,18 +303,20 @@ export const DEFAULT_SETTINGS: SettingsMap = {
     enabled: { orders: true, lowStock: true, messages: true, reviews: true },
   },
   shipping: {
-    freeShippingThreshold: 50,
+    // Shipping rates and the free-shipping threshold are denominated in the
+    // store currency (RWF), the same unit as product prices.
+    freeShippingThreshold: 50000,
     zones: [
       { district: "Kigali", rate: 0, eta: "1-2 business days" },
-      { district: "Northern Province", rate: 8, eta: "2-4 business days" },
-      { district: "Southern Province", rate: 8, eta: "2-4 business days" },
-      { district: "Eastern Province", rate: 8, eta: "2-4 business days" },
-      { district: "Western Province", rate: 10, eta: "3-5 business days" },
+      { district: "Northern Province", rate: 8000, eta: "2-4 business days" },
+      { district: "Southern Province", rate: 8000, eta: "2-4 business days" },
+      { district: "Eastern Province", rate: 8000, eta: "2-4 business days" },
+      { district: "Western Province", rate: 10000, eta: "3-5 business days" },
     ],
     taxRate: 0,
     payments: { cashOnDelivery: true, mobileMoney: false, card: false },
     trustBadges: [
-      { icon: "truck", title: "Free Shipping", subtitle: "On orders over $50" },
+      { icon: "truck", title: "Free Shipping", subtitle: "On orders over RWF 50,000" },
       { icon: "shield", title: "Cash on Delivery", subtitle: "Pay at your doorstep" },
       { icon: "headset", title: "24/7 Customer Support", subtitle: "" },
     ],

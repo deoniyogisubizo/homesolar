@@ -42,6 +42,8 @@ export default async function WhatsAppSettingsPage() {
           initial={{ whatsappOrder, freeShippingThreshold: shipping.freeShippingThreshold }}
           whatsappNumber={contact.whatsappNumber}
           storeName={general.storeName}
+          currencySymbol={general.currencySymbol}
+          currency={general.currency}
         />
       </PageBody>
     </>

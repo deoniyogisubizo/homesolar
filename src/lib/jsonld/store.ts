@@ -1,6 +1,6 @@
 import "server-only";
 
-import { BASE_CURRENCY } from "@/lib/calculator";
+import { resolveStoreCurrency } from "@/lib/calculator";
 import { normalizePhone } from "@/lib/whatsapp-core";
 import { getSiteUrl, toAbsoluteUrl } from "@/lib/site";
 import { getSetting } from "@/lib/admin/settings";
@@ -42,7 +42,7 @@ export async function getStoreIdentity(): Promise<StoreIdentity> {
     url: getSiteUrl(),
     logo: toAbsoluteUrl(general.logo),
     image: toAbsoluteUrl(seo.ogImage || general.logo),
-    currency: BASE_CURRENCY,
+    currency: resolveStoreCurrency(general.currency),
     telephone: contact.primaryPhone,
     whatsappNumber: normalizePhone(contact.whatsappNumber) ?? null,
     email: contact.supportEmail,

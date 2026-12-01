@@ -10,7 +10,7 @@ import { productFixture } from "./seo-fixtures";
 const context: MerchantFeedContext = {
   siteUrl: "https://shop.example",
   storeName: "Solar Home System",
-  currency: "USD",
+  currency: "RWF",
   shippingZones: [
     { district: "Kigali", rate: 0, eta: "1-2 business days" },
     { district: "Northern Province", rate: 8, eta: "2-4 business days" },
@@ -87,7 +87,7 @@ describe("Merchant feed items", () => {
       title: "Solar Panel - Black",
       itemGroupId: "64b7f0c2f1a2b3c4d5e6f701",
       availability: "in_stock",
-      price: "229.00 USD",
+      price: "229.00 RWF",
       condition: "new",
       brand: "SunPower",
       gtin: "0123456789012",
@@ -100,7 +100,7 @@ describe("Merchant feed items", () => {
     expect(black.shipping).toHaveLength(2);
     expect(black.taxRate).toBe(18);
     expect(white.availability).toBe("out_of_stock");
-    expect(white.price).toBe("239.00 USD");
+    expect(white.price).toBe("239.00 RWF");
     expect(white.salePrice).toBeUndefined();
     expect(white.identifierExists).toBeUndefined();
   });
@@ -121,8 +121,8 @@ describe("Merchant feed items", () => {
     };
 
     const [black] = buildMerchantFeed([product], context).items;
-    expect(black.price).toBe("229.00 USD");
-    expect(black.salePrice).toBe("183.20 USD");
+    expect(black.price).toBe("229.00 RWF");
+    expect(black.salePrice).toBe("183.20 RWF");
     expect(black.salePriceEffectiveDate).toBe(
       "2026-11-01T00:00:00.000Z/2026-11-30T23:59:59.000Z",
     );
@@ -166,7 +166,7 @@ describe("Merchant feed items", () => {
       id: product.id,
       title: "Portable Solar Panel",
       availability: "out_of_stock",
-      price: "159.00 USD",
+      price: "159.00 RWF",
       itemGroupId: product.id,
       link: "https://shop.example/product/portable-solar-panel",
     });
@@ -222,10 +222,10 @@ describe("Merchant XML", () => {
     const xml = renderMerchantXml(buildMerchantFeed([variantProduct()], context), context);
 
     expect(xml).toContain('<g:shipping><g:country>RW</g:country><g:region>Kigali</g:region>');
-    expect(xml).toContain("<g:price>0.00 USD</g:price>");
-    expect(xml).toContain("<g:price>8.00 USD</g:price>");
+    expect(xml).toContain("<g:price>0.00 RWF</g:price>");
+    expect(xml).toContain("<g:price>8.00 RWF</g:price>");
     expect(xml).toContain("<g:tax><g:country>RW</g:country><g:rate>18.00</g:rate>");
-    expect(xml).toContain('<g:price>229.00 USD</g:price>');
+    expect(xml).toContain('<g:price>229.00 RWF</g:price>');
     expect(xml).toContain("<g:availability>out_of_stock</g:availability>");
   });
 
@@ -250,8 +250,8 @@ describe("Merchant TSV", () => {
     expect(header.split("\t")).toContain("sale_price_effective_date");
     expect(header.split("\t")).toContain("identifier_exists");
     expect(firstRow.split("\t")[0]).toBe("SP-BLK");
-    expect(firstRow).toContain("229.00 USD");
-    expect(firstRow).toContain("RW:Kigali:Standard:0.00 USD");
+    expect(firstRow).toContain("229.00 RWF");
+    expect(firstRow).toContain("RW:Kigali:Standard:0.00 RWF");
     expect(secondRow.split("\t")[0]).toBe("SP-WHT");
     expect(tsv.split("\n")).toHaveLength(3);
   });

@@ -10,13 +10,16 @@ import {
   type ReactNode,
 } from "react";
 import {
-  DEFAULT_CURRENCY,
+  CURRENCIES,
+  DEFAULT_STORE_CURRENCY,
   FALLBACK_RATES,
-  convertToCurrency,
-  formatCurrency,
+  convertStoreAmount,
+  formatAmount,
+  formatStoreAmount,
   isCurrencyCode,
   sanitizeRates,
   type CurrencyCode,
+  type CurrencyDisplay,
   type ExchangeRates,
 } from "@/lib/calculator";
 
@@ -27,20 +30,38 @@ type RatesPayload = {
 };
 
 type CurrencyContextValue = {
+  /** Currency every persisted amount is denominated in. */
+  storeCurrency: CurrencyCode;
+  /** Currency the shopper is currently viewing prices in. */
   currency: CurrencyCode;
   rates: ExchangeRates;
   ratesSource: "market" | "fallback";
   updatedAt: string | null;
   setCurrency: (currency: CurrencyCode) => void;
-  convert: (amountInBaseCurrency: number) => number;
-  format: (amountInBaseCurrency: number) => string;
-  formatCompact: (amountInBaseCurrency: number) => string;
+  /** Converts a store-currency amount into the shopper's display currency. */
+  convert: (amountInStoreCurrency: number) => number;
+  /** Formats a store-currency amount in the shopper's display currency. */
+  format: (amountInStoreCurrency: number) => string;
+  /** Formats an amount that is already denominated in the store currency. */
+  formatStore: (amountInStoreCurrency: number) => string;
 };
 
 const CurrencyContext = createContext<CurrencyContextValue | null>(null);
 
-export function CurrencyProvider({ children }: { children: ReactNode }) {
-  const [currency, setCurrencyState] = useState<CurrencyCode>(DEFAULT_CURRENCY);
+export function CurrencyProvider({
+  children,
+  storeCurrency = DEFAULT_STORE_CURRENCY,
+  currencyFormat = "code",
+  currencySymbol,
+}: {
+  children: ReactNode;
+  storeCurrency?: CurrencyCode;
+  /** Admin "Price display" preference: the ISO code or the currency symbol. */
+  currencyFormat?: CurrencyDisplay;
+  /** Symbol configured for the store currency, for example "FRw". */
+  currencySymbol?: string;
+}) {
+  const [currency, setCurrencyState] = useState<CurrencyCode>(storeCurrency);
   const [rates, setRates] = useState<ExchangeRates>(FALLBACK_RATES);
   const [ratesSource, setRatesSource] = useState<"market" | "fallback">("fallback");
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
@@ -84,17 +105,28 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<CurrencyContextValue>(
-    () => ({
-      currency,
-      rates,
-      ratesSource,
-      updatedAt,
-      setCurrency,
-      convert: (amount: number) => convertToCurrency(amount, currency, rates),
-      format: (amount: number) => formatCurrency(amount, currency, rates),
-      formatCompact: (amount: number) => formatCurrency(amount, currency, rates, "symbol"),
-    }),
-    [currency, rates, ratesSource, updatedAt, setCurrency],
+    () => {
+      const storeSymbol = currencySymbol?.trim() || CURRENCIES[storeCurrency].symbol;
+      // The configured symbol only makes sense for the store currency; every
+      // other currency uses its own built-in symbol.
+      const symbolFor = (target: CurrencyCode) =>
+        target === storeCurrency ? storeSymbol : undefined;
+
+      return {
+        storeCurrency,
+        currency,
+        rates,
+        ratesSource,
+        updatedAt,
+        setCurrency,
+        convert: (amount: number) => convertStoreAmount(amount, storeCurrency, currency, rates),
+        format: (amount: number) =>
+          formatStoreAmount(amount, storeCurrency, currency, rates, currencyFormat, symbolFor(currency)),
+        formatStore: (amount: number) =>
+          formatAmount(amount, storeCurrency, currencyFormat, storeSymbol),
+      };
+    },
+    [storeCurrency, currency, rates, ratesSource, updatedAt, setCurrency, currencyFormat, currencySymbol],
   );
 
   return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;

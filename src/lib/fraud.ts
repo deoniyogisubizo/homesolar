@@ -4,6 +4,7 @@ import { Order } from "@/models/Order";
 import { Customer } from "@/models/Customer";
 import { FraudScore } from "@/models/FraudScore";
 import { COMMERCE_CONFIG } from "@/lib/commerce-config";
+import { getSetting } from "@/lib/admin/settings";
 
 const { fraud } = COMMERCE_CONFIG;
 
@@ -21,6 +22,8 @@ export async function scoreOrder(orderId: Types.ObjectId): Promise<{ score: numb
 
   const factors: FraudFactor[] = [];
   let score = 0;
+  const { currencySymbol } = await getSetting("general");
+  const symbol = currencySymbol || "FRw";
 
   const customerId = order.customerId;
   if (customerId) {
@@ -42,7 +45,7 @@ export async function scoreOrder(orderId: Types.ObjectId): Promise<{ score: numb
         factors.push({
           factor: "high_order_value",
           points: fraud.factors.orderValueHigh,
-          description: `Order value ${order.total} RWF is ${fraud.orderValueMultiplier}x user average ${Math.round(userAvgOrder)} RWF`,
+          description: `Order value ${order.total} ${symbol} is ${fraud.orderValueMultiplier}x user average ${Math.round(userAvgOrder)} ${symbol}`,
         });
       }
 

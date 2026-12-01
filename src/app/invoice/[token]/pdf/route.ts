@@ -49,7 +49,7 @@ export async function GET(
     deliveryToken: delivery?.token,
     pin,
     currencySymbol: general.currencySymbol,
-    decimals: ["$", "£", "€"].includes(general.currencySymbol) ? 2 : 0,
+    currency: general.currency,
   });
 
   await Invoice.updateOne(

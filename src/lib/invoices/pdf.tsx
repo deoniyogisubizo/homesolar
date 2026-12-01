@@ -1,6 +1,7 @@
 import { Document, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import QRCode from "qrcode";
 import type { InvoiceSnapshot } from "@/lib/invoices";
+import { currencyDecimals } from "@/lib/money";
 import { getSiteUrl } from "@/lib/site";
 
 const NAVY = "#01264e";
@@ -141,6 +142,8 @@ export type InvoicePdfInput = {
   pin?: string;
   slipSize?: "A5" | "A4";
   currencySymbol?: string;
+  /** Currency code the amounts are denominated in; drives the decimal places. */
+  currency?: string;
   decimals?: number;
 };
 
@@ -195,8 +198,9 @@ export async function generateInvoicePdf(input: InvoicePdfInput): Promise<Buffer
     revision = 1,
     deliveryToken,
     pin,
-    currencySymbol = "$",
-    decimals = 2,
+    currencySymbol = "FRw",
+    currency,
+    decimals = currencyDecimals(currency),
   } = input;
 
   const siteUrl = getSiteUrl();
@@ -388,8 +392,9 @@ export async function generateDeliverySlipPdf(input: InvoicePdfInput): Promise<B
     issuedAt,
     deliveryToken,
     slipSize = "A5",
-    currencySymbol = "$",
-    decimals = 0,
+    currencySymbol = "FRw",
+    currency,
+    decimals = currencyDecimals(currency),
   } = input;
   const qr = deliveryToken ? await qrDataUrl(`${getSiteUrl()}/delivery/${deliveryToken}`) : null;
   const amountToCollect = snapshot.totals.amountDue;

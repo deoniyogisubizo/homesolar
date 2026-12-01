@@ -11,6 +11,7 @@ import { OutboxRetryButton } from "@/components/admin/orders/OutboxRetryButton";
 import { OrderTimeline } from "@/components/order/OrderTimeline";
 import { guardPage } from "@/lib/admin/page-guard";
 import { getSetting } from "@/lib/admin/settings";
+import { currencyDecimals } from "@/lib/money";
 import { getLatestInvoiceByOrderId } from "@/lib/invoices";
 import { outboxMessagesForOrder } from "@/lib/whatsapp/outbox";
 import { isFollowUpDue } from "@/lib/admin/follow-up";
@@ -80,6 +81,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   });
   const customerChatHref = buildWhatsAppLink(order.customer.phone, staffMessage);
   const confirmationHref = buildWhatsAppLink(order.whatsapp.number, order.whatsapp.message);
+  const currencyDecimalsForStore = currencyDecimals(general.currency);
   const summary = [
     `Order ${order.orderNumber}`,
     `Customer: ${order.customer.name} · ${order.customer.phone}`,
@@ -96,10 +98,12 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           lineTotal: item.lineTotal,
         },
         index + 1,
+        general.currencySymbol,
+        currencyDecimalsForStore,
       ),
     ),
     "",
-    `Total: $${order.total.toFixed(2)}`,
+    `Total: ${general.currencySymbol}${order.total.toFixed(currencyDecimalsForStore)}`,
     `Status: ${labelize(order.status)}`,
   ].join("\n");
   const followUp =

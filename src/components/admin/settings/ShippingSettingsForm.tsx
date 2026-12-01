@@ -210,7 +210,7 @@ export function ShippingSettingsForm({ initial }: { initial: ShippingSettings })
               <input
                 className="admin-field"
                 aria-label={`Badge subtitle ${index + 1}`}
-                placeholder="On orders over $50"
+                placeholder="On orders over RWF 50,000"
                 value={badge.subtitle}
                 onChange={(event) =>
                   setValue({

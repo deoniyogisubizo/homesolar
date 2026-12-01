@@ -152,6 +152,86 @@ referenced a non-existent `$productId` and would not have set
 **Fix.** The server quote is authoritative; the client should use the money
 helpers for any local preview. New code uses `formatMoneyWithSymbol`.
 
+## 13a. Store currency vs. display currency (P0) - FIXED
+
+**Defect.** Every persisted amount (product prices, variant prices, cart,
+order and invoice totals, coupon amounts, shipping rates) is denominated in
+the store currency (RWF, from the admin `general.currency` setting). The
+money pipeline, however, treated stored amounts as if they were denominated
+in the rate-feed currency (USD) and multiplied them by the USD->RWF market
+rate at render time. A product stored at 300 RWF therefore rendered as
+"RWF 443,862" (300 x 1479.540702). The same assumption mislabelled
+structured data and merchant feeds (`priceCurrency: "USD"` on RWF prices)
+and left the price filter buckets on a dollar scale while they were compared
+against RWF amounts.
+
+**Fix.**
+
+- `src/lib/calculator.ts` now separates the two currencies: `RATE_FEED_CURRENCY`
+  (USD, the anchor of the rate table) and `DEFAULT_STORE_CURRENCY` (RWF).
+  `convertToCurrency`/`formatCurrency` were replaced by
+  `convertStoreAmount`/`formatStoreAmount`/`formatAmount`, all of which take
+  the source currency explicitly, so an amount can no longer be mistaken for
+  a rate-feed amount.
+- The store currency is resolved from admin settings with
+  `resolveStoreCurrency()` and passed into the client `CurrencyProvider`, so
+  the display currency is the only thing that is converted.
+- JSON-LD, Open Graph price tags, `llms.txt`, both Google Merchant feeds and
+  the admin SEO health panel now label prices with the store currency.
+- Price filter buckets are denominated in the store currency and their labels
+  are rendered with `formatStore`, matching the unit the filter compares in.
+- Shipping rates and the free-shipping threshold are denominated in RWF.
+  `scripts/migrate-shipping-to-store-currency.ts` re-denominates existing
+  settings (dry run by default, `--apply` to write) and is idempotent.
+- Regression coverage: `tests/unit/currency.test.ts` and
+  `tests/e2e/currency.test.ts`.
+
+## 13b. Currency leakage outside the storefront (P1) - FIXED
+
+**Defect.** The storefront rendered prices through the currency provider, but
+every server-rendered surface used a second, independent convention. Amounts
+denominated in RWF were labelled with a hardcoded dollar sign on order
+emails, WhatsApp messages, invoice PDFs, delivery slips and the admin order
+copy (`orderTotal: "$598.00"`, `buildOrderItemLine(..., symbol = "$")`). The
+decimal places were derived from the *display symbol* (`["$", "£", "€"]`), so
+changing the symbol to "FRw" silently changed the number of decimals. The
+admin `general.currencyFormat` setting (code vs. symbol) was persisted but
+never read by any renderer.
+
+**Fix.**
+
+- `src/lib/money.ts` gained `currencyDecimals(currency)`, which derives the
+  decimal places from the currency code (RWF has none, USD has two) instead of
+  from the display symbol.
+- `src/lib/whatsapp-core.ts`, `src/lib/whatsapp/outbox.ts`,
+  `src/lib/orders/notifications.ts`, `src/lib/invoices/pdf.tsx`, the invoice
+  and delivery pages, the admin order actions and the admin order detail page
+  now take the currency code explicitly and default to the store currency
+  (`FRw`, zero decimals) rather than `$`.
+- The WhatsApp preview in the admin settings page renders with the configured
+  symbol instead of the dollar fallback.
+- The `general.currencyFormat` setting is now honoured by the storefront
+  `CurrencyProvider`; the code/symbol choice is applied consistently to every
+  price, including the shopper's chosen display currency.
+- `src/lib/format.ts` was deleted: a second currency-formatting API with
+  implicit defaults is what allowed the original defect to hide.
+
+## 13c. Price thresholds on a dollar scale (P1) - FIXED
+
+**Defect.** Several price thresholds were still denominated in the pre-migration
+dollar scale while being compared against raw RWF prices: the price filter
+buckets, the homepage budget/mid/premium tiers (`500-1500`, `1500-3500`,
+`3500+`), and the featured-product price ranking.
+
+**Fix.**
+
+- The filter buckets are denominated in the store currency and span the whole
+  catalogue range (components in the hundreds of RWF, solar hardware in the
+  hundreds of thousands of RWF).
+- `src/lib/price-bands.ts` derives the homepage tier boundaries from the live
+  price distribution (33rd and 66th percentile) so budget/mid/premium stay
+  meaningful whatever the catalogue contains.
+
 ## 14. Import/export (P3) - VERIFIED
 
 `src/lib/csv.ts` correctly handles quote escapes, `""` doubling, CRLF, and
@@ -198,3 +278,11 @@ merchant feed tests pass across chromium, firefox, and webkit.
 - **P3 (pre-existing).** `/cart` logs "unstable value `new Date()`" during
   prerender because `quoteCart` computes `now` while building the cart. The
   page renders correctly; wrapping the cart body in `Suspense` would silence it.
+- **P3 (pre-existing).** The catalogue import points products without a photo
+  at `/images/products/component-placeholder.jpg`. The asset was missing, so
+  those product images returned 404. It is generated by
+  `scripts/generate-placeholder-image.mjs`; real photography is still pending
+  from `generated-images/manifest.json`.
+- **P3 (fixed).** The auth shell pointed at a logo file that is not in
+  `public/`, so the login and register pages rendered a broken image. It now
+  uses `/logo/logo-option-2.png`.

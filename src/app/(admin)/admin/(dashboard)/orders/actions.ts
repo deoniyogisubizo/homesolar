@@ -6,6 +6,7 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { Order } from "@/models/Order";
 import { recordAudit } from "@/lib/admin/audit";
 import { getSetting } from "@/lib/admin/settings";
+import { currencyDecimals } from "@/lib/money";
 import { requirePermission } from "@/lib/admin/auth";
 import { canTransition, PAYMENT_METHODS, PAYMENT_STATUSES } from "@/lib/admin/order-status";
 import type { OrderStatus, PaymentMethod, PaymentStatus } from "@/lib/admin/order-status";
@@ -278,13 +279,16 @@ export async function resendOrderEmailAction(input: unknown): Promise<ActionResu
     if (!order) return actionError("Order not found.");
     if (!order.customer.email) return actionError("This customer has no email address.");
 
+    const general = await getSetting("general");
+    const decimals = currencyDecimals(general.currency);
+
     const result = await sendTemplatedEmail({
       templateKey: "order_confirmation",
       to: order.customer.email,
       variables: {
         customerName: order.customer.name,
         orderNumber: order.orderNumber,
-        orderTotal: `$${order.total.toFixed(2)}`,
+        orderTotal: `${general.currencySymbol}${order.total.toFixed(decimals)}`,
       },
       orderId: String(order._id),
       sentBy: session.email,
@@ -386,7 +390,7 @@ export async function resendInvoiceAction(input: unknown): Promise<ActionResult<
         })
       : "";
     const symbol = general.currencySymbol;
-    const decimals = ["$", "£", "€"].includes(symbol) ? 2 : 0;
+    const decimals = currencyDecimals(general.currency);
     const invoiceUrl = `${(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "")}/invoice/${order.token}`;
 
     const result = await sendTemplatedEmail({

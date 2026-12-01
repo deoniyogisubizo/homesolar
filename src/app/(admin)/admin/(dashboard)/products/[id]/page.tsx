@@ -8,6 +8,8 @@ import {
 } from "@/components/admin/catalog/ProductEditor";
 import type { ProductOption } from "@/components/admin/content/ProductPicker";
 import { guardPage } from "@/lib/admin/page-guard";
+import { getSetting } from "@/lib/admin/settings";
+import { resolveStoreCurrency } from "@/lib/calculator";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Category } from "@/models/Category";
 import { Product } from "@/models/Product";
@@ -25,9 +27,10 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   const product = await Product.findById(id).lean();
   if (!product) notFound();
 
-  const [categories, relatedProducts] = await Promise.all([
+  const [categories, relatedProducts, general] = await Promise.all([
     Category.find({}).sort({ name: 1 }).select("name").lean(),
     Product.find({ _id: { $in: product.relatedProductIds } }).select("name slug image").lean(),
+    getSetting("general"),
   ]);
 
   const categoryOptions: CategoryOption[] = categories.map((category) => ({
@@ -131,7 +134,12 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
         ]}
       />
       <PageBody>
-        <ProductEditor initial={initial} categories={categoryOptions} relatedOptions={relatedOptions} />
+        <ProductEditor
+          initial={initial}
+          categories={categoryOptions}
+          relatedOptions={relatedOptions}
+          storeCurrency={resolveStoreCurrency(general.currency)}
+        />
       </PageBody>
     </>
   );
