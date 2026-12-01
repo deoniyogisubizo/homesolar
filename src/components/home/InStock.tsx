@@ -408,7 +408,7 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
             <div className="mt-6 origin-top scale-[0.9]">
               <div className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
                 {visible.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                  <ProductCard key={product.id} product={product} size="lg" />
                 ))}
               </div>
             </div>

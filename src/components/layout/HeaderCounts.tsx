@@ -54,7 +54,7 @@ export function HeaderCounts({ labels }: { labels: { wishlist: string; cart: str
   }, []);
 
   return (
-    <div className="flex shrink-0 items-center gap-3 text-[13px] font-semibold tracking-[0.05em] text-ink sm:gap-5">
+    <div className="flex shrink-0 items-center gap-3 text-[13px] font-semibold tracking-[0.05em] text-ink sm:gap-4">
       <Link
         href="/wishlist"
         className="group relative flex items-center gap-2 transition-colors hover:text-brand"
@@ -65,6 +65,7 @@ export function HeaderCounts({ labels }: { labels: { wishlist: string; cart: str
             {wishlist.count}
           </span>
         </span>
+        <span className="sr-only xl:hidden">{labels.wishlist}</span>
         <span className="hidden xl:inline">{labels.wishlist}</span>
       </Link>
 
@@ -78,6 +79,7 @@ export function HeaderCounts({ labels }: { labels: { wishlist: string; cart: str
             {cart.count}
           </span>
         </span>
+        <span className="sr-only xl:hidden">{labels.cart}</span>
         <span className="hidden xl:inline">{format(cart.subtotal)}</span>
       </Link>
     </div>

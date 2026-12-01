@@ -27,7 +27,7 @@ const categorySchema = new Schema<CategoryDocument>(
     description: { type: String, required: true },
     image: { type: String, required: true },
     bannerImage: { type: String, default: "" },
-    showOnHome: { type: Boolean, default: false, index: true },
+    showOnHome: { type: Boolean, default: true, index: true },
     order: { type: Number, default: 0 },
     active: { type: Boolean, default: true, index: true },
     seoTitle: { type: String, default: "" },

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Search, UserRound } from "lucide-react";
+import { ArrowRight, ChevronDown, Search, UserRound } from "lucide-react";
 import { CurrencySelector } from "@/components/currency/CurrencySelector";
 import { HeaderCounts } from "@/components/layout/HeaderCounts";
 import { MobileMenu } from "@/components/layout/MobileMenu";
@@ -28,8 +28,6 @@ export function Header({
   const isProductPage = pathname?.startsWith("/product/") ?? false;
   const isSearchPage = pathname === "/search" || (pathname?.startsWith("/search/") ?? false);
   const hideNav = isProductPage || isSearchPage;
-  const [searchOpen, setSearchOpen] = useState(false);
-  const searchCollapsed = false;
   const [navVisible, setNavVisible] = useState(true);
   const lastScrollY = useRef(0);
 
@@ -55,121 +53,116 @@ export function Header({
       <TopBar contact={contact} />
 
       <div className="container-page lg:hidden">
-        <div className="flex h-[66px] items-center justify-between gap-3">
-          <div className={`flex items-center ${searchCollapsed ? "gap-1.5" : "gap-0"}`}>
+        <div className="flex h-[70px] items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
             <MobileMenu header={header} categories={categories} />
-            {header.searchEnabled ? (
-              <Link
-                href="/search"
-                aria-label="Search products"
-                aria-hidden={!searchCollapsed}
-                inert={!searchCollapsed}
-                className={`flex h-9 shrink-0 touch-manipulation items-center justify-center overflow-hidden rounded-[4px] text-navy transition-all duration-300 ease-out ${
-                  searchCollapsed
-                    ? "w-9 border border-line opacity-100"
-                    : "pointer-events-none w-0 border-0 opacity-0"
-                }`}
-              >
-                <Search className="h-5 w-5 shrink-0" strokeWidth={1.8} />
-              </Link>
-            ) : null}
+            <Link href="/" className="flex shrink-0 items-center" aria-label={brand.name}>
+              <Image
+                src={header.logo || brand.logo}
+                alt={brand.name}
+                width={2172}
+                height={724}
+                priority
+                className="h-[40px] w-auto sm:h-[46px]"
+              />
+            </Link>
           </div>
-          <Link href="/" className="flex shrink-0 items-center justify-center" aria-label={brand.name}>
-            <Image
-              src={header.logo || brand.logo}
-              alt={brand.name}
-              width={1998}
-              height={514}
-              priority
-              className="h-[36px] w-auto sm:h-[40px]"
-            />
-          </Link>
           <HeaderCounts labels={{ wishlist: header.wishlistLabel, cart: header.cartLabel }} />
         </div>
 
         {header.searchEnabled ? (
-          <div
-            aria-hidden={searchCollapsed}
-            inert={searchCollapsed}
-            className={`overflow-hidden transition-all duration-300 ease-out ${
-              searchCollapsed ? "max-h-0 opacity-0" : "max-h-16 opacity-100"
-            }`}
-          >
-            <form action="/search" className="relative flex items-center pb-3">
-            <Search className="pointer-events-none absolute left-3 h-4 w-4 text-muted" strokeWidth={1.8} />
-            <input
-              type="search"
-              name="q"
-              aria-label={header.searchPlaceholder}
-              placeholder={header.searchPlaceholder}
-              className="h-10 w-full rounded-[4px] border border-line bg-white pl-9 pr-4 text-[12px] text-ink outline-none transition-colors placeholder:text-muted focus:border-brand"
+          <form action="/search" className="pb-3.5">
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-navy"
+                strokeWidth={2.1}
               />
-            </form>
-          </div>
-        ) : null}
-      </div>
-
-      <div className={`container-page hidden lg:grid lg:grid-cols-1 lg:grid-rows-[auto_auto] transition-all duration-300 ease-out`}>
-        <div className={`hidden grid-cols-[1fr_auto_1fr] items-center gap-6 transition-all duration-300 ease-out lg:grid ${navVisible ? "h-[96px]" : "h-[70px]"}`}>
-        <div className="flex items-center gap-4">
-          <CurrencySelector codes={header.currencies} />
-          {header.languages.length > 1 ? (
-            <>
-              <span className="h-4 w-px bg-line" />
-              <span className="flex items-center gap-1 text-[13px] font-semibold uppercase tracking-[0.08em] text-ink">
-                {header.language}
-                <ChevronDown className="h-4 w-4" />
-              </span>
-            </>
-          ) : null}
-          {header.searchEnabled ? (
-            <form action="/search" onClick={() => setSearchOpen(true)} className="relative ml-2 hidden items-center md:flex">
-              <Search className="pointer-events-none absolute left-3 h-4 w-4 text-muted" strokeWidth={1.8} />
               <input
                 type="search"
                 name="q"
                 aria-label={header.searchPlaceholder}
                 placeholder={header.searchPlaceholder}
-                className="h-10 w-[210px] rounded-[4px] border border-line bg-white pl-9 pr-4 text-[13px] font-semibold text-ink outline-none transition-colors placeholder:font-normal placeholder:text-muted focus:border-brand"
+                className="h-11 w-full rounded-[6px] border-2 border-navy/40 bg-white pl-10 pr-4 text-[13px] font-semibold text-ink shadow-[0_3px_14px_rgba(1,38,78,0.08)] outline-none transition-all placeholder:font-semibold placeholder:text-muted focus:border-brand focus:shadow-[0_6px_18px_rgba(1,38,78,0.12)] focus:ring-4 focus:ring-brand/10"
               />
-            </form>
-          ) : null}
-        </div>
+            </div>
+          </form>
+        ) : null}
+      </div>
 
-        <Link href="/" className={`flex items-center justify-self-center transition-all duration-300 ease-out ${navVisible ? "self-start pt-2" : "self-center"}`} aria-label={brand.name}>
-          <Image
-            src={header.logo || brand.logo}
-            alt={brand.name}
-            width={1998}
-            height={514}
-            priority
-            className={`w-auto transition-all duration-300 ease-out ${navVisible ? "h-[46px] xl:h-[52px]" : "h-[40px]"}`}
-          />
-        </Link>
+      <div className={`container-page hidden lg:grid lg:grid-cols-1 lg:grid-rows-[auto_auto] transition-all duration-300 ease-out`}>
+        <div className={`hidden grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-5 transition-all duration-300 ease-out lg:grid ${navVisible ? "h-[86px] xl:h-[92px]" : "h-[68px]"}`}>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-10 shrink-0 items-center rounded-[4px] px-1 transition-colors hover:bg-tile">
+              <CurrencySelector codes={header.currencies} />
+            </div>
 
-        <div className="flex items-center justify-end gap-5">
-          <Link
-            href="/login"
-            className="hidden items-center gap-2 text-[14px] font-semibold tracking-[0.06em] text-ink transition-colors hover:text-brand lg:flex"
-          >
-            <UserRound className="h-[24px] w-[24px]" strokeWidth={1.8} />
-            <span className="hidden xl:inline">{header.accountLabel}</span>
+            {header.searchEnabled ? (
+              <form action="/search" role="search" className="group relative min-w-0 flex-1">
+                <Search
+                  className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-navy transition-colors group-focus-within:text-brand"
+                  strokeWidth={2.2}
+                />
+                <input
+                  type="search"
+                  name="q"
+                  aria-label={header.searchPlaceholder}
+                  placeholder={header.searchPlaceholder}
+                  className="h-[52px] w-full rounded-[6px] border-2 border-navy/40 bg-white pl-12 pr-[56px] text-[13px] font-semibold text-ink shadow-[0_3px_14px_rgba(1,38,78,0.09)] outline-none transition-all placeholder:font-semibold placeholder:text-muted hover:border-navy/60 focus:border-brand focus:shadow-[0_8px_24px_rgba(1,38,78,0.14)] focus:ring-4 focus:ring-brand/10 xl:pr-[104px] xl:text-[14px]"
+                />
+                <button
+                  type="submit"
+                  aria-label="Search"
+                  className="absolute right-[5px] top-1/2 flex h-[42px] -translate-y-1/2 items-center justify-center rounded-[4px] bg-navy px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-brand xl:px-4"
+                >
+                  <ArrowRight className="h-[18px] w-[18px] xl:hidden" strokeWidth={2.2} />
+                  <span className="hidden xl:inline">Search</span>
+                </button>
+              </form>
+            ) : null}
+
+            {header.languages.length > 1 ? (
+              <span className="flex h-10 shrink-0 items-center gap-1 rounded-[4px] px-2 text-[13px] font-bold uppercase tracking-[0.06em] text-navy">
+                {header.language}
+                <ChevronDown className="h-4 w-4" />
+              </span>
+            ) : null}
+          </div>
+
+          <Link href="/" className="flex items-center justify-self-center lg:translate-x-20" aria-label={brand.name}>
+            <Image
+              src={header.logo || brand.logo}
+              alt={brand.name}
+              width={2172}
+              height={724}
+              priority
+              className={`w-auto transition-all duration-300 ease-out ${navVisible ? "h-[64px] xl:h-[76px]" : "h-[46px]"}`}
+            />
           </Link>
-          <HeaderCounts labels={{ wishlist: header.wishlistLabel, cart: header.cartLabel }} />
-        </div>
+
+          <div className="flex items-center justify-self-end gap-4">
+            <Link
+              href="/login"
+              aria-label={header.accountLabel}
+              className="hidden items-center gap-2 text-[14px] font-semibold tracking-[0.06em] text-ink transition-colors hover:text-brand lg:flex"
+            >
+              <UserRound className="h-[24px] w-[24px]" strokeWidth={1.8} />
+              <span className="hidden 2xl:inline">{header.accountLabel}</span>
+            </Link>
+            <HeaderCounts labels={{ wishlist: header.wishlistLabel, cart: header.cartLabel }} />
+          </div>
         </div>
 
         {hideNav ? null : (
         <nav
           aria-hidden={!navVisible}
           inert={!navVisible}
-          className={`hidden bg-transparent transition-all duration-300 ease-out lg:block ${
+          className={`-mt-2 hidden bg-transparent transition-all duration-300 ease-out lg:block ${
             navVisible
               ? "mb-0 translate-y-0 opacity-100"
-              : "pointer-events-none -mb-[48px] -translate-y-1 opacity-0"
+              : "pointer-events-none -mb-[40px] -translate-y-1 opacity-0"
           }`}
         >
-          <div className="flex h-[48px] items-center justify-start gap-6 whitespace-nowrap sm:justify-center xl:gap-8">
+          <div className="flex h-[40px] items-center justify-start gap-6 whitespace-nowrap sm:justify-center xl:gap-8">
             {header.nav.map((item) => {
               const isCategoryMenu = item.source === "categories";
               const children = isCategoryMenu
@@ -229,42 +222,6 @@ export function Header({
       )}
       </div>
 
-      {searchOpen ? (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Search products"
-        >
-          <form action="/search" method="get" className="w-[min(92vw,560px)] rounded-[6px] border border-line bg-white px-5 py-4 sm:px-6">
-            <label className="flex h-12 w-full items-center gap-2 rounded-[5px] bg-tile px-5">
-              <Search className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.8} />
-              <input
-                type="search"
-                name="q"
-                autoFocus
-                placeholder="Search solar panels, inverters, batteries..."
-                className="h-full min-w-0 flex-1 bg-transparent text-[15px] font-semibold text-ink outline-none placeholder:font-normal placeholder:text-muted"
-              />
-            </label>
-            <div className="mt-4 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setSearchOpen(false)}
-                className="inline-flex h-10 items-center justify-center rounded-[5px] px-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink transition-colors hover:bg-tile"
-              >
-                Close
-              </button>
-              <button
-                type="submit"
-                className="inline-flex h-12 items-center justify-center rounded-[5px] bg-gold px-8 text-[11px] font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-gold-dark"
-              >
-                Search
-              </button>
-            </div>
-          </form>
-        </div>
-      ) : null}
     </header>
   );
 }

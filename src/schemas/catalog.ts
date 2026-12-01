@@ -8,7 +8,7 @@ export const categoryInputSchema = z.object({
   description: z.string().trim().min(1, "Add a short description.").max(1000),
   image: z.string().trim().min(1, "Choose a category image.").max(500),
   bannerImage: z.string().trim().max(500).default(""),
-  showOnHome: z.boolean().default(false),
+  showOnHome: z.boolean().default(true),
   order: z.coerce.number().int().min(0).max(999),
   active: z.boolean().default(true),
   seoTitle: z.string().trim().max(160).default(""),

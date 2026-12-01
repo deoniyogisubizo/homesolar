@@ -33,7 +33,7 @@ export const EMPTY_CATEGORY: CategoryFormValues = {
   description: "",
   image: "",
   bannerImage: "",
-  showOnHome: false,
+  showOnHome: true,
   order: 0,
   active: true,
   seoTitle: "",
