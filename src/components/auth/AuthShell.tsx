@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 
 /** Master brand logo shipped in `public/logo`. */
-const MASTER_LOGO = "/logo/Solar%20Home%20System%20%26%20Electronic%20Logo(2).png";
+const MASTER_LOGO = "/logo/logo-option-2.png";
 
 type Motivation = {
   heading: string;

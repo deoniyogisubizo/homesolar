@@ -18,7 +18,7 @@ export function Featured({
         <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_418px]">
           <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3">
             {products.map((product) => (
-              <ProductCard key={product.id} product={product} imageAspect="aspect-[148/105]" />
+              <ProductCard key={product.id} product={product} />
             ))}
           </div>
           <CampaignBanner

@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ProductCardActions } from "@/components/product/ProductCardActions";
-import { PriceRange } from "@/components/currency/Price";
+import { ProductThumb } from "@/components/product/ProductThumb";
+import { PriceTag } from "@/components/currency/Price";
 import type { Product } from "@/types";
 
 const badgeLabels = {
@@ -9,13 +9,7 @@ const badgeLabels = {
   sale: "Sale",
 } as const;
 
-export function ProductCard({
-  product,
-  imageAspect = "aspect-[149/118]",
-}: {
-  product: Product;
-  imageAspect?: string;
-}) {
+export function ProductCard({ product }: { product: Product }) {
   const pricing = product.pricing;
   const price = pricing?.effectivePrice ?? product.price;
   const compareAtPrice =
@@ -31,55 +25,41 @@ export function ProductCard({
       ? Math.max(price, product.priceMax - ((pricing?.originalPrice ?? product.price) - price))
       : product.priceMax;
 
+  const title = product.cardTitle ?? product.name;
+  const description = product.cardSubtitle ?? product.shortDescription ?? product.description ?? "";
+  const badge = product.badge ? badgeLabels[product.badge] : null;
+
   return (
-    <article className="group relative min-w-0 cursor-pointer border border-transparent transition-all duration-150 hover:bg-[#1a1a1a]/5 hover:ring-2 hover:ring-offset-[3px] hover:ring-[#1a1a1a]/30 hover:shadow-[0_8px_24px_rgba(26,26,26,0.08)] focus-within:ring-2 focus-within:ring-offset-[3px] focus-within:ring-[#1a1a1a]/30 focus-within:shadow-[0_8px_24px_rgba(26,26,26,0.08)] active:ring-2 active:ring-offset-[3px] active:ring-[#1a1a1a]/40 active:bg-[#1a1a1a]/10">
-      <div className="relative">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-[5px] border border-line bg-white transition-all duration-150 hover:border-brand/40 hover:shadow-[0_10px_26px_rgba(16,24,40,0.10)] focus-within:border-brand/40 focus-within:shadow-[0_10px_26px_rgba(16,24,40,0.10)]">
+      <div className="px-4 pt-4">
+        <Link href={`/product/${product.slug}`} className="block">
+          <h3 className="truncate text-[12px] font-medium uppercase tracking-[0.08em] text-ink transition-colors group-hover:text-brand">
+            {title}
+          </h3>
+        </Link>
+        <p className="mt-1 truncate text-[10px] leading-tight text-muted">{description}</p>
+      </div>
+
+      <div className="relative mt-3">
         <Link
           href={`/product/${product.slug}`}
-          className={`relative block overflow-hidden bg-tile ${imageAspect}`}
+          aria-label={title}
+          className="relative block h-[160px] w-full overflow-hidden bg-tile"
         >
-          <Image
-            src={product.image}
-            alt={product.name}
-            fill
-            sizes="(min-width: 1440px) 280px, (min-width: 1280px) 20vw, (min-width: 1024px) 25vw, 45vw"
-            className="object-cover"
-          />
-          {discountPercent > 0 ? (
-            <span className="absolute left-4 top-4 rounded-[4px] bg-white px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-gold shadow-[0_3px_12px_rgba(1,38,78,0.10)]">
-              {discountPercent}% off
-            </span>
-          ) : product.badge ? (
-            <span className="absolute left-4 top-4 rounded-[4px] bg-white px-3 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-gold shadow-[0_3px_12px_rgba(1,38,78,0.10)]">
-              {badgeLabels[product.badge]}
-            </span>
-          ) : null}
+          <ProductThumb src={product.image} alt={title} />
         </Link>
+        {discountPercent > 0 || badge ? (
+          <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-gold shadow-[0_3px_12px_rgba(16,24,40,0.12)]">
+            {discountPercent > 0 ? `${discountPercent}% off` : badge}
+          </span>
+        ) : null}
         <div className="absolute right-3 top-3 z-10">
-          <ProductCardActions productId={product.id} productName={product.name} />
+          <ProductCardActions productId={product.id} productName={title} />
         </div>
       </div>
 
-      <div className="mt-2 text-left">
-        <Link
-          href={`/product/${product.slug}`}
-          className="line-clamp-2 text-[13px] font-medium leading-5 text-ink transition-colors hover:text-brand"
-        >
-          {product.cardTitle ?? product.name}
-        </Link>
-        <p className="line-clamp-2 text-left text-[11px] font-normal leading-none text-[#555555]">
-          {product.cardSubtitle ?? product.shortDescription ?? product.description}
-        </p>
-        <p className="mt-1 flex min-w-0 items-baseline gap-x-2 whitespace-nowrap text-[11px] font-bold leading-5 text-ink">
-          <span className="min-w-0 truncate">
-            <PriceRange price={price} priceMax={priceMax} />
-          </span>
-          {compareAtPrice && compareAtPrice > price ? (
-            <span className="shrink-0 text-[9px] font-normal text-muted line-through whitespace-nowrap">
-              <PriceRange price={compareAtPrice} />
-            </span>
-          ) : null}
-        </p>
+      <div className="mt-auto px-4 pb-4 pt-3">
+        <PriceTag price={price} priceMax={priceMax} />
       </div>
     </article>
   );
