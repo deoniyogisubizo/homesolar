@@ -119,10 +119,14 @@ export function ProductTabs({
   };
 
 return (
-    <div className="mt-[38px] lg:mt-[48px]">
-      <div className="grid gap-8 lg:grid-cols-[464fr_481fr] lg:gap-x-[5.88%] lg:gap-y-0">
+    <div className="mt-12 lg:mt-16">
+      <div
+        className={`grid gap-10 ${
+          product.detailBanner ? "lg:grid-cols-2 lg:gap-12" : "lg:max-w-[880px]"
+        }`}
+      >
         <div className="min-w-0">
-          <div className="flex gap-7 overflow-x-auto border-b border-[#E5E7EB] text-[14px] lg:gap-10 lg:overflow-visible">
+          <div className="flex gap-7 overflow-x-auto border-b border-line text-[14px] lg:gap-10 lg:overflow-visible">
             <TabButton active={activeTab === "details"} onClick={() => selectTab("details")}>
               Details
             </TabButton>
@@ -140,7 +144,7 @@ return (
           <div className="pt-5">
             {activeTab === "details" ? (
               <div>
-                <p className="text-[14px]! leading-[1.65] text-ink lg:text-[15px]! lg:leading-[1.6]">
+                <p className="max-w-[72ch] text-[14px]! leading-[1.65] text-ink lg:text-[15px]! lg:leading-[1.6]">
                   {product.detailsIntro}
                 </p>
 
@@ -151,7 +155,7 @@ return (
                         key={feature.label}
                         className="flex items-center gap-[10px] text-[14px] text-ink lg:text-[14px]"
                       >
-                        <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-[#333333] text-white">
+                        <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-success-pale text-success">
                           <Check
                             className="h-[11px] w-[11px]"
                             strokeWidth={2.5}
@@ -177,7 +181,7 @@ return (
             ) : activeTab === "reviews" ? (
               <div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <span className="text-[28px] font-bold leading-none text-ink">{average.toFixed(1)}</span>
+                  <span className="text-[28px] font-semibold leading-none text-ink">{average.toFixed(1)}</span>
                   <span className="flex items-center gap-[2px] text-ink" aria-hidden="true">
                     {Array.from({ length: 5 }).map((_, index) => (
                       <Star key={index} className="h-[15px] w-[15px]" fill="currentColor" strokeWidth={0} />
@@ -189,7 +193,7 @@ return (
                 </div>
 
                 {reviews.length ? (
-                  <ul className="mt-5 divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">
+                  <ul className="mt-5 divide-y divide-line border-y border-line">
                     {reviews.map((review) => (
                       <li key={review.id} className="py-5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -220,7 +224,7 @@ return (
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-5 border-y border-[#E5E7EB] py-6 text-[13px]! leading-6 text-muted">
+                  <p className="mt-5 border-y border-line py-6 text-[13px]! leading-6! text-muted">
                     No written reviews yet. Be the first to share your experience.
                   </p>
                 )}
@@ -231,7 +235,7 @@ return (
                       type="button"
                       onClick={() => void loadReviews(page - 1)}
                       disabled={page <= 1 || loadingPage}
-                      className="h-9 border border-[#E5E7EB] px-4 text-ink transition-colors duration-150 hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-9 rounded-lg border border-line px-4 text-ink transition-colors duration-150 hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Previous
                     </button>
@@ -242,7 +246,7 @@ return (
                       type="button"
                       onClick={() => void loadReviews(page + 1)}
                       disabled={page >= Math.ceil(reviewTotal / REVIEWS_PER_PAGE) || loadingPage}
-                      className="h-9 border border-[#E5E7EB] px-4 text-ink transition-colors duration-150 hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
+                      className="h-9 rounded-lg border border-line px-4 text-ink transition-colors duration-150 hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Next
                     </button>
@@ -261,7 +265,7 @@ return (
                           required
                           minLength={2}
                           maxLength={80}
-                          className="mt-1.5 h-10 w-full border border-[#E5E7EB] px-3 text-[13px] font-normal normal-case tracking-normal text-ink outline-none transition-colors duration-150 focus:border-ink"
+                          className="mt-1.5 h-10 w-full rounded-lg border border-line px-3 text-[13px] font-normal normal-case tracking-normal text-ink outline-none transition-colors duration-150 focus:border-ink"
                         />
                       </label>
                       <label className="block text-[11px] font-medium uppercase tracking-[0.08em] text-muted">
@@ -269,7 +273,7 @@ return (
                         <select
                           value={rating}
                           onChange={(event) => setRating(Number(event.target.value))}
-                          className="mt-1.5 h-10 w-full border border-[#E5E7EB] bg-white px-3 text-[13px] font-normal normal-case tracking-normal text-ink outline-none transition-colors duration-150 focus:border-ink"
+                          className="mt-1.5 h-10 w-full rounded-lg border border-line bg-white px-3 text-[13px] font-normal normal-case tracking-normal text-ink outline-none transition-colors duration-150 focus:border-ink"
                         >
                           {[5, 4, 3, 2, 1].map((value) => (
                             <option key={value} value={value}>
@@ -287,7 +291,7 @@ return (
                         required
                         minLength={3}
                         maxLength={120}
-                        className="mt-1.5 h-10 w-full border border-[#E5E7EB] px-3 text-[13px] font-normal normal-case tracking-normal text-ink outline-none transition-colors duration-150 focus:border-ink"
+                        className="mt-1.5 h-10 w-full rounded-lg border border-line px-3 text-[13px] font-normal normal-case tracking-normal text-ink outline-none transition-colors duration-150 focus:border-ink"
                       />
                     </label>
                     <label className="block text-[11px] font-medium uppercase tracking-[0.08em] text-muted">
@@ -299,7 +303,7 @@ return (
                         minLength={10}
                         maxLength={2000}
                         rows={4}
-                        className="mt-1.5 w-full border border-[#E5E7EB] px-3 py-2 text-[13px] font-normal normal-case tracking-normal text-ink outline-none transition-colors duration-150 focus:border-ink"
+                        className="mt-1.5 w-full rounded-lg border border-line px-3 py-2 text-[13px] font-normal normal-case tracking-normal text-ink outline-none transition-colors duration-150 focus:border-ink"
                       />
                     </label>
                   </div>
@@ -308,7 +312,7 @@ return (
                     <button
                       type="submit"
                       disabled={formState === "sending"}
-                      className="flex h-10 items-center gap-2 bg-ink px-6 text-[12px] font-semibold text-white transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="flex h-10 items-center gap-2 rounded-xl bg-ink px-6 text-[12px] font-semibold text-white transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {formState === "sending" ? "Submitting" : "Submit Review"}
                       <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -342,7 +346,7 @@ return (
         </div>
 
         {product.detailBanner ? (
-          <div className="relative aspect-[481/313] overflow-hidden rounded-[16px] bg-tile">
+          <div className="relative aspect-[481/313] overflow-hidden rounded-2xl bg-tile">
             <Image
               src={product.detailBanner.image}
               alt={`${product.category.name} solar detail`}
@@ -357,9 +361,9 @@ return (
                 className="absolute left-[63.1%] top-[44.7%] h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 text-white"
                 strokeWidth={1.35}
               />
-              <div className="absolute left-[65.8%] top-[50.8%] -translate-x-1/2 text-center text-[20px] font-bold leading-[1.5] tracking-[0.01em] text-white">
+              <div className="absolute left-[65.8%] top-[50.8%] w-[30%] -translate-x-1/2 text-center text-[10px] font-semibold leading-[1.3] tracking-[0.01em] text-white sm:w-[34%] sm:text-[12px] lg:w-auto lg:text-[20px] lg:font-bold lg:leading-[1.5]">
                 {product.detailBanner.lines.map((line) => (
-                  <span key={line} className="block whitespace-nowrap">
+                  <span key={line} className="block break-words lg:whitespace-nowrap">
                     {line}
                   </span>
                 ))}
@@ -386,12 +390,12 @@ function TabButton({
       type="button"
       onClick={onClick}
       className={`relative shrink-0 pb-3 text-left transition-colors duration-150 ${
-        active ? "font-bold text-ink" : "font-normal text-muted hover:text-ink"
+        active ? "font-semibold text-ink" : "font-normal text-muted hover:text-ink"
       }`}
     >
       {children}
       {active ? (
-        <span className="absolute inset-x-0 bottom-[-1px] h-[3px] bg-ink" />
+        <span className="absolute inset-x-0 bottom-[-1px] h-[2px] rounded-full bg-ink" />
       ) : null}
     </button>
   );

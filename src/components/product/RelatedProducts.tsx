@@ -16,9 +16,9 @@ export function RelatedProducts({
 
   return (
     <section className="mt-8 lg:mt-[30px]">
-      <div className="border-t border-[#E5E7EB] pt-5">
+      <div className="border-t border-line pt-5">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-[20px]! font-bold text-ink">You May Also Like</h2>
+          <h2 className="text-[20px]! font-semibold text-ink">You May Also Like</h2>
           <Link
             href={`/category/${categorySlug}`}
             className="flex items-center gap-[7px] text-[12px] font-medium text-ink transition-colors duration-150 hover:text-brand"
@@ -34,7 +34,7 @@ export function RelatedProducts({
             return (
               <article
                 key={product.id}
-                className="group overflow-hidden rounded-[12px] border border-[#E5E7EB] bg-white"
+                className="group overflow-hidden rounded-2xl border border-line bg-white transition-shadow duration-200 hover:shadow-[0_8px_24px_rgba(16,24,40,0.07)]"
               >
                 <Link
                   href={`/product/${product.slug}`}
@@ -46,7 +46,7 @@ export function RelatedProducts({
                     alt={product.images[0]?.alt ?? product.name}
                     fill
                     sizes="(min-width: 1440px) 330px, (min-width: 1024px) 24vw, (min-width: 640px) 48vw, 94vw"
-                    className="object-cover"
+                    className="object-contain"
                   />
                 </Link>
 
@@ -63,7 +63,7 @@ export function RelatedProducts({
                   </Link>
 
                   <div className="mt-3 flex items-end justify-between gap-2">
-                    <span className="text-[14px] font-bold text-ink">
+                    <span className="text-[14px] font-semibold text-ink">
                       <Price value={product.price} />
                     </span>
                     <WishlistButton

@@ -81,7 +81,7 @@ export function ProductQA({ productId, customerId, customerName, autoPublish }: 
 
   if (loading) {
     return (
-      <div className="border border-line rounded-[8px] p-6 animate-pulse">
+      <div className="rounded-xl border border-line p-6 animate-pulse">
         <div className="h-6 w-1/4 bg-tile rounded mb-4" />
         <div className="h-4 w-full bg-tile rounded mb-2" />
         <div className="h-4 w-3/4 bg-tile rounded" />
@@ -124,7 +124,7 @@ export function ProductQA({ productId, customerId, customerName, autoPublish }: 
                 </div>
                 <p className="text-ink">{q.question}</p>
                 {q.answer && (
-                  <div className="mt-4 p-4 rounded-[6px] bg-success-pale border border-success/20">
+                  <div className="mt-4 rounded-lg border border-success/20 bg-success-pale p-4">
                     <div className="flex items-center gap-2 text-[12px] text-success mb-2">
                       <CheckCircle className="h-3.5 w-3.5" />
                       <span>Answered by admin</span>
@@ -143,7 +143,7 @@ export function ProductQA({ productId, customerId, customerName, autoPublish }: 
           <div className="p-6 text-center">
             <button
               onClick={() => setPage((p) => p + 1)}
-              className="h-10 px-6 rounded-[5px] border border-line text-ink font-semibold text-[13px] hover:bg-tile"
+              className="h-10 rounded-xl border border-line px-6 text-[13px] font-semibold text-ink hover:bg-canvas"
             >
               Load more
             </button>
@@ -154,7 +154,7 @@ export function ProductQA({ productId, customerId, customerName, autoPublish }: 
   };
 
   return (
-    <div className="border border-line rounded-[8px] bg-white">
+    <div className="rounded-xl border border-line bg-white">
       <div className="px-6 py-4 border-b border-line">
         <h2 className="text-[16px] font-semibold text-ink flex items-center gap-2">
           <MessageSquare className="h-5 w-5 text-brand" />
@@ -171,7 +171,7 @@ export function ProductQA({ productId, customerId, customerName, autoPublish }: 
             onChange={(e) => setNewQuestion(e.target.value)}
             rows={3}
             placeholder="What would you like to know about this product?"
-            className="w-full h-24 rounded-[4px] border border-line bg-white px-4 py-3 text-ink outline-none placeholder:text-muted focus:border-brand resize-none"
+            className="h-24 w-full resize-none rounded-lg border border-line bg-white px-4 py-3 text-ink outline-none placeholder:text-muted focus:border-brand"
             disabled={submitting}
           />
           {error && <p className="mt-2 text-danger text-[13px]">{error}</p>}
@@ -179,7 +179,7 @@ export function ProductQA({ productId, customerId, customerName, autoPublish }: 
             <button
               type="submit"
               disabled={submitting || !newQuestion.trim() || newQuestion.trim().length < 10}
-              className="h-10 px-6 rounded-[5px] bg-brand text-white font-semibold text-[13px] hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className="flex h-10 items-center gap-2 rounded-xl bg-brand px-6 text-[13px] font-semibold text-white hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? (
                 <>

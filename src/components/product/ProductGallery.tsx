@@ -57,9 +57,9 @@ export function ProductGallery({
 
   return (
     <>
-      <div className="grid gap-3 lg:grid-cols-[17%_minmax(0,1fr)] lg:gap-[1.6%]">
-        <div className="order-2 flex items-center gap-2.5 lg:order-1 lg:mt-[0.2cqw] lg:flex-col lg:items-stretch lg:gap-0">
-          <div className="flex flex-1 gap-2.5 overflow-x-auto pb-1 lg:flex-none lg:flex-col lg:gap-[12px] lg:overflow-visible lg:pb-0">
+      <div className="grid gap-3 lg:grid-cols-[80px_minmax(0,1fr)] lg:gap-4 xl:grid-cols-[88px_minmax(0,1fr)]">
+        <div className="order-2 flex items-center gap-2.5 lg:order-1 lg:mt-1 lg:flex-col lg:items-stretch lg:gap-0">
+          <div className="flex flex-1 gap-2.5 overflow-x-auto pb-1 lg:flex-none lg:flex-col lg:gap-3 lg:overflow-visible lg:pb-0">
             {images.map((image, index) => {
               const selected = index === activeIndex;
               return (
@@ -72,17 +72,19 @@ export function ProductGallery({
                   onClick={() => selectImage(index)}
                   aria-label={`Show image ${index + 1} of ${images.length}`}
                   aria-current={selected}
-                  className={`relative aspect-[112/132] w-[64px] shrink-0 overflow-hidden rounded-[8px] border-2 p-[1.5px] transition-colors duration-150 sm:w-[74px] lg:w-full lg:rounded-[0.8cqw] lg:border-[0.12cqw] lg:p-[0.15cqw] ${
-                    selected ? "border-brand" : "border-transparent"
+                  className={`relative aspect-[4/5] w-[64px] shrink-0 overflow-hidden rounded-xl border p-[3px] transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:w-[74px] lg:w-full ${
+                    selected
+                      ? "border-brand bg-brand-pale/40"
+                      : "border-line bg-white hover:border-ink/25"
                   }`}
                 >
-                  <span className="relative block h-full w-full overflow-hidden rounded-[6px] bg-tile lg:rounded-[0.6cqw]">
+                  <span className="relative block h-full w-full overflow-hidden rounded-[9px] bg-[#f9fafb]">
                     <Image
                       src={image.thumbSrc ?? image.src}
                       alt={image.alt}
                       fill
-                      sizes="(min-width: 1024px) 140px, 74px"
-                      className="object-contain lg:object-cover"
+                      sizes="(min-width: 1024px) 88px, 74px"
+                      className="object-contain"
                     />
                   </span>
                 </button>
@@ -95,27 +97,27 @@ export function ProductGallery({
               type="button"
               onClick={() => selectImage(activeIndex + 1, true)}
               aria-label="Show next image"
-              className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-ink transition-colors duration-150 hover:border-ink sm:h-[44px] sm:w-[44px] lg:mx-auto lg:mt-3 lg:h-[38px] lg:w-[38px] lg:border"
+              className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full border border-line bg-white text-ink transition-colors duration-150 hover:border-ink sm:h-[44px] sm:w-[44px] lg:mx-auto lg:mt-3 lg:h-[38px] lg:w-[38px]"
             >
               <ArrowDown className="h-3.5 w-3.5 lg:h-[15px] lg:w-[15px]" strokeWidth={1.7} />
             </button>
           ) : null}
         </div>
 
-        <div className="relative order-1 min-h-[60vh] overflow-hidden rounded-[12px] bg-tile lg:order-2 lg:aspect-[4/5] lg:min-h-0 lg:rounded-[10px]">
+        <div className="relative order-1 aspect-square overflow-hidden rounded-2xl bg-[#f9fafb] shadow-[0_1px_3px_rgba(16,24,40,0.08)] ring-1 ring-line/70 sm:aspect-[4/3] lg:order-2 lg:aspect-[4/5]">
           <Image
             src={activeImage.src}
             alt={activeImage.alt}
             fill
             priority
-            sizes="(min-width: 1440px) 560px, (min-width: 1024px) 44vw, 100vw"
-            className="object-contain lg:object-cover"
+            sizes="(min-width: 1440px) 480px, (min-width: 1024px) 38vw, 100vw"
+            className="object-contain"
           />
           <button
             type="button"
             onClick={() => setLightboxOpen(true)}
             aria-label={`Zoom ${productName} image`}
-            className="absolute bottom-[16px] right-[16px] flex h-[36px] w-[36px] items-center justify-center rounded-full bg-white text-ink transition-colors duration-150 hover:text-brand sm:h-[40px] sm:w-[40px] lg:bottom-4 lg:right-4 lg:h-[38px] lg:w-[38px]"
+            className="absolute bottom-4 right-4 flex h-[38px] w-[38px] items-center justify-center rounded-full border border-line bg-white/95 text-ink shadow-sm backdrop-blur transition-colors duration-150 hover:border-ink hover:text-brand"
           >
             <ZoomIn className="h-[16px] w-[16px]" strokeWidth={1.8} />
           </button>
@@ -134,7 +136,7 @@ export function ProductGallery({
             type="button"
             onClick={() => setLightboxOpen(false)}
             aria-label="Close image viewer"
-            className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-ink transition-colors duration-150 hover:border-ink sm:right-7 sm:top-7"
+            className="absolute right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink transition-colors duration-150 hover:border-ink sm:right-7 sm:top-7"
           >
             <X className="h-4.5 w-4.5" strokeWidth={1.7} />
           </button>
@@ -146,7 +148,7 @@ export function ProductGallery({
               selectImage(activeIndex - 1);
             }}
             aria-label="Previous image"
-            className="absolute left-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-ink transition-colors duration-150 hover:border-ink sm:left-7"
+            className="absolute left-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink transition-colors duration-150 hover:border-ink sm:left-7"
           >
             <ChevronLeft className="h-4.5 w-4.5" strokeWidth={1.7} />
           </button>
@@ -171,7 +173,7 @@ export function ProductGallery({
               selectImage(activeIndex + 1);
             }}
             aria-label="Next image"
-            className="absolute right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-ink transition-colors duration-150 hover:border-ink sm:right-7"
+            className="absolute right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink transition-colors duration-150 hover:border-ink sm:right-7"
           >
             <ChevronRight className="h-4.5 w-4.5" strokeWidth={1.7} />
           </button>

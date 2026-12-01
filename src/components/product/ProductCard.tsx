@@ -60,9 +60,9 @@ export function ProductCard({
         <Link
           href={`/product/${product.slug}`}
           aria-label={title}
-          className="relative block h-[220px] w-full overflow-hidden bg-tile"
+          className="relative block aspect-square min-h-[220px] w-full overflow-hidden bg-tile"
         >
-          <ProductThumb src={product.image} alt={title} />
+          <ProductThumb src={product.image} alt={title} className="object-contain" />
         </Link>
         {discountPercent > 0 || badge ? (
           <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-gold shadow-[0_3px_12px_rgba(16,24,40,0.12)]">
