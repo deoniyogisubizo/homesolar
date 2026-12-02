@@ -119,7 +119,7 @@ export function OrderActions({
                 disabled={changing}
                 className={`inline-flex h-8 items-center rounded-[6px] border px-3 text-[12px] font-medium transition-colors disabled:opacity-50 ${
                   next === "cancelled"
-                    ? "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
+                    ? "border-danger/30 bg-danger-pale text-danger hover:bg-danger/10"
                     : "border-admin-line bg-white text-ink hover:bg-tile"
                 }`}
               >

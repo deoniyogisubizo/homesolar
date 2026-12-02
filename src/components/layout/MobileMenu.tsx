@@ -74,7 +74,7 @@ export function MobileMenu({
                 className="absolute inset-0 touch-manipulation bg-navy/45 backdrop-blur-[1px]"
               />
 
-              <div className="absolute inset-y-0 left-0 flex h-full w-full max-w-[360px] flex-col overflow-hidden bg-white shadow-[0_20px_60px_rgba(1,38,78,0.28)]">
+              <div className="absolute inset-y-0 left-0 flex h-full w-full max-w-[360px] flex-col overflow-hidden bg-white shadow-[0_20px_60px_rgba(11,31,58,0.28)]">
                 <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-4">
                   <span className="text-[13px] font-semibold uppercase tracking-[0.12em] text-navy">Menu</span>
                   <button

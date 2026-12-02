@@ -30,7 +30,7 @@ export function ProductThumb({
       <div
         role="img"
         aria-label={alt}
-        className="flex h-full w-full items-center justify-center bg-tile"
+        className="flex h-full w-full items-center justify-center bg-white"
       >
         <span className="text-[26px] font-light leading-none text-muted/40" aria-hidden="true">
           {initial || "•"}

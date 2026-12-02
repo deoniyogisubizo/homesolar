@@ -48,7 +48,7 @@ export function AuthShell({
   return (
     <div className="flex min-h-screen w-full flex-col lg:flex-row">
       {/* Left panel: branding, copy and motivation */}
-      <div className="relative flex w-full flex-col justify-center bg-[#222] px-8 py-14 text-white sm:px-12 lg:w-1/2 lg:px-16 lg:py-20">
+      <div className="relative flex w-full flex-col justify-center bg-navy px-8 py-14 text-white sm:px-12 lg:w-1/2 lg:px-16 lg:py-20">
         <div className="mx-auto w-full max-w-[420px]">
           <Link
             href="/"

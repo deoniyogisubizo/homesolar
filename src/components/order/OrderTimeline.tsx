@@ -69,7 +69,7 @@ export function OrderTimeline({
             <span
               className={`relative z-10 mt-0.5 flex h-[23px] w-[23px] shrink-0 items-center justify-center rounded-full border ${
                 isCancelled && reached
-                  ? "border-red-600 bg-red-600 text-white"
+                  ? "border-danger bg-danger text-white"
                   : reached
                     ? "border-navy bg-navy text-white"
                     : "border-line bg-white text-transparent"

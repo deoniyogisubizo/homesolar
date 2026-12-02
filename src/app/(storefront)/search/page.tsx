@@ -97,7 +97,7 @@ async function SearchResults({ searchParams }: { searchParams: SearchParams }) {
           </label>
           <button
             type="submit"
-            className="inline-flex h-12 w-full shrink-0 items-center justify-center rounded-[5px] bg-gold px-8 text-[11px] font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-gold-dark sm:w-auto"
+            className="inline-flex h-12 w-full shrink-0 items-center justify-center rounded-[5px] bg-amber px-8 text-[11px] font-semibold uppercase tracking-[0.14em] text-navy transition-colors hover:bg-amber-deep sm:w-auto"
           >
             Search
           </button>

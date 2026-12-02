@@ -200,7 +200,7 @@ export function AdminShell({
                       <Icon className="h-4 w-4 shrink-0" aria-hidden={true} />
                       {!collapsed ? <span className="truncate">{item.label}</span> : null}
                       {badge ? (
-                        <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-orange px-1 text-[9px] font-semibold text-white">
+                        <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[9px] font-semibold text-white">
                           {badge > 9 ? "9+" : badge}
                         </span>
                       ) : null}
@@ -305,7 +305,7 @@ export function AdminShell({
               >
                 <Bell className="h-4 w-4" />
                 {notificationCount ? (
-                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-orange px-1 text-[9px] font-semibold text-white">
+                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[9px] font-semibold text-white">
                     {notificationCount > 9 ? "9+" : notificationCount}
                   </span>
                 ) : null}

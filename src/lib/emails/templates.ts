@@ -158,15 +158,15 @@ export function emailShell(options: {
   body: string;
   unsubscribeUrl?: string;
 }) {
-  return `<!doctype html><html><body style="margin:0;background:#f6f8fb;font-family:Arial,sans-serif;color:#101828">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f6f8fb;padding:24px 12px">
+  return `<!doctype html><html><body style="margin:0;background:#f8fafc;font-family:Arial,sans-serif;color:#101828">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f8fafc;padding:24px 12px">
     <tr><td align="center">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border:1px solid #e9edf3;border-radius:8px;overflow:hidden">
-        <tr><td style="background:#01264e;color:#ffffff;padding:20px 24px;font-size:18px;font-weight:600">${escapeHtml(options.storeName)}</td></tr>
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">
+        <tr><td style="background:#0b1f3a;color:#ffffff;padding:20px 24px;font-size:18px;font-weight:600">${escapeHtml(options.storeName)}</td></tr>
         <tr><td style="padding:24px;font-size:14px;line-height:1.65">${options.body}</td></tr>
-        <tr><td style="padding:18px 24px;border-top:1px solid #e9edf3;font-size:12px;color:#6b7280">
+        <tr><td style="padding:18px 24px;border-top:1px solid #e2e8f0;font-size:12px;color:#5b6472">
           ${escapeHtml(options.storeName)} · ${escapeHtml(options.supportEmail)} · ${escapeHtml(options.supportPhone)}
-          ${options.unsubscribeUrl ? `<br /><a href="${escapeHtml(options.unsubscribeUrl)}" style="color:#6b7280">Unsubscribe</a>` : ""}
+          ${options.unsubscribeUrl ? `<br /><a href="${escapeHtml(options.unsubscribeUrl)}" style="color:#5b6472">Unsubscribe</a>` : ""}
         </td></tr>
       </table>
     </td></tr>

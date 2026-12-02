@@ -83,7 +83,7 @@ export function ProductPurchase({
           type="button"
           onClick={addToCart}
           disabled={status === "loading" || stock === 0}
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-[4px] bg-navy px-8 text-[11px] font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-[4px] bg-brand px-8 text-[11px] font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-50"
         >
           {status === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingCart className="h-4 w-4" />}
           Add to cart
@@ -92,13 +92,13 @@ export function ProductPurchase({
         <button
           type="button"
           onClick={addToWishlist}
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-[4px] border border-line px-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-colors hover:border-navy hover:text-navy"
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-[4px] border border-line px-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-colors hover:border-amber hover:text-navy"
         >
           {status === "wishlist" ? <Check className="h-4 w-4" /> : <Heart className="h-4 w-4" />}
           Wishlist
         </button>
       </div>
-      <p aria-live="polite" className={`mt-3 min-h-5 text-[12px] ${status === "error" ? "text-red-600" : "text-muted"}`}>
+      <p aria-live="polite" className={`mt-3 min-h-5 text-[12px] ${status === "error" ? "text-danger" : "text-muted"}`}>
         {message}
       </p>
     </div>

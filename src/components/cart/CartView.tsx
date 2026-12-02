@@ -234,14 +234,14 @@ export function CartView({
         {notice ? (
           <div
             role="alert"
-            className="flex items-start justify-between gap-3 border border-red-200 bg-red-50 px-4 py-3 text-[12px] text-red-700"
+            className="flex items-start justify-between gap-3 border border-danger/30 bg-danger-pale px-4 py-3 text-[12px] text-danger"
           >
             <span>{notice}</span>
             <button
               type="button"
               onClick={() => setNotice(null)}
               aria-label="Dismiss message"
-              className="text-red-700/70 transition-colors hover:text-red-700"
+              className="text-danger/70 transition-colors hover:text-danger"
             >
               <X className="h-4 w-4" />
             </button>
@@ -273,7 +273,7 @@ export function CartView({
                     <div className="min-w-0">
                       <Link
                         href={`/product/${line.product.slug}`}
-                        className="text-[15px] font-medium text-ink transition-colors hover:text-brand"
+                        className="text-[15px] font-semibold text-navy transition-colors hover:text-brand"
                       >
                         {line.product.name}
                       </Link>
@@ -339,7 +339,7 @@ export function CartView({
                         type="button"
                         onClick={() => void removeLine(line)}
                         disabled={busy}
-                        className="flex items-center gap-1.5 text-[11px] text-muted transition-colors hover:text-red-600 disabled:opacity-40"
+                        className="flex items-center gap-1.5 text-[11px] text-muted transition-colors hover:text-danger disabled:opacity-40"
                       >
                         {busy ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -354,7 +354,7 @@ export function CartView({
               </div>
 
               {line.notice === "unavailable" ? (
-                <p className="mt-3 border-t border-line pt-3 text-[12px] text-red-700">
+                <p className="mt-3 border-t border-line pt-3 text-[12px] text-danger">
                   This item is no longer available. Remove it to continue to checkout.
                 </p>
               ) : null}
@@ -401,7 +401,7 @@ export function CartView({
                   type="button"
                   onClick={() => void removeCoupon()}
                   aria-label={`Remove coupon ${cart.coupon.code}`}
-                  className="text-muted transition-colors hover:text-red-600"
+                  className="text-muted transition-colors hover:text-danger"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -458,7 +458,7 @@ export function CartView({
             </button>
           </div>
           {coupon.message || cart.couponError ? (
-            <p className="mt-2 text-[11px] text-red-700">{coupon.message ?? cart.couponError}</p>
+            <p className="mt-2 text-[11px] text-danger">{coupon.message ?? cart.couponError}</p>
           ) : null}
         </form>
 
@@ -474,7 +474,7 @@ export function CartView({
           ) : (
             <Link
               href="/checkout"
-              className="mt-6 flex h-12 w-full items-center justify-center rounded-[4px] bg-navy text-[10px] font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-brand-deep"
+              className="mt-6 flex h-12 w-full items-center justify-center rounded-[4px] bg-amber text-[10px] font-semibold uppercase tracking-[0.14em] text-navy transition-colors hover:bg-amber-deep"
             >
               Proceed to checkout
             </Link>

@@ -353,7 +353,7 @@ function ResultsPanel({ result }: ResultsPanelProps) {
       </div>
 
       <div className="mt-6 pt-6 border-t border-line">
-        <button className="w-full h-12 rounded-[6px] bg-brand text-white font-semibold text-[14px] hover:bg-brand-dark flex items-center justify-center gap-2">
+        <button className="w-full h-12 rounded-[6px] bg-brand text-white font-semibold text-[14px] hover:bg-brand-deep flex items-center justify-center gap-2">
           Get quote via WhatsApp
           <ArrowRight className="h-5 w-5" />
         </button>
@@ -480,7 +480,7 @@ export function SolarCalculator() {
           <button
             onClick={calculate}
             disabled={loading || appliances.length === 0}
-            className="w-full h-12 rounded-[6px] bg-brand text-white font-semibold text-[14px] hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            className="w-full h-12 rounded-[6px] bg-brand text-white font-semibold text-[14px] hover:bg-brand-deep disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {loading ? "Calculating..." : "Calculate system"}
             <Zap className="h-5 w-5" />

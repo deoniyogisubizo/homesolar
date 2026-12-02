@@ -188,7 +188,7 @@ export function Hero({
                       isActive && !reducedMotion ? "scale-[1.04]" : "scale-100"
                     }`}
                   />
-                  <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(1,38,78,0.06)_0%,rgba(1,38,78,0.16)_38%,rgba(1,38,78,0.54)_100%)]" />
+                  <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(11,31,58,0.06)_0%,rgba(11,31,58,0.16)_38%,rgba(11,31,58,0.54)_100%)]" />
 
                   <div
                     className={`absolute inset-x-5 top-6 text-right text-white transition-all duration-700 sm:inset-x-auto sm:right-9 sm:top-[38px] sm:max-w-[520px] lg:right-10 lg:top-[42px] ${
@@ -220,7 +220,7 @@ export function Hero({
                       onMouseLeave={resume}
                       onFocus={pause}
                       onBlur={resume}
-                      className="mt-5 inline-flex h-[42px] items-center justify-center gap-2 rounded-[5px] bg-orange px-6 text-[10px] font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:bg-orange-bright sm:mt-7 sm:h-[44px] sm:px-8 sm:text-[11px]"
+                      className="mt-5 inline-flex h-[42px] items-center justify-center gap-2 rounded-[5px] bg-amber px-6 text-[10px] font-semibold uppercase tracking-[0.16em] text-navy transition-colors hover:bg-amber-deep sm:mt-7 sm:h-[44px] sm:px-8 sm:text-[11px]"
                     >
                       {slide.cta.label}
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -252,14 +252,14 @@ export function Hero({
                 <div
                   key={`hero-progress-${activeIndex}-${progressCycle}`}
                   data-hero-progress
-                  className="h-full w-full origin-left bg-orange shadow-[0_0_12px_rgba(245,130,32,0.75)] animate-[hero-progress_5s_linear_forwards]"
+                  className="h-full w-full origin-left bg-amber shadow-[0_0_12px_rgba(245,158,11,0.75)] animate-[hero-progress_5s_linear_forwards]"
                   style={{ animationPlayState: paused ? "paused" : "running" }}
                 />
               </div>
             ) : null}
           </div>
 
-          <div className="relative mt-4 hidden overflow-hidden bg-[linear-gradient(180deg,#005ABE_0%,#0081F1_100%)] text-white lg:mt-0 lg:block lg:h-[514px]">
+          <div className="relative mt-4 hidden overflow-hidden bg-[linear-gradient(180deg,#0B1F3A_0%,#1D4ED8_100%)] text-white lg:mt-0 lg:block lg:h-[514px]">
             <div
               key={`side-copy-${sideKey}`}
               className="relative z-20 px-8 pt-9 animate-[hero-copy-in_700ms_ease-out]"

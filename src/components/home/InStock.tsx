@@ -20,7 +20,7 @@ const DEPARTMENTS = [
 
 const labelClass = "block text-[12px] font-bold uppercase tracking-[0.14em] text-muted";
 const selectClass =
-  "mt-2 h-12 w-full rounded-[4px] border border-line bg-white px-4 text-[14px] font-semibold text-ink outline-none transition-colors focus:border-gold focus:ring-2 focus:ring-gold/20";
+  "mt-2 h-12 w-full rounded-[4px] border border-line bg-white px-4 text-[14px] font-semibold text-ink outline-none transition-colors focus:border-amber focus:ring-2 focus:ring-amber/25";
 
 type InStockProps = {
   title?: string;
@@ -174,7 +174,7 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
               }}
               className="peer sr-only"
             />
-            <span className="inline-flex h-10 items-center rounded-full px-5 text-[13px] font-bold text-navy transition-colors peer-checked:bg-gold peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold">
+            <span className="inline-flex h-10 items-center rounded-full px-5 text-[13px] font-bold text-navy transition-colors peer-checked:bg-amber peer-checked:text-navy peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-amber">
               {item.label}
             </span>
           </label>
@@ -241,8 +241,8 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
         onClick={() => setView("grid")}
         className={`inline-flex h-9 w-9 items-center justify-center rounded-[4px] border transition-colors ${
           view === "grid"
-            ? "border-gold bg-gold text-white"
-            : "border-line bg-white text-muted hover:border-gold hover:text-gold"
+            ? "border-amber bg-amber text-navy"
+            : "border-line bg-white text-muted hover:border-amber hover:text-gold"
         }`}
         aria-label="Grid view"
         aria-pressed={view === "grid"}
@@ -254,8 +254,8 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
         onClick={() => setView("post")}
         className={`inline-flex h-9 w-9 items-center justify-center rounded-[4px] border transition-colors ${
           view === "post"
-            ? "border-gold bg-gold text-white"
-            : "border-line bg-white text-muted hover:border-gold hover:text-gold"
+            ? "border-amber bg-amber text-navy"
+            : "border-line bg-white text-muted hover:border-amber hover:text-gold"
         }`}
         aria-label="Post view"
         aria-pressed={view === "post"}
@@ -297,7 +297,7 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
                   }}
                   className="peer sr-only"
                 />
-                <span className="inline-flex h-10 items-center rounded-full px-5 text-[13px] font-bold text-navy transition-colors peer-checked:bg-gold peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold">
+                <span className="inline-flex h-10 items-center rounded-full px-5 text-[13px] font-bold text-navy transition-colors peer-checked:bg-amber peer-checked:text-navy peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-amber">
                   {item.label}
                 </span>
               </label>
@@ -373,7 +373,7 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
                     }}
                   className="peer sr-only"
                 />
-                <span className="inline-flex h-10 items-center rounded-full border border-line bg-white px-4 text-[13px] font-semibold text-navy transition-colors peer-checked:border-gold peer-checked:bg-gold peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold">
+                <span className="inline-flex h-10 items-center rounded-full border border-line bg-white px-4 text-[13px] font-semibold text-navy transition-colors peer-checked:border-amber peer-checked:bg-amber peer-checked:text-navy peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-amber">
                   {term.label}
                 </span>
               </label>
@@ -455,7 +455,7 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
                               }}
                             className="peer sr-only"
                           />
-                          <span className="inline-flex h-10 items-center rounded-full border border-line bg-white px-4 text-[13px] font-semibold text-navy transition-colors peer-checked:border-gold peer-checked:bg-gold peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold">
+                          <span className="inline-flex h-10 items-center rounded-full border border-line bg-white px-4 text-[13px] font-semibold text-navy transition-colors peer-checked:border-amber peer-checked:bg-amber peer-checked:text-navy peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-amber">
                             {term.label}
                           </span>
                         </label>
@@ -485,21 +485,21 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
                 return (
                   <article
                     key={product.id}
-                    className="group relative w-full max-w-[380px] overflow-hidden rounded-none border border-line bg-white transition-all duration-150 hover:bg-[#1a1a1a]/5 hover:ring-2 hover:ring-offset-[3px] hover:ring-[#1a1a1a]/30 hover:shadow-[0_8px_24px_rgba(26,26,26,0.08)]"
+                    className="group relative w-full max-w-[380px] overflow-hidden rounded-none border border-line bg-white transition-all duration-150 hover:bg-brand/5 hover:ring-2 hover:ring-offset-[3px] hover:ring-brand/30 hover:shadow-[0_8px_24px_rgba(29,78,216,0.10)]"
                   >
                     <Link href={`/product/${product.slug}`} aria-label={product.name} className={`relative block overflow-hidden bg-tile w-full ${imageAspect}`}>
                       <Image src={product.image} alt={product.name} fill sizes="(min-width: 1024px) 320px, 100vw" className="object-cover" />
                       {product.badge ? (
-                        <span className="absolute left-4 top-4 rounded-[4px] bg-white px-3 py-1 text-[9px] font-semibold tracking-[0.12em] text-gold shadow-[0_3px_12px_rgba(1,38,78,0.10)]">
+                        <span className="absolute left-4 top-4 rounded-[4px] bg-danger px-3 py-1 text-[9px] font-semibold tracking-[0.12em] text-white shadow-[0_3px_12px_rgba(220,38,38,0.25)]">
                           {product.badge === "top" ? "Top" : "Sale"}
                         </span>
                       ) : null}
                     </Link>
                     <div className="p-4 text-center">
-                      <Link href={`/product/${product.slug}`} className="line-clamp-2 block text-[13px] font-medium leading-5 text-ink transition-colors hover:text-brand">
+                      <Link href={`/product/${product.slug}`} className="line-clamp-2 block text-[13px] font-semibold leading-5 text-navy transition-colors hover:text-brand">
                         {product.cardTitle ?? product.name}
                       </Link>
-                      <p className="mt-2 line-clamp-2 text-left text-[11px] font-normal leading-none text-[#555555]">
+                      <p className="mt-2 line-clamp-2 text-left text-[11px] font-normal leading-none text-muted">
                         {product.cardSubtitle ?? product.shortDescription ?? product.description}
                       </p>
                       <p className="mt-1 flex items-center justify-center gap-x-2 text-[11px] font-bold text-ink">
@@ -523,7 +523,7 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
             <button
               type="button"
               onClick={() => setPage((current) => current + 1)}
-              className="h-12 rounded-[4px] bg-gold px-8 text-[14px] font-bold uppercase tracking-[0.16em] text-white transition-colors hover:bg-gold-dark focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-gold"
+              className="h-12 rounded-[4px] bg-amber px-8 text-[14px] font-bold uppercase tracking-[0.16em] text-navy transition-colors hover:bg-amber-deep focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-amber"
             >
               Load more
             </button>

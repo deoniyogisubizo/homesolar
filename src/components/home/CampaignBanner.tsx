@@ -28,7 +28,7 @@ export function CampaignBanner({
         sizes="(min-width: 1440px) 430px, 40vw"
         className="object-cover object-bottom opacity-70"
       />
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(1,38,78,0.94)_0%,rgba(1,38,78,0.82)_46%,rgba(1,38,78,0.12)_100%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(11,31,58,0.94)_0%,rgba(11,31,58,0.82)_46%,rgba(11,31,58,0.12)_100%)]" />
       <div className="relative z-10">
         <p className="text-[11px] font-medium tracking-[0.12em] text-white/75">{banner.eyebrow}</p>
         <h3 className="mt-3 text-[28px] font-semibold leading-[1.05] tracking-[-0.02em] lg:text-[31px]">

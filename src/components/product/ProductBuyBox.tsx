@@ -198,12 +198,12 @@ return (
         {status}
       </span>
 
-      <h1 className="mt-4 text-[28px]! font-semibold! leading-[1.2]! tracking-[-0.01em]! text-ink sm:text-[32px]!">
+      <h1 className="mt-4 text-[28px]! font-semibold! leading-[1.2]! tracking-[-0.01em]! text-navy sm:text-[32px]!">
         {product.name}
       </h1>
 
       <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] lg:text-[13px]">
-        <span role="img" className="flex items-center gap-[2px] text-gold" aria-label={`Rated ${product.ratingAverage} out of 5`}>
+        <span role="img" className="flex items-center gap-[2px] text-amber-deep" aria-label={`Rated ${product.ratingAverage} out of 5`}>
           {Array.from({ length: 5 }).map((_, index) => (
             <svg
               key={index}
@@ -228,7 +228,7 @@ return (
             <span className="text-[14px] text-muted line-through">
               <Price value={compareAtPrice} />
             </span>
-            <span className="inline-flex h-6 items-center rounded-full bg-gold/10 px-2.5 text-[11px] font-semibold text-gold">
+            <span className="inline-flex h-6 items-center rounded-full bg-danger-pale px-2.5 text-[11px] font-semibold text-danger">
               {discount}% OFF
             </span>
           </>
@@ -308,7 +308,7 @@ return (
                         ? "border-ink bg-ink text-white"
                         : enabled
                           ? "border-line bg-white text-ink hover:border-ink"
-                          : "cursor-not-allowed border-line/60 text-[#C4C7CC]"
+                          : "cursor-not-allowed border-line/60 text-muted/50"
                     }`}
                   >
                     {size.label}
@@ -324,8 +324,8 @@ return (
             type="button"
             onClick={addToCart}
             disabled={outOfStock || cartState === "loading"}
-            className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-orange text-[14px] font-semibold text-white transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange ${
-              outOfStock ? "cursor-not-allowed opacity-40" : "hover:bg-orange-bright"
+            className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand text-[14px] font-semibold text-white transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+              outOfStock ? "cursor-not-allowed opacity-40" : "hover:bg-brand-deep"
             }`}
           >
             {cartState === "added" ? (
@@ -344,7 +344,7 @@ return (
           />
         </div>
 
-        <div className="mt-8 grid gap-6 rounded-xl border border-line bg-[#f9fafb]/70 p-5 xl:grid-cols-2">
+        <div className="mt-8 grid gap-6 rounded-xl border border-line bg-soft/70 p-5 xl:grid-cols-2">
           <div className="min-w-0">
             <h2 className="text-[11px]! font-semibold uppercase tracking-[0.12em]! text-muted">
               Details
@@ -452,7 +452,7 @@ return (
               <p className="mt-2 text-[14px]! text-muted">Your item has been added to the cart</p>
             </div>
 
-            <div className="mt-6 flex items-center gap-4 rounded-xl bg-[#f9fafb] p-4">
+            <div className="mt-6 flex items-center gap-4 rounded-xl bg-soft p-4">
               <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-tile">
                 <Image
                   src={productImage}

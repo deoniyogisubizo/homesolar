@@ -14,7 +14,7 @@ const DEPARTMENTS = [
 
 const labelClass = "block text-[12px] font-bold uppercase tracking-[0.14em] text-muted";
 const selectClass =
-  "mt-2 h-12 w-full rounded-[4px] border border-line bg-white px-4 text-[14px] font-semibold text-ink outline-none transition-colors focus:border-gold focus:ring-2 focus:ring-gold/20";
+  "mt-2 h-12 w-full rounded-[4px] border border-line bg-white px-4 text-[14px] font-semibold text-ink outline-none transition-colors focus:border-amber focus:ring-2 focus:ring-amber/25";
 
 export function SearchFilters({
   categories,
@@ -101,7 +101,7 @@ export function SearchFilters({
                   defaultChecked={department === item.value}
                   className="peer sr-only"
                 />
-                <span className="inline-flex h-10 items-center rounded-full px-5 text-[13px] font-bold text-navy transition-colors peer-checked:bg-gold peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold">
+                <span className="inline-flex h-10 items-center rounded-full px-5 text-[13px] font-bold text-navy transition-colors peer-checked:bg-amber peer-checked:text-navy peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-amber">
                   {item.label}
                 </span>
               </label>
@@ -155,7 +155,7 @@ export function SearchFilters({
                 defaultChecked={terms.includes(term.value)}
                 className="peer sr-only"
               />
-              <span className="inline-flex h-10 items-center rounded-full border border-line bg-white px-4 text-[13px] font-semibold text-navy transition-colors peer-checked:border-gold peer-checked:bg-gold peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-gold">
+              <span className="inline-flex h-10 items-center rounded-full border border-line bg-white px-4 text-[13px] font-semibold text-navy transition-colors peer-checked:border-amber peer-checked:bg-amber peer-checked:text-navy peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-amber">
                 {term.label}
               </span>
             </label>
@@ -170,7 +170,7 @@ export function SearchFilters({
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex h-12 w-full shrink-0 items-center justify-center rounded-[4px] bg-gold px-8 text-[12px] font-bold uppercase tracking-[0.14em] text-white transition-colors hover:bg-gold-dark disabled:cursor-wait disabled:opacity-70 sm:w-auto"
+          className="inline-flex h-12 w-full shrink-0 items-center justify-center rounded-[4px] bg-amber px-8 text-[12px] font-bold uppercase tracking-[0.14em] text-navy transition-colors hover:bg-amber-deep disabled:cursor-wait disabled:opacity-70 sm:w-auto"
         >
           {isPending ? "Applying..." : "Apply filters"}
         </button>

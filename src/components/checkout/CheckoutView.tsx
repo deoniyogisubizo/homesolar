@@ -79,13 +79,13 @@ const ERROR_KEYS: Record<keyof CheckoutValues, string> = {
 
 const inputClass = (invalid: boolean) =>
   `h-11 w-full rounded-[4px] border bg-white px-3 text-[13px] text-ink outline-none transition-colors placeholder:text-muted focus:border-brand ${
-    invalid ? "border-red-400" : "border-line"
+    invalid ? "border-danger" : "border-line"
   }`;
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} className="mt-1.5 text-[11px] text-red-700">
+    <p id={id} className="mt-1.5 text-[11px] text-danger">
       {message}
     </p>
   );
@@ -389,7 +389,7 @@ export function CheckoutView({
           className={formError ? "outline-none" : ""}
         >
           {formError ? (
-            <div className="flex items-start gap-2.5 border border-red-200 bg-red-50 px-4 py-3 text-[12px] leading-5 text-red-700">
+            <div className="flex items-start gap-2.5 border border-danger/30 bg-danger-pale px-4 py-3 text-[12px] leading-5 text-danger">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
               <span>{formError}</span>
             </div>
@@ -556,7 +556,7 @@ export function CheckoutView({
                 aria-invalid={addressInvalid}
                 aria-describedby={addressInvalid ? "delivery.address-error" : undefined}
                 className={`mt-1.5 w-full resize-y rounded-[4px] border bg-white px-3 py-2.5 text-[13px] text-ink outline-none transition-colors placeholder:text-muted focus:border-brand ${
-                  addressInvalid ? "border-red-400" : "border-line"
+                  addressInvalid ? "border-danger" : "border-line"
                 }`}
               />
               <FieldError id="delivery.address-error" message={errors["delivery.address"]} />
@@ -602,7 +602,7 @@ export function CheckoutView({
               aria-invalid={Boolean(errors.notes)}
               aria-describedby={errors.notes ? "notes-error" : undefined}
               className={`mt-1.5 w-full resize-y rounded-[4px] border bg-white px-3 py-2.5 text-[13px] text-ink outline-none transition-colors placeholder:text-muted focus:border-brand ${
-                errors.notes ? "border-red-400" : "border-line"
+                errors.notes ? "border-danger" : "border-line"
               }`}
             />
             <FieldError id="notes-error" message={errors.notes} />

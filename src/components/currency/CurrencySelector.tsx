@@ -51,7 +51,7 @@ export function CurrencySelector({ codes }: { codes?: string[] }) {
         <ul
           role="listbox"
           aria-label="Select currency"
-          className="absolute left-0 top-full z-50 mt-2 max-h-72 w-[230px] overflow-y-auto rounded-[4px] border border-line bg-white p-1 shadow-[0_18px_45px_rgba(1,38,78,0.14)]"
+          className="absolute left-0 top-full z-50 mt-2 max-h-72 w-[230px] overflow-y-auto rounded-[4px] border border-line bg-white p-1 shadow-[0_18px_45px_rgba(11,31,58,0.14)]"
         >
           {available.map((info) => {
             const selected = info.code === currency;

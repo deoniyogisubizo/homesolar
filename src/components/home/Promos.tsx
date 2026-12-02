@@ -21,7 +21,7 @@ export function Promos({ promos }: { promos: SiteContentData["promos"] }) {
                 {promo.title}
               </h2>
               <p className="mt-3 text-[13px] font-medium text-navy/80">{promo.discount}</p>
-              <span className="mt-5 inline-flex h-9 sm:mt-7 sm:h-10 items-center justify-center gap-2 rounded-[4px] border border-orange px-6 text-[10px] font-semibold uppercase tracking-[0.14em] text-orange transition-colors group-hover:bg-orange group-hover:text-white">
+              <span className="mt-5 inline-flex h-9 sm:mt-7 sm:h-10 items-center justify-center gap-2 rounded-[4px] border border-amber px-6 text-[10px] font-semibold uppercase tracking-[0.14em] text-gold transition-colors group-hover:bg-amber group-hover:text-navy">
                 {promo.cta.label}
                 <ArrowRight className="h-3 w-3" />
               </span>

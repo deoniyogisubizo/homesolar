@@ -74,7 +74,7 @@ export function WishlistView() {
             <Image src={product.image} alt={product.name} fill sizes="360px" className="object-cover" />
           </Link>
           <div className="p-3 sm:p-5">
-            <Link href={`/product/${product.slug}`} className="text-[15px] font-medium text-ink hover:text-brand">
+            <Link href={`/product/${product.slug}`} className="text-[15px] font-semibold text-navy hover:text-brand">
               {product.name}
             </Link>
             <p className="mt-2 text-[15px] font-semibold text-ink">{product.priceMax && product.priceMax > product.price ? `${format(product.price)} \u2013 ${format(product.priceMax)}` : format(product.price)}</p>
@@ -83,7 +83,7 @@ export function WishlistView() {
                 type="button"
                 onClick={() => void addToCart(product.id)}
                 disabled={busyId === product.id}
-                className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-[4px] bg-navy text-[9px] font-semibold uppercase tracking-[0.12em] text-white disabled:opacity-50"
+                className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-[4px] bg-brand text-[9px] font-semibold uppercase tracking-[0.12em] text-white disabled:opacity-50"
               >
                 <ShoppingCart className="h-3.5 w-3.5" /> Add to cart
               </button>
@@ -92,7 +92,7 @@ export function WishlistView() {
                 onClick={() => void remove(product.id)}
                 disabled={busyId === product.id}
                 aria-label={`Remove ${product.name} from wishlist`}
-                className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-line text-muted transition-colors hover:border-red-200 hover:text-red-600 disabled:opacity-50"
+                className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-line text-muted transition-colors hover:border-danger/40 hover:text-danger disabled:opacity-50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>

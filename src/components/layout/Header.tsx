@@ -88,7 +88,7 @@ export function Header({
                 name="q"
                 aria-label={header.searchPlaceholder}
                 placeholder={header.searchPlaceholder}
-                className="h-11 w-full rounded-[6px] border-2 border-navy/40 bg-white pl-10 pr-4 text-[13px] font-semibold text-ink shadow-[0_3px_14px_rgba(1,38,78,0.08)] outline-none transition-all placeholder:font-semibold placeholder:text-muted focus:border-brand focus:shadow-[0_6px_18px_rgba(1,38,78,0.12)] focus:ring-4 focus:ring-brand/10"
+                className="h-11 w-full rounded-[6px] border-2 border-navy/40 bg-white pl-10 pr-4 text-[13px] font-semibold text-ink shadow-[0_3px_14px_rgba(11,31,58,0.08)] outline-none transition-all placeholder:font-semibold placeholder:text-muted focus:border-brand focus:shadow-[0_6px_18px_rgba(29,78,216,0.12)] focus:ring-4 focus:ring-brand/10"
               />
             </div>
           </form>
@@ -113,7 +113,7 @@ export function Header({
                   name="q"
                   aria-label={header.searchPlaceholder}
                   placeholder={header.searchPlaceholder}
-                  className="h-[52px] w-full rounded-[6px] border-2 border-navy/40 bg-white pl-12 pr-[56px] text-[13px] font-semibold text-ink shadow-[0_3px_14px_rgba(1,38,78,0.09)] outline-none transition-all placeholder:font-semibold placeholder:text-muted hover:border-navy/60 focus:border-brand focus:shadow-[0_8px_24px_rgba(1,38,78,0.14)] focus:ring-4 focus:ring-brand/10 xl:pr-[104px] xl:text-[14px]"
+                  className="h-[52px] w-full rounded-[6px] border-2 border-navy/40 bg-white pl-12 pr-[56px] text-[13px] font-semibold text-ink shadow-[0_3px_14px_rgba(11,31,58,0.09)] outline-none transition-all placeholder:font-semibold placeholder:text-muted hover:border-navy/60 focus:border-brand focus:shadow-[0_8px_24px_rgba(29,78,216,0.14)] focus:ring-4 focus:ring-brand/10 xl:pr-[104px] xl:text-[14px]"
                 />
                 <button
                   type="submit"
@@ -189,7 +189,7 @@ export function Header({
                   </Link>
                   {children.length ? (
                     <div
-                      className={`pointer-events-none absolute top-[calc(100%-2px)] z-50 translate-y-2 rounded-[4px] border border-line bg-white opacity-0 shadow-[0_18px_45px_rgba(1,38,78,0.12)] transition-all duration-150 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100 ${
+                      className={`pointer-events-none absolute top-[calc(100%-2px)] z-50 translate-y-2 rounded-[4px] border border-line bg-white opacity-0 shadow-[0_18px_45px_rgba(11,31,58,0.12)] transition-all duration-150 group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100 ${
                         isCategoryMenu
                           ? "left-0 w-[min(440px,calc(100vw-3rem))] p-3"
                           : "left-1/2 w-[230px] -translate-x-1/2 p-2"

@@ -35,11 +35,11 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
             <section className="rounded-[8px] border border-admin-line bg-white p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <div className="flex items-center gap-0.5 text-orange" aria-label={`Rated ${review.rating} out of 5`}>
+                  <div className="flex items-center gap-0.5 text-amber-deep" aria-label={`Rated ${review.rating} out of 5`}>
                     {Array.from({ length: 5 }).map((_, index) => (
                       <Star
                         key={index}
-                        className={`h-4 w-4 ${index < review.rating ? "fill-orange text-orange" : "text-admin-line"}`}
+                        className={`h-4 w-4 ${index < review.rating ? "fill-amber-deep text-amber-deep" : "text-admin-line"}`}
                       />
                     ))}
                   </div>

@@ -4,11 +4,11 @@ import type { InvoiceSnapshot } from "@/lib/invoices";
 import { currencyDecimals } from "@/lib/money";
 import { getSiteUrl } from "@/lib/site";
 
-const NAVY = "#01264e";
+const NAVY = "#0b1f3a";
 const INK = "#101828";
 const MUTED = "#5b6472";
 const LINE = "#e2e8f0";
-const PALE = "#f4f7fb";
+const PALE = "#f1f5f9";
 
 export const SINGLE_PAGE_ITEM_LIMIT = 12;
 const ITEMS_PER_PAGE = SINGLE_PAGE_ITEM_LIMIT;

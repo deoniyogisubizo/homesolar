@@ -78,7 +78,7 @@ export function ProductGallery({
                       : "border-line bg-white hover:border-ink/25"
                   }`}
                 >
-                  <span className="relative block h-full w-full overflow-hidden rounded-[9px] bg-[#f9fafb]">
+                  <span className="relative block h-full w-full overflow-hidden rounded-[9px] bg-soft">
                     <Image
                       src={image.thumbSrc ?? image.src}
                       alt={image.alt}
@@ -104,7 +104,7 @@ export function ProductGallery({
           ) : null}
         </div>
 
-        <div className="relative order-1 aspect-square overflow-hidden rounded-2xl bg-[#f9fafb] shadow-[0_1px_3px_rgba(16,24,40,0.08)] ring-1 ring-line/70 sm:aspect-[4/3] lg:order-2 lg:aspect-[4/5]">
+        <div className="relative order-1 aspect-square overflow-hidden rounded-2xl bg-soft shadow-[0_1px_3px_rgba(11,31,58,0.08)] ring-1 ring-line/70 sm:aspect-[4/3] lg:order-2 lg:aspect-[4/5]">
           <Image
             src={activeImage.src}
             alt={activeImage.alt}

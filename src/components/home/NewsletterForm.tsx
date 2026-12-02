@@ -58,7 +58,7 @@ export function NewsletterForm({ copy }: { copy: NewsletterCopy }) {
         <button
           type="submit"
           disabled={status === "loading"}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-6 text-[10px] font-semibold uppercase tracking-[0.14em] text-navy shadow-[0_4px_16px_rgba(1,38,78,0.08)] transition-colors hover:bg-navy hover:text-white disabled:opacity-70"
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-6 text-[10px] font-semibold uppercase tracking-[0.14em] text-navy shadow-[0_4px_16px_rgba(11,31,58,0.08)] transition-colors hover:bg-navy hover:text-white disabled:opacity-70"
         >
           {status === "loading" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
           {copy.button}
@@ -66,7 +66,7 @@ export function NewsletterForm({ copy }: { copy: NewsletterCopy }) {
       </form>
       <p
         aria-live="polite"
-        className={`mt-3 min-h-5 text-[12px] ${status === "error" ? "text-red-600" : "text-navy/75"}`}
+        className={`mt-3 min-h-5 text-[12px] ${status === "error" ? "text-danger" : "text-navy/75"}`}
       >
         {message}
       </p>

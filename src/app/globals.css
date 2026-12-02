@@ -2,29 +2,38 @@
 
 @theme {
   --font-sans: var(--font-ibm-plex-sans);
-  --color-navy: #01264e;
-  --color-navy-deep: #001d3d;
-  --color-brand: #0069bb;
-  --color-brand-deep: #005abe;
-  --color-brand-light: #daebfd;
-  --color-brand-pale: #ecf4fd;
-  --color-promo-blue: #b8dbfe;
-  --color-promo-pale: #d7eafe;
+
+  /* Brand palette — white base with navy + royal blue + solar amber.
+     Navy anchors dark surfaces, royal blue drives links/borders/Add to Cart,
+     amber marks Buy Now and key highlights (always paired with navy text),
+     soft blue-gray carries image and section backgrounds, green reports
+     positive states and red reports alerts, badges and discounts. */
+  --color-navy: #0b1f3a;
+  --color-navy-deep: #071527;
+  --color-brand: #1d4ed8;
+  --color-brand-deep: #1743b8;
+  --color-brand-light: #dbe4fd;
+  --color-brand-pale: #edf2fe;
+  --color-promo-blue: #c3d2f9;
+  --color-promo-pale: #e2eafb;
+  --color-amber: #f59e0b;
+  --color-amber-deep: #d97706;
+  --color-amber-ink: #b45309;
   --color-ink: #101828;
   --color-muted: #5b6472;
-  --color-tile: #f3f6fa;
-  --color-line: #e9edf3;
-  --color-orange: #a63a06;
-  --color-orange-bright: #c2410c;
-  --color-gold: #7a5a05;
-  --color-gold-dark: #634904;
-  --color-success: #16794c;
-  --color-success-pale: #e8f5ee;
-  --color-warning: #a85b05;
-  --color-warning-pale: #fff5e6;
-  --color-danger: #b42318;
-  --color-danger-pale: #fdecea;
-  --color-canvas: #f6f8fb;
+  --color-soft: #f1f5f9;
+  --color-tile: #f1f5f9;
+  --color-line: #e2e8f0;
+  /* `gold` stays as the amber text tone (stars, badges, labels) on white. */
+  --color-gold: #b45309;
+  --color-gold-dark: #92400e;
+  --color-success: #15803d;
+  --color-success-pale: #f0fdf4;
+  --color-warning: #b45309;
+  --color-warning-pale: #fffbeb;
+  --color-danger: #dc2626;
+  --color-danger-pale: #fef2f2;
+  --color-canvas: #f8fafc;
   --color-admin-line: #dde3ec;
   --color-admin-muted: #5b6472;
 

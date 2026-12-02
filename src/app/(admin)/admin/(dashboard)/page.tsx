@@ -49,7 +49,7 @@ function KpiCard({ kpi, featured }: { kpi: KPI; featured: boolean }) {
       <Link
         href={kpi.href}
         aria-label={`${kpi.label}: ${kpi.value}. ${changePercent} ${kpi.changeLabel}. Open details.`}
-        className="group relative flex min-h-[280px] flex-col overflow-hidden rounded-[12px] border border-navy bg-navy p-6 text-white shadow-[0_16px_34px_rgba(1,38,78,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_22px_45px_rgba(1,38,78,0.26)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 md:col-span-2 xl:row-span-2 xl:min-h-0"
+        className="group relative flex min-h-[280px] flex-col overflow-hidden rounded-[12px] border border-navy bg-navy p-6 text-white shadow-[0_16px_34px_rgba(11,31,58,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_22px_45px_rgba(11,31,58,0.26)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 md:col-span-2 xl:row-span-2 xl:min-h-0"
       >
         <span
           aria-hidden="true"
@@ -106,7 +106,7 @@ function KpiCard({ kpi, featured }: { kpi: KPI; featured: boolean }) {
     <Link
       href={kpi.href}
       aria-label={`${kpi.label}: ${kpi.value}. ${changePercent} ${kpi.changeLabel}. Open details.`}
-      className="group flex flex-col justify-between rounded-[10px] border border-admin-line bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-[0_14px_30px_rgba(1,38,78,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+      className="group flex flex-col justify-between rounded-[10px] border border-admin-line bg-white p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-[0_14px_30px_rgba(11,31,58,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">

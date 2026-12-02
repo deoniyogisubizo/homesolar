@@ -33,7 +33,7 @@ export function Meet({
                   className="object-cover object-right opacity-20"
                 />
               ) : null}
-              <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(1,38,78,0.98)_0%,rgba(1,38,78,0.88)_50%,rgba(1,38,78,0.45)_100%)]" />
+              <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(11,31,58,0.98)_0%,rgba(11,31,58,0.88)_50%,rgba(11,31,58,0.45)_100%)]" />
               <div className="relative z-10">
                 <p className="text-[34px] font-light leading-none tracking-[-0.04em] sm:text-[42px]">
                   {promo.promoDiscountText || meet.navy.discount}

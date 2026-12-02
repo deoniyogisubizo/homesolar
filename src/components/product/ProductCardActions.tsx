@@ -1,11 +1,101 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
-import { Check, Heart, Loader2, ScanSearch } from "lucide-react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { Check, Heart, Loader2, ScanSearch, ShoppingBag, ShoppingCartPlus } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 const buttonClass =
-  "flex h-8 w-8 items-center justify-center rounded-[4px] bg-white text-navy shadow-[0_4px_14px_rgba(1,38,78,0.15)] transition-colors hover:bg-navy hover:text-white";
+  "flex h-8 w-8 items-center justify-center rounded-[4px] bg-white text-navy shadow-[0_4px_14px_rgba(11,31,58,0.15)] transition-colors hover:bg-brand hover:text-white";
+
+/** Buy-now and quick add-to-cart actions pinned to the bottom of the card. */
+export function ProductCardBuyRow({
+  productId,
+  outOfStock,
+}: {
+  productId: string;
+  outOfStock: boolean;
+}) {
+  const router = useRouter();
+  const [status, setStatus] = useState<"idle" | "adding" | "added">("idle");
+  const resetTimer = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (resetTimer.current) window.clearTimeout(resetTimer.current);
+    },
+    [],
+  );
+
+  const addProductToCart = async () => {
+    const response = await fetch("/api/cart", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ productId, quantity: 1 }),
+    });
+    if (!response.ok) throw new Error("Unable to add to cart");
+    window.dispatchEvent(new Event("cart:changed"));
+  };
+
+  const buyNow = async (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (outOfStock || status === "adding") return;
+
+    setStatus("adding");
+    try {
+      await addProductToCart();
+      router.push("/checkout");
+    } catch {
+      setStatus("idle");
+    }
+  };
+
+  const addToCart = async (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (outOfStock || status === "adding") return;
+
+    setStatus("adding");
+    try {
+      await addProductToCart();
+      setStatus("added");
+      if (resetTimer.current) window.clearTimeout(resetTimer.current);
+      resetTimer.current = window.setTimeout(() => setStatus("idle"), 1000);
+    } catch {
+      setStatus("idle");
+    }
+  };
+
+  return (
+    <div className="mt-3 flex h-10 items-center gap-1.5">
+      <button
+        type="button"
+        onClick={buyNow}
+        disabled={outOfStock}
+        className="flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[10px] border-0 bg-[#F59E0B] px-0 text-center text-[13px] font-semibold leading-[1.15] text-[#0B1F3A] transition-colors hover:bg-[#D97706] active:bg-[#D97706] disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <i className="fa-graphite fa-thin fa-bag-shopping" aria-hidden="true">
+          <ShoppingBag className="block h-[14px] w-[14px]" strokeWidth={1.2} />
+        </i>
+        Buy now
+      </button>
+      <button
+        type="button"
+        onClick={addToCart}
+        disabled={outOfStock}
+        aria-label="Add to cart"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border-2 border-[#1D4ED8] bg-white text-[#1D4ED8] transition-colors hover:bg-[#1D4ED8] hover:text-white active:bg-[#1D4ED8] active:text-white disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {status === "added" ? (
+          <Check className="h-[18px] w-[18px]" strokeWidth={2} />
+        ) : (
+          <ShoppingCartPlus className="h-[18px] w-[18px]" strokeWidth={1.8} />
+        )}
+      </button>
+    </div>
+  );
+}
 
 /** Wishlist toggle, revealed with the rest of the card actions on hover. */
 export function ProductWishlistButton({
@@ -69,11 +159,11 @@ export function ProductViewDetailsLink({
         href={`/product/${slug}`}
         onClick={(event) => event.stopPropagation()}
         aria-label={`View ${productName} details`}
-        className="flex h-8 w-8 items-center justify-center rounded-none border-2 border-dashed border-navy/40 bg-white text-navy/70 transition-all duration-200 hover:border-brand hover:text-brand hover:shadow-[0_10px_24px_rgba(1,38,78,0.20)] sm:h-11 sm:w-11"
+        className="flex h-8 w-8 items-center justify-center rounded-none border-2 border-dashed border-navy/40 bg-white text-navy/70 transition-all duration-200 hover:border-brand hover:text-brand hover:shadow-[0_10px_24px_rgba(29,78,216,0.20)] sm:h-11 sm:w-11"
       >
         <ScanSearch className="h-4 w-4 sm:h-5 sm:w-5" />
       </Link>
-      <span className="pointer-events-none absolute bottom-[calc(100%+10px)] right-0 whitespace-nowrap rounded-[4px] bg-navy px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-white opacity-0 shadow-[0_6px_20px_rgba(1,38,78,0.25)] transition-opacity duration-150 group-hover/view:opacity-100">
+      <span className="pointer-events-none absolute bottom-[calc(100%+10px)] right-0 whitespace-nowrap rounded-[4px] bg-navy px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-white opacity-0 shadow-[0_6px_20px_rgba(11,31,58,0.25)] transition-opacity duration-150 group-hover/view:opacity-100">
         Click to view product details
       </span>
     </div>

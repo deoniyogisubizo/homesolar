@@ -45,7 +45,7 @@ export function TopBar({ contact }: TopBarProps) {
   const showMobileMessage = isMobile && mobileMessage.text;
 
   return (
-    <div className="sticky top-0 z-50 bg-[#222] py-2 text-white text-[13px]">
+    <div className="sticky top-0 z-50 bg-navy py-2 text-white text-[13px]">
       {showMobileMessage ? (
         <div className="container-page flex items-center justify-center">
           <span className="text-center text-[13px] text-white">{mobileMessage.text}</span>
