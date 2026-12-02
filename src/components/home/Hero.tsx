@@ -220,7 +220,7 @@ export function Hero({
                       onMouseLeave={resume}
                       onFocus={pause}
                       onBlur={resume}
-                      className="mt-5 inline-flex h-[42px] items-center justify-center gap-2 rounded-[5px] bg-amber px-6 text-[10px] font-semibold uppercase tracking-[0.16em] text-navy transition-colors hover:bg-amber-deep sm:mt-7 sm:h-[44px] sm:px-8 sm:text-[11px]"
+                      className="mt-5 inline-flex h-[42px] items-center justify-center gap-2 rounded-[5px] bg-[#D97706] px-6 text-[10px] font-semibold uppercase tracking-[0.16em] text-navy transition-colors hover:bg-amber-deep sm:mt-7 sm:h-[44px] sm:px-8 sm:text-[11px]"
                     >
                       {slide.cta.label}
                       <ArrowRight className="h-3.5 w-3.5" />
