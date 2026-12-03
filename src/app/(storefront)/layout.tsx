@@ -1,6 +1,7 @@
 import { CurrencyProvider } from "@/components/currency/CurrencyProvider";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
+import { FloatingSocialIcons, MobileSocialRow } from "@/components/layout/FloatingSocialIcons";
 import { getSetting } from "@/lib/admin/settings";
 import { resolveStoreCurrency } from "@/lib/calculator";
 import { getNavCategories, getSiteContent } from "@/lib/data";
@@ -40,11 +41,13 @@ export default async function StorefrontLayout({ children }: { children: React.R
         categories={navCategories}
       />
       <main className="flex-1">{children}</main>
+      <MobileSocialRow socials={content.footer?.socials ?? content.hero?.socials ?? []} />
       <Footer
         content={content}
         contact={contact}
         brand={{ name: general.storeName, logo: general.logoLight || general.logo }}
       />
+      <FloatingSocialIcons socials={content.footer?.socials ?? content.hero?.socials ?? []} />
     </CurrencyProvider>
   );
 }

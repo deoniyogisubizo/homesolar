@@ -214,7 +214,7 @@ export type CtaLink = {
 export type SocialLink = {
   label: string;
   href: string;
-  platform: "facebook" | "instagram" | "twitter" | "linkedin" | "youtube";
+  platform: "facebook" | "instagram" | "twitter" | "linkedin" | "youtube" | "whatsapp";
 };
 
 export type FooterColumn = {

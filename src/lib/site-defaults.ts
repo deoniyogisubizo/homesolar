@@ -61,6 +61,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentData = {
       { platform: "instagram", label: "Instagram", href: "https://instagram.com" },
       { platform: "linkedin", label: "LinkedIn", href: "https://linkedin.com" },
       { platform: "youtube", label: "YouTube", href: "https://youtube.com" },
+      { platform: "whatsapp", label: "WhatsApp", href: "https://wa.me/250783110111" },
     ],
   },
   sale: {
@@ -171,6 +172,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentData = {
       { platform: "twitter", label: "X", href: "https://x.com" },
       { platform: "linkedin", label: "LinkedIn", href: "https://linkedin.com" },
       { platform: "youtube", label: "YouTube", href: "https://youtube.com" },
+      { platform: "whatsapp", label: "WhatsApp", href: "https://wa.me/250783110111" },
     ],
     columns: [
       {

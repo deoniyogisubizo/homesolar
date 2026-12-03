@@ -856,7 +856,9 @@ async function main() {
 
     const sku = `SHS-${String(nextSkuNumber).padStart(4, "0")}`;
     nextSkuNumber += 1;
-    const image = item.categorySlug === "accessories" ? PLACEHOLDER_IMAGE : category.image || PLACEHOLDER_IMAGE;
+    // The price lists have no per-product photos, so keep the "coming soon"
+    // placeholder until a real image is added for the product.
+    const image = PLACEHOLDER_IMAGE;
     const stock = item.draft ? 0 : 50;
     const status = stock > 5 ? "in_stock" : stock > 0 ? "low_stock" : "out_of_stock";
     const description = descriptionFor(item);

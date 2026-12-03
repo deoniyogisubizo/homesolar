@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { HeroSideProduct } from "@/components/home/HeroSideProduct";
-import { SocialIcon } from "@/components/ui/SocialIcon";
 import type { Category, HeroProduct, SiteContentData } from "@/types";
 
 // Keep in sync with the hero-progress animation duration in globals.css.
@@ -282,19 +281,6 @@ export function Hero({
               }
             />
           </div>
-        </div>
-
-        <div className="absolute right-4 top-[37px] z-20 hidden flex-col gap-2 lg:flex">
-          {hero.socials.map((social) => (
-            <a
-              key={social.platform}
-              href={social.href}
-              aria-label={social.label}
-              className="flex h-10 w-10 items-center justify-center bg-navy text-white transition-colors hover:bg-brand"
-            >
-              <SocialIcon platform={social.platform} className="h-4 w-4" />
-            </a>
-          ))}
         </div>
       </div>
     </section>
