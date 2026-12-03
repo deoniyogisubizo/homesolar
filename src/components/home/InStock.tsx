@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Columns3, Grid3x3 } from "lucide-react";
+import { SectionTitleBand } from "@/components/home/SectionTitleBand";
 import { ProductCard } from "@/components/product/ProductCard";
 import { PriceRange } from "@/components/currency/Price";
 import { useCurrency } from "@/components/currency/CurrencyProvider";
@@ -130,10 +131,8 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
   if (loading) {
     return (
       <section id="in-stock" className="pt-16 lg:pt-[98px]">
+        <SectionTitleBand>{title}</SectionTitleBand>
         <div className="container-page">
-          <h2 className="text-center text-[30px] font-semibold tracking-[-0.02em] text-ink lg:text-[32px]">
-            {title}
-          </h2>
           <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
             {Array.from({ length: 8 }).map((_, index) => (
               <div key={index} className="aspect-[148/105] animate-pulse rounded-[10px] bg-tile" />
@@ -147,10 +146,8 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
   if (!products.length) {
     return (
       <section id="in-stock" className="pt-16 lg:pt-[98px]">
+        <SectionTitleBand>{title}</SectionTitleBand>
         <div className="container-page">
-          <h2 className="text-center text-[30px] font-semibold tracking-[-0.02em] text-ink lg:text-[32px]">
-            {title}
-          </h2>
           <p className="mt-6 text-center text-[13px] text-muted">No in-stock products right now.</p>
         </div>
       </section>
@@ -393,11 +390,8 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
 
   return (
     <section id="in-stock" className="pt-16 lg:pt-[98px]">
+      <SectionTitleBand>{title}</SectionTitleBand>
       <div className="container-page">
-        <h2 className="text-center text-[30px] font-semibold tracking-[-0.02em] text-ink lg:text-[32px]">
-          {title}
-        </h2>
-
         {view === "grid" ? (
           <>
             <div className="mt-6 rounded-[10px] border border-line bg-white p-5 sm:p-6">

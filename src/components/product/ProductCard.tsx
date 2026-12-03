@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ProductCardBuyRow, ProductViewDetailsLink, ProductWishlistButton } from "@/components/product/ProductCardActions";
+import { ProductCardBuyRow, ProductWishlistButton } from "@/components/product/ProductCardActions";
 import { ProductThumb } from "@/components/product/ProductThumb";
 import { PriceTag } from "@/components/currency/Price";
 import type { Product } from "@/types";
@@ -46,18 +46,7 @@ export function ProductCard({
 
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-[5px] border border-line bg-white transition-all duration-150 hover:border-brand/40 hover:shadow-[0_10px_26px_rgba(29,78,216,0.13)] focus-within:border-brand/40 focus-within:shadow-[0_10px_26px_rgba(29,78,216,0.13)]">
-      <div className="px-4 pt-4 text-center">
-        <Link href={`/product/${product.slug}`} className="block">
-          {/* `!` marks: globals.css styles h3/p outside any @layer, so those
-              unlayered rules would otherwise win over these utilities. */}
-          <h3 className={`truncate ${titleSizeClass} font-semibold! tracking-[0.01em]! text-navy transition-colors group-hover:text-brand`}>
-            <span className="capitalize">{title}</span>
-          </h3>
-        </Link>
-        <p className={`mt-1 line-clamp-2 ${descriptionSizeClass} leading-tight! text-muted`}>{description}</p>
-      </div>
-
-      <div className="relative mt-3">
+      <div className="relative shrink-0">
         <Link
           href={`/product/${product.slug}`}
           aria-label={title}
@@ -72,7 +61,7 @@ export function ProductCard({
         ) : null}
       </div>
 
-      <div className="mt-auto px-4 pb-4 pt-3">
+      <div className="flex flex-1 flex-col px-4 pb-4 pt-3">
         <div className="flex items-center gap-2">
           {categoryName ? (
             <p className="min-w-0 flex-1 truncate text-center text-[11px]! font-bold! tracking-[0.04em]! text-muted">
@@ -87,14 +76,24 @@ export function ProductCard({
           ) : (
             <span className="flex-1" />
           )}
-          <ProductWishlistButton productId={product.id} productName={title} />
         </div>
 
-        <div className="mt-2 flex items-center gap-1.5 sm:gap-2">
+        <Link href={`/product/${product.slug}`} className="mt-2 block text-center">
+          {/* `!` marks: globals.css styles h3/p outside any @layer, so those
+              unlayered rules would otherwise win over these utilities. */}
+          <h3 className={`truncate ${titleSizeClass} font-semibold! tracking-[0.01em]! text-navy transition-colors group-hover:text-brand`}>
+            <span className="capitalize">{title}</span>
+          </h3>
+        </Link>
+        <p className={`mt-1 line-clamp-2 text-center ${descriptionSizeClass} leading-tight! text-muted`}>{description}</p>
+
+        <div className="mt-auto flex items-center gap-1.5 pt-2 sm:gap-2">
           <div className="min-w-0 flex-1 text-center">
             <PriceTag price={price} priceMax={priceMax} />
           </div>
-          <ProductViewDetailsLink slug={product.slug} productName={title} />
+          <div className="hidden shrink-0 sm:block">
+            <ProductWishlistButton productId={product.id} productName={title} />
+          </div>
         </div>
 
         <ProductCardBuyRow productId={product.id} outOfStock={outOfStock} />

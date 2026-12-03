@@ -74,29 +74,44 @@ export function Categories({ categories }: { categories: Category[] }) {
     <section aria-label="Browse categories">
       <div className="container-page grid grid-cols-1 gap-[22px] sm:grid-cols-3">
         {visible.map((category) => (
-          <article key={category.id} className="group text-center">
-            <Link href={`/category/${category.slug}`} className="block">
-              <div className="relative h-[180px] overflow-hidden bg-tile sm:h-[215px]">
-                <Image
-                  src={category.image}
-                  alt={category.name}
-                  fill
-                  sizes="(min-width: 1440px) 434px, 32vw"
-                  className="object-cover"
-                />
-              </div>
+          <article
+            key={category.id}
+            className="group relative h-[280px] overflow-hidden rounded-[5px] bg-white sm:h-[300px]"
+          >
+            <Link
+              href={`/category/${category.slug}`}
+              aria-label={category.name}
+              className="absolute inset-0 block"
+            >
+              <Image
+                src={category.image}
+                alt={category.name}
+                fill
+                sizes="(min-width: 1440px) 434px, 32vw"
+                className="object-contain p-2 pb-8 transition-transform duration-300 group-hover:scale-[1.03] sm:p-3 sm:pb-8"
+              />
             </Link>
-            <div className="mt-5 sm:mt-7">
-              <h3 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">
-                <Link href={`/category/${category.slug}`}>{category.name}</Link>
+            {/* Fades the photo into the text block at the bottom of the card. */}
+            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(7,21,39,0)_25%,rgba(7,21,39,0.7)_60%,rgba(7,21,39,0.97)_100%)]" />
+            <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+              <h3 className="line-clamp-2 text-[22px]! font-semibold! leading-tight! tracking-[-0.02em]! text-white sm:text-[26px]!">
+                <Link
+                  href={`/category/${category.slug}`}
+                  className="transition-colors hover:text-amber"
+                >
+                  {category.name}
+                </Link>
               </h3>
-              <div className="mt-2">
+              <p className="mt-1.5 line-clamp-2 text-[14px]! leading-snug! text-white/85 sm:text-[16px]!">
+                {category.description}
+              </p>
+              <div className="mt-2.5 flex justify-end">
                 <Link
                   href={`/search?q=${encodeURIComponent(category.name)}`}
-                  className="category-view-all inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-4 py-1.5 text-[11px] font-semibold text-navy transition-colors"
+                  className="category-view-all inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white px-4 py-1.5 text-[12px] font-semibold text-navy transition-colors"
                 >
                   View all {category.name}
-                  <ArrowUpRight className="h-3 w-3" />
+                  <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
             </div>

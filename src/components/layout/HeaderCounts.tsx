@@ -61,7 +61,7 @@ export function HeaderCounts({ labels }: { labels: { wishlist: string; cart: str
       >
         <span className="relative">
           <Heart className="h-[24px] w-[24px]" strokeWidth={1.8} />
-          <span className="absolute -right-2 -top-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-[3px] bg-danger px-1 text-[10px] font-bold leading-none text-white">
+          <span className="absolute -right-2 -top-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border border-[#D97706] bg-[#F59E0B] px-1 text-[10px] font-bold leading-none text-[#0B1F3A]">
             {wishlist.count}
           </span>
         </span>
@@ -75,7 +75,7 @@ export function HeaderCounts({ labels }: { labels: { wishlist: string; cart: str
       >
         <span className="relative">
           <ShoppingCart className="h-[25px] w-[25px]" strokeWidth={1.8} />
-          <span className="absolute -right-2 -top-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-[3px] bg-danger px-1 text-[10px] font-bold leading-none text-white">
+          <span className="absolute -right-2 -top-2 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border border-[#D97706] bg-[#F59E0B] px-1 text-[10px] font-bold leading-none text-[#0B1F3A]">
             {cart.count}
           </span>
         </span>
