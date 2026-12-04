@@ -33,6 +33,7 @@ export default async function CategoriesPage({
     { $group: { _id: "$category", count: { $sum: 1 } } },
   ]);
   const countMap = new Map(counts.map((entry) => [String(entry._id), entry.count]));
+  const nameById = new Map(categories.map((category) => [String(category._id), category.name]));
 
   const rows: AdminTableRow[] = categories.map((category) => ({
     id: String(category._id),
@@ -41,6 +42,10 @@ export default async function CategoriesPage({
         label: category.name,
         href: `/admin/categories/${category._id}`,
         sub: category.description || undefined,
+      },
+      parent: {
+        label: category.parent ? nameById.get(String(category.parent)) ?? "—" : "Top-level",
+        sortValue: category.parent ? nameById.get(String(category.parent)) ?? "" : "",
       },
       slug: { label: `/category/${category.slug}` },
       products: { label: String(countMap.get(String(category._id)) ?? 0), sortValue: countMap.get(String(category._id)) ?? 0 },
@@ -127,6 +132,7 @@ export default async function CategoriesPage({
         <DataTable
           columns={[
             { key: "name", header: "Category" },
+            { key: "parent", header: "Super category" },
             { key: "slug", header: "URL" },
             { key: "products", header: "Products", align: "right" },
             { key: "home", header: "Homepage", hideByDefault: true },

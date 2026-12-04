@@ -34,6 +34,11 @@
   --color-danger: #dc2626;
   --color-danger-pale: #fef2f2;
   --color-canvas: #f8fafc;
+  /* Storefront page tint: a soft off-white (#FFF6FF) used behind the navbar
+     and as the body background, so cards and the header stay pure white.
+     Written as rgb() rather than the 6-digit hex because the CSS minifier
+     truncates `#fff6ff` to `#fff`, which silently drops the tint. */
+  --color-canvas-warm: rgb(255, 246, 255);
   --color-admin-line: #dde3ec;
   --color-admin-muted: #5b6472;
 
@@ -80,7 +85,10 @@ html {
 }
 
 body {
-  background: #ffffff;
+  /* Storefront page background: a soft off-white instead of pure white.
+     Cards and the header keep their own white surfaces, so this only tints
+     the area around them. */
+  background: var(--color-canvas-warm);
   color: var(--color-ink);
   font-family: var(--font-ibm-plex-sans), Arial, Helvetica, sans-serif;
   font-size: var(--text-medium);

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { CheckoutView } from "@/components/checkout/CheckoutView";
 import { getSetting } from "@/lib/admin/settings";
 import { getCustomerSession } from "@/lib/auth/customer";
@@ -16,7 +17,16 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function CheckoutPage() {
+export default async function CheckoutPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ buy?: string; product?: string; variant?: string }>;
+}) {
+  const params = await searchParams;
+  // The cart quote reads campaign pricing, which stamps `new Date()` onto the
+  // render. That value is unstable across renders, so the route has to be
+  // rendered per request rather than as a static shell.
+  await connection();
   const sessionId = await readSessionId();
   if (!sessionId) redirect("/cart");
 
@@ -28,6 +38,10 @@ export default async function CheckoutPage() {
     getCustomerSession(),
     getWhatsAppNumber(),
   ]);
+
+  // Buy Now hands off with ?buy=1&product=…&variant=…
+  const buyProductId = params?.buy === "1" ? params.product ?? null : null;
+  const buyVariantSku = buyProductId ? params.variant ?? null : null;
 
   if (!cart.items.length) redirect("/cart");
   if (cart.hasUnavailable || cart.hasStockIssue) redirect("/cart");
@@ -61,6 +75,8 @@ export default async function CheckoutPage() {
       <div className="mt-8">
         <CheckoutView
           initialCart={cart}
+          buyProductId={buyProductId}
+          buyVariantSku={buyVariantSku}
           locations={locations}
           customer={
             customer

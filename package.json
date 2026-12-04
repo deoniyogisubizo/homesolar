@@ -13,6 +13,8 @@
     "db:seed": "tsx scripts/seed.ts",
     "images:manifest": "node scripts/build-image-manifest.mjs",
     "images:upload": "node scripts/upload-generated-images.mjs",
+    "images:warm": "tsx scripts/warm-images.ts",
+    "budgets": "node scripts/check-budgets.mjs",
     "db:import:excel": "tsx scripts/import-excel-inventory.ts",
     "db:publish": "tsx scripts/publish-products.ts",
     "db:reseed:excel": "tsx scripts/import-excel-inventory.ts && tsx scripts/publish-products.ts",
@@ -56,6 +58,7 @@
     "react-hook-form": "^7.92.0",
     "recharts": "^3.10.1",
     "tsx": "^4.23.15",
+    "web-vitals": "^6.2.3",
     "xlsx": "^0.18.5",
     "zod": "^4.6.7"
   },

@@ -10,6 +10,7 @@ import {
   parsePriceRange,
   PRICE_BUCKETS,
   SOLAR_TERMS,
+  type SuperCategoryMap,
 } from "@/lib/search-filters";
 
 export const metadata = {
@@ -50,12 +51,29 @@ async function SearchResults({ searchParams }: { searchParams: SearchParams }) {
   const price = PRICE_BUCKETS.some((bucket) => bucket.value === rawPrice) ? rawPrice : "";
   const range = parsePriceRange(price);
 
-  const [allProducts, categories] = await Promise.all([searchProducts(query), getAllCategories()]);
+  const categories = await getAllCategories();
+  // The department is resolved from the category tree and pushed into the
+  // query itself: the 48-result cap must not be applied before the department
+  // filter, or one department ends up empty.
+  const solarCategoryIds = categories
+    .filter((item) => item.parentSlug === "solar-system")
+    .map((item) => item.id);
+  const searchOptions =
+    department === "solar"
+      ? { categoryIn: solarCategoryIds }
+      : department === "electronics"
+        ? { categoryNin: solarCategoryIds }
+        : {};
+  const allProducts = await searchProducts(query, searchOptions);
   const category = categories.some((item) => item.slug === rawCategory) ? rawCategory : "";
+  // The live category tree decides the department (parent slug of each leaf).
+  const superCategoryBySlug: SuperCategoryMap = new Map(
+    categories.map((item) => [item.slug, item.parentSlug]),
+  );
 
   const products = allProducts.filter((product) => {
     if (category && product.category.slug !== category) return false;
-    if (department && getProductDepartment(product) !== department) return false;
+    if (department && getProductDepartment(product, superCategoryBySlug) !== department) return false;
     if (terms.length && !terms.some((term) => matchesSolarTerm(product, term))) return false;
 
     const effectivePrice = product.pricing?.effectivePrice ?? product.price;

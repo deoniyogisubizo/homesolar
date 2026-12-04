@@ -19,7 +19,7 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   {
     key: "Content-Security-Policy",
-    value: `default-src 'self'; img-src 'self' data: blob: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}; connect-src 'self' https:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`,
+    value: `default-src 'self'; img-src 'self' data: blob: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}; connect-src 'self' https:; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`,
   },
 ];
 
@@ -50,7 +50,22 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  experimental: {
+    // Reuse the client router cache on soft navigations and back/forward so
+    // visited pages paint from cache (instant navigation work, section 4).
+    staleTimes: { dynamic: 30, static: 180 },
+  },
   images: {
+    // Images live on Cloudinary as immutable versioned URLs; the custom
+    // loader rebuilds the exact per-slot transformation deterministically so
+    // the browser cache and back navigation reuse the response. The Next.js
+    // optimizer is bypassed entirely (no double processing).
+    loader: "custom",
+    loaderFile: "./src/lib/images/cloudinary.ts",
+    // Small, deliberate set of widths matching the real rendered slots.
+    deviceSizes: [160, 320, 480, 640, 828, 1080, 1440],
+    imageSizes: [160, 320, 480],
+    minimumCacheTTL: 31536000,
     remotePatterns: imageHosts.map((hostname) => ({
       protocol: "https",
       hostname,

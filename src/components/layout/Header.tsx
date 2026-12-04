@@ -49,7 +49,7 @@ export function Header({
   }, []);
 
   return (
-    <header className="sticky top-0 z-50 bg-white">
+    <header className="sticky top-0 z-50 bg-canvas-warm">
       <TopBar contact={contact} />
 
       <div className="container-page lg:hidden">
@@ -162,7 +162,7 @@ export function Header({
         <nav
           aria-hidden={!navVisible}
           inert={!navVisible}
-          className={`-mt-2 hidden bg-transparent transition-all duration-300 ease-out lg:block ${
+          className={`-mt-2 hidden bg-canvas-warm transition-all duration-300 ease-out lg:block ${
             navVisible
               ? "mb-0 translate-y-0 opacity-100"
               : "pointer-events-none -mb-[40px] -translate-y-1 opacity-0"

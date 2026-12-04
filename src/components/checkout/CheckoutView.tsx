@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Loader2, MessageCircle } from "lucide-react";
+import { AlertCircle, Loader2, MessageCircle, ShoppingBag } from "lucide-react";
 import { Price } from "@/components/currency/Price";
 import { RWANDA_PROVINCE_NAMES } from "@/lib/rwanda-locations";
 import { checkoutSchema } from "@/schemas/checkout";
@@ -35,6 +35,9 @@ type CheckoutValues = {
 
 type CheckoutViewProps = {
   initialCart: CartResponse;
+  /** Set when arriving from a Buy Now click, so the cart gate can fire. */
+  buyProductId?: string | null;
+  buyVariantSku?: string | null;
   locations: DeliveryLocation[];
   customer: CustomerPrefill | null;
   orderingAvailable: boolean;
@@ -93,6 +96,8 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 export function CheckoutView({
   initialCart,
+  buyProductId,
+  buyVariantSku,
   locations,
   customer,
   orderingAvailable,
@@ -121,6 +126,28 @@ export function CheckoutView({
   const [submitting, setSubmitting] = useState(false);
   const [restored, setRestored] = useState(false);
   const [whatsappOptIn, setWhatsappOptIn] = useState(false);
+
+  // Buy Now hands off via /checkout?buy=1&product=…&variant=…
+  const buyContext = useMemo<{ productId: string; variantSku: string | null } | null>(() => {
+    if (!buyProductId) return null;
+    return { productId: buyProductId, variantSku: buyVariantSku ?? null };
+  }, [buyProductId, buyVariantSku]);
+
+  // Identifies the line that was just purchased. Matching is on product id
+  // only: the cart assigns a variant SKU even when the caller did not request
+  // one, so a variant comparison here can misidentify the purchased line and
+  // delete it along with the other saved items.
+  const isBoughtItem = (item: { product: { id: string } }) =>
+    Boolean(buyContext) && item.product.id === buyContext!.productId;
+
+  const [cartGate, setCartGate] = useState<"pending" | "resolved">(() => {
+    if (!buyContext) return "resolved";
+    // Only worth asking when there are other saved items alongside the purchase.
+    const others = initialCart.items.filter((item) => !isBoughtItem(item));
+    return others.length ? "pending" : "resolved";
+  });
+  const [gateBusy, setGateBusy] = useState(false);
+  const [gateError, setGateError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!idempotencyKey.current) {
@@ -204,6 +231,54 @@ export function CheckoutView({
       active = false;
     };
   }, [values.district, values.province, locations, initialCart]);
+
+  // Drop the buy=1 params from the address bar so a refresh doesn't re-ask.
+  const cleanBuyParams = () => {
+    try {
+      const url = new URL(window.location.href);
+      ["buy", "product", "variant"].forEach((key) => url.searchParams.delete(key));
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      return;
+    }
+  };
+
+  const resolveCartGate = async (includeOthers: boolean) => {
+    if (!buyContext) {
+      setCartGate("resolved");
+      return;
+    }
+
+    if (includeOthers) {
+      setCartGate("resolved");
+      cleanBuyParams();
+      return;
+    }
+
+    setGateBusy(true);
+    setGateError(null);
+    try {
+      const others = initialCart.items.filter((item) => !isBoughtItem(item));
+      for (const item of others) {
+        const params = new URLSearchParams({ productId: item.product.id });
+        if (item.variant?.sku) params.set("variantSku", item.variant.sku);
+        const response = await fetch(`/api/cart?${params.toString()}`, { method: "DELETE" });
+        if (!response.ok) throw new Error("Unable to update the cart");
+      }
+      const refreshed = await fetch("/api/cart", { cache: "no-store" });
+      if (refreshed.ok) {
+        const data = (await refreshed.json()) as CartResponse;
+        setQuote(data);
+      }
+      window.dispatchEvent(new Event("cart:changed"));
+      setCartGate("resolved");
+      cleanBuyParams();
+    } catch {
+      setGateError("Those items could not be removed. Try again.");
+    } finally {
+      setGateBusy(false);
+    }
+  };
 
   const update = (field: keyof CheckoutValues, value: string) => {
     setValues((current) => ({ ...current, [field]: value }));
@@ -378,6 +453,122 @@ export function CheckoutView({
   const selectedLocation =
     districtOptions.find((entry) => entry.name === values.district) ?? null;
   const addressInvalid = Boolean(errors["delivery.address"]);
+
+  if (cartGate === "pending") {
+    const boughtItem = initialCart.items.find((item) => isBoughtItem(item));
+    const otherItems = initialCart.items.filter((item) => !isBoughtItem(item));
+
+    return (
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+        <section className="border border-line bg-white p-5 sm:p-6" data-testid="cart-gate">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-pale text-brand">
+              <ShoppingBag className="h-5 w-5" strokeWidth={1.8} />
+            </span>
+            <div>
+              <h2 className="text-[19px] font-semibold text-ink">Add your saved cart items too?</h2>
+              <p className="mt-1 text-[13px] leading-6 text-muted">
+                You are checking out{" "}
+                <span className="font-medium text-ink">{boughtItem?.product.name ?? "this item"}</span>
+                . Your cart also holds {otherItems.length}{" "}
+                {otherItems.length === 1 ? "other item" : "other items"} — decide whether they come
+                with this order.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-5 border-y border-line py-4">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+              Currently in your cart
+            </h3>
+            <ul className="mt-3 space-y-3">
+              {initialCart.items.map((item) => {
+                const isBought = isBoughtItem(item);
+                return (
+                  <li key={item.key} className="flex items-start gap-3">
+                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-[4px] bg-tile">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.product.image}
+                        alt={item.product.name}
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 text-[12px]">
+                      <p className="truncate font-medium text-ink">
+                        {item.product.name}
+                        {isBought ? (
+                          <span className="ml-2 rounded-full bg-brand-pale px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-brand">
+                            Buying now
+                          </span>
+                        ) : null}
+                      </p>
+                      <p className="mt-0.5 text-muted">
+                        Qty {item.quantity} · {item.variant?.color || item.product.category?.name}
+                      </p>
+                    </div>
+                    <span className="whitespace-nowrap font-medium text-ink">
+                      <Price value={item.lineTotal} />
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          {gateError ? (
+            <div className="mt-4 flex items-start gap-2.5 border border-danger/30 bg-danger-pale px-4 py-3 text-[12px] leading-5 text-danger">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
+              <span>{gateError}</span>
+            </div>
+          ) : null}
+
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+            <button
+              type="button"
+              onClick={() => void resolveCartGate(true)}
+              disabled={gateBusy}
+              className="flex h-12 flex-1 items-center justify-center rounded-[5px] bg-brand px-6 text-[13px] font-semibold text-white transition-colors hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Yes, add them to this order
+            </button>
+            <button
+              type="button"
+              onClick={() => void resolveCartGate(false)}
+              disabled={gateBusy}
+              className="flex h-12 flex-1 items-center justify-center rounded-[5px] border border-line bg-white px-6 text-[13px] font-semibold text-ink transition-colors hover:border-ink hover:text-brand disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {gateBusy ? "Updating…" : "No, just this item"}
+            </button>
+          </div>
+          <p className="mt-3 text-[11px] leading-5 text-muted">
+            Choosing “No” keeps only the item you just bought in this order. The other items stay
+            saved in your cart for later.
+          </p>
+        </section>
+
+        <aside className="h-fit bg-tile p-6">
+          <h2 className="text-[19px] font-semibold text-ink">Cart total</h2>
+          <p className="mt-2 text-[13px] text-muted">
+            {initialCart.items.length} {initialCart.items.length === 1 ? "item" : "items"} ·{" "}
+            {initialCart.count} units
+          </p>
+          <div className="mt-4 flex items-center justify-between border-t border-line pt-4 text-[15px] font-semibold text-ink">
+            <span>If you keep everything</span>
+            <span>
+              <Price value={initialCart.total} />
+            </span>
+          </div>
+          <Link
+            href="/cart"
+            className="mt-4 inline-block text-[11px] text-muted underline underline-offset-2 hover:text-ink"
+          >
+            Edit the full cart
+          </Link>
+        </aside>
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">

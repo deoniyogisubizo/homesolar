@@ -3,21 +3,22 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Check, Heart, Loader2, ScanSearch, ShoppingBag, ShoppingCartPlus } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { BuyNowDialog } from "@/components/product/BuyNowDialog";
+import type { Product } from "@/types";
 
 const buttonClass =
   "flex h-8 w-8 items-center justify-center rounded-[4px] bg-white text-navy shadow-[0_4px_14px_rgba(11,31,58,0.15)] transition-colors hover:bg-brand hover:text-white";
 
 /** Buy-now and quick add-to-cart actions pinned to the bottom of the card. */
 export function ProductCardBuyRow({
-  productId,
+  product,
   outOfStock,
 }: {
-  productId: string;
+  product: Product;
   outOfStock: boolean;
 }) {
-  const router = useRouter();
   const [status, setStatus] = useState<"idle" | "adding" | "added">("idle");
+  const [buyDialogOpen, setBuyDialogOpen] = useState(false);
   const resetTimer = useRef<number | null>(null);
 
   useEffect(
@@ -31,7 +32,7 @@ export function ProductCardBuyRow({
     const response = await fetch("/api/cart", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ productId, quantity: 1 }),
+      body: JSON.stringify({ productId: product.id, quantity: 1 }),
     });
     if (!response.ok) throw new Error("Unable to add to cart");
     window.dispatchEvent(new Event("cart:changed"));
@@ -45,8 +46,10 @@ export function ProductCardBuyRow({
     setStatus("adding");
     try {
       await addProductToCart();
-      router.push("/checkout");
+      setBuyDialogOpen(true);
     } catch {
+      setStatus("idle");
+    } finally {
       setStatus("idle");
     }
   };
@@ -73,7 +76,7 @@ export function ProductCardBuyRow({
         type="button"
         onClick={buyNow}
         disabled={outOfStock}
-        className="flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[10px] border-0 bg-[#F59E0B] px-0 text-center text-[13px] font-semibold leading-[1.15] text-[#0B1F3A] transition-colors hover:bg-[#D97706] active:bg-[#D97706] disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-none border-0 bg-[#F59E0B] px-0 text-center text-[13px] font-semibold leading-[1.15] text-[#0B1F3A] opacity-90 transition-colors hover:bg-[#D97706] active:bg-[#D97706] disabled:cursor-not-allowed disabled:opacity-50"
       >
         <i className="fa-graphite fa-thin fa-bag-shopping" aria-hidden="true">
           <ShoppingBag className="block h-[14px] w-[14px]" strokeWidth={1.2} />
@@ -85,7 +88,7 @@ export function ProductCardBuyRow({
         onClick={addToCart}
         disabled={outOfStock}
         aria-label="Add to cart"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border-2 border-[#1D4ED8] bg-white text-[#1D4ED8] transition-colors hover:bg-[#1D4ED8] hover:text-white active:bg-[#1D4ED8] active:text-white disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-none border-2 border-[#1D4ED8] bg-white text-[#1D4ED8] opacity-90 transition-colors hover:bg-[#1D4ED8] hover:text-white active:bg-[#1D4ED8] active:text-white disabled:cursor-not-allowed disabled:opacity-50"
       >
         {status === "added" ? (
           <Check className="h-[18px] w-[18px]" strokeWidth={2} />
@@ -93,6 +96,13 @@ export function ProductCardBuyRow({
           <ShoppingCartPlus className="h-[18px] w-[18px]" strokeWidth={1.8} />
         )}
       </button>
+
+      <BuyNowDialog
+        product={product}
+        open={buyDialogOpen}
+        onClose={() => setBuyDialogOpen(false)}
+        initialQuantity={1}
+      />
     </div>
   );
 }

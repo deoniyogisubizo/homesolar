@@ -15,7 +15,6 @@ import {
   getProductReviews,
   getProductSlugs,
   getRelatedProducts,
-  getSiteContent,
 } from "@/lib/data";
 import { buildBreadcrumbList } from "@/lib/jsonld/breadcrumb";
 import { buildProductJsonLd } from "@/lib/jsonld/product";
@@ -96,8 +95,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   if (!product) notFound();
 
-  const [siteContent, reviewPage, relatedProducts, store, shipping, personalization] = await Promise.all([
-    getSiteContent(),
+  const [reviewPage, relatedProducts, store, shipping, personalization] = await Promise.all([
     getProductReviews(product.id, 1, 6),
     getRelatedProducts(product.id, product.category.slug, product.relatedProductIds),
     getStoreIdentity(),
@@ -152,7 +150,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         <div className="product-shell">
           <div className="grid gap-10 lg:grid-cols-2 lg:items-start lg:gap-12">
             <ProductGallery images={product.images} productName={product.name} />
-            <ProductBuyBox product={product} siteContent={siteContent} />
+            <ProductBuyBox product={product} />
           </div>
 
           <ProductTabs

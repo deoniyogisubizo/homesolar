@@ -28,15 +28,56 @@ export const PRICE_BUCKETS = [
   { value: "500000-", min: 500000, max: null },
 ] as const;
 
-const ELECTRONICS_CATEGORY_SLUGS = new Set(["inverters", "batteries", "lighting"]);
+/**
+ * Super category slugs of the two departments. Products are filed on leaf
+ * categories, so the parent slug decides the department — a hardcoded list of
+ * leaf slugs would drift every time the catalogue grows.
+ */
+const SOLAR_SUPER_SLUG = "solar-system";
 
+/** Fallback for products whose category slug predates the super categories. */
+const LEGACY_ELECTRONICS_CATEGORY_SLUGS = new Set([
+  "accessories",
+  "diodes-rectifiers",
+  "igbts",
+  "integrated-circuits",
+  "logic-ics",
+  "mosfets",
+  "memory-ics",
+  "optoelectronics-sensors",
+  "potentiometers",
+  "resistors",
+  "switches",
+  "transistors",
+  "sensors-modules",
+  "microcontrollers-boards",
+  "motors-pumps",
+  "displays",
+  "audio",
+  "tools-equipment",
+  "home-appliances",
+]);
+
+export type SuperCategoryMap = Map<string, string | null>;
+
+/**
+ * Which department a product belongs to. Precedence:
+ *  1. an explicit "solar" / "electronics" tag on the product (set at import),
+ *  2. the category's super category from the live tree (authoritative),
+ *  3. the legacy leaf-slug list for unparented categories.
+ */
 export function getProductDepartment(
   product: Pick<Product, "tags" | "category">,
+  superCategoryBySlug?: SuperCategoryMap,
 ): ProductDepartment {
   const tags = product.tags.map((tag) => tag.toLowerCase());
   if (tags.includes("electronics")) return "electronics";
   if (tags.includes("solar")) return "solar";
-  return ELECTRONICS_CATEGORY_SLUGS.has(product.category.slug) ? "electronics" : "solar";
+
+  const superSlug = superCategoryBySlug?.get(product.category.slug);
+  if (superSlug) return superSlug === SOLAR_SUPER_SLUG ? "solar" : "electronics";
+
+  return LEGACY_ELECTRONICS_CATEGORY_SLUGS.has(product.category.slug) ? "electronics" : "solar";
 }
 
 export function matchesSolarTerm(product: Product, term: string): boolean {

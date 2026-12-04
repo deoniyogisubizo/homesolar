@@ -21,6 +21,8 @@ export type CategoryFormValues = {
   showOnHome: boolean;
   order: number;
   active: boolean;
+  /** Super category id, or null/empty for a top-level category. */
+  parent: string | null;
   seoTitle: string;
   seoDescription: string;
   noindex: boolean;
@@ -36,6 +38,7 @@ export const EMPTY_CATEGORY: CategoryFormValues = {
   showOnHome: true,
   order: 0,
   active: true,
+  parent: null,
   seoTitle: "",
   seoDescription: "",
   noindex: false,
@@ -58,7 +61,16 @@ function slugify(value: string) {
     .slice(0, 80);
 }
 
-export function CategoryEditor({ initial, productCount }: { initial: CategoryFormValues; productCount?: number }) {
+export function CategoryEditor({
+  initial,
+  productCount,
+  parentOptions = [],
+}: {
+  initial: CategoryFormValues;
+  productCount?: number;
+  /** Super categories a category can be filed under. */
+  parentOptions?: Array<{ id: string; name: string }>;
+}) {
   const router = useRouter();
   const { toast } = useToast();
   const [slugTouched, setSlugTouched] = useState(Boolean(initial.id));
@@ -139,6 +151,26 @@ export function CategoryEditor({ initial, productCount }: { initial: CategoryFor
           </FormSection>
 
           <FormSection title="Visibility and placement">
+            <Field
+              label="Super category"
+              htmlFor="category-parent"
+              hint="File this category under Electronics or Solar System. Leave on “Top-level” for the super categories themselves."
+              error={fieldError(form, "parent")}
+            >
+              <select
+                id="category-parent"
+                className="admin-field"
+                value={value.parent ?? ""}
+                onChange={(event) => setValue({ ...value, parent: event.target.value || null })}
+              >
+                <option value="">Top-level (no super category)</option>
+                {parentOptions.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
             <FieldGrid columns={3}>
               <Field label="Order" htmlFor="category-order" hint="Lower numbers appear first.">
                 <input

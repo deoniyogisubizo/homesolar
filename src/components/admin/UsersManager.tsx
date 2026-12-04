@@ -7,7 +7,7 @@ import { KeyRound, Plus, X } from "lucide-react";
 import { inviteUserAction, resetUserPasswordAction, updateUserAction } from "@/app/(admin)/admin/(dashboard)/users/actions";
 import { FormError } from "@/components/admin/FormSection";
 import { useToast } from "@/components/admin/ToastProvider";
-import { ROLE_LABELS, ADMIN_ROLES, type AdminRole } from "@/lib/admin/permissions";
+import { ROLE_LABELS, ROLE_DESCRIPTIONS, ASSIGNABLE_ADMIN_ROLES, type AdminRole, type AssignableAdminRole } from "@/lib/admin/permissions";
 import type { ActionResult } from "@/lib/admin/action-result";
 
 type AdminUserRow = {
@@ -25,11 +25,11 @@ export function UsersManager({ users, currentUserId }: { users: AdminUserRow[]; 
   const router = useRouter();
   const { toast } = useToast();
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [invite, setInvite] = useState({ name: "", email: "", role: "editor" as AdminRole });
+  const [invite, setInvite] = useState({ name: "", email: "", role: "shop_admin" as AdminRole });
   const [inviteResult, setInviteResult] = useState<ActionResult<{ temporaryPassword: string; email: string; emailSent: boolean }> | null>(null);
   const [credentials, setCredentials] = useState<{ email: string; password: string; emailed: boolean } | null>(null);
   const [editing, setEditing] = useState<AdminUserRow | null>(null);
-  const [edit, setEdit] = useState({ name: "", role: "editor" as AdminRole, active: true });
+  const [edit, setEdit] = useState({ name: "", role: "shop_admin" as AdminRole, active: true });
   const [pending, startTransition] = useTransition();
 
   const submitInvite = () => {
@@ -42,7 +42,7 @@ export function UsersManager({ users, currentUserId }: { users: AdminUserRow[]; 
           password: response.data.temporaryPassword,
           emailed: response.data.emailSent,
         });
-        setInvite({ name: "", email: "", role: "editor" });
+        setInvite({ name: "", email: "", role: "shop_admin" });
         router.refresh();
       }
     });
@@ -213,10 +213,13 @@ export function UsersManager({ users, currentUserId }: { users: AdminUserRow[]; 
                   value={invite.role}
                   onChange={(event) => setInvite({ ...invite, role: event.target.value as AdminRole })}
                 >
-                  {ADMIN_ROLES.map((role) => (
+                  {ASSIGNABLE_ADMIN_ROLES.map((role) => (
                     <option key={role} value={role}>{ROLE_LABELS[role]}</option>
                   ))}
                 </select>
+                <p className="mt-1.5 text-[11px] leading-4 text-admin-muted">
+                  {ROLE_DESCRIPTIONS[invite.role as AssignableAdminRole] ?? ""}
+                </p>
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
@@ -262,10 +265,13 @@ export function UsersManager({ users, currentUserId }: { users: AdminUserRow[]; 
                   value={edit.role}
                   onChange={(event) => setEdit({ ...edit, role: event.target.value as AdminRole })}
                 >
-                  {ADMIN_ROLES.map((role) => (
+                  {ASSIGNABLE_ADMIN_ROLES.map((role) => (
                     <option key={role} value={role}>{ROLE_LABELS[role]}</option>
                   ))}
                 </select>
+                <p className="mt-1.5 text-[11px] leading-4 text-admin-muted">
+                  {ROLE_DESCRIPTIONS[edit.role as AssignableAdminRole] ?? ""}
+                </p>
               </div>
               <label className="flex items-center gap-2 text-[13px]">
                 <input

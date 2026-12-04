@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { idSchema, slugSchema } from "@/schemas/common";
+import { idSchema, optionalIdSchema, slugSchema } from "@/schemas/common";
 
 export const categoryInputSchema = z.object({
   id: idSchema.optional(),
@@ -11,6 +11,8 @@ export const categoryInputSchema = z.object({
   showOnHome: z.boolean().default(true),
   order: z.coerce.number().int().min(0).max(999),
   active: z.boolean().default(true),
+  /** Super category ("Electronics", "Solar System") this category sits under. */
+  parent: optionalIdSchema,
   seoTitle: z.string().trim().max(160).default(""),
   seoDescription: z.string().trim().max(320).default(""),
   noindex: z.boolean().default(false),

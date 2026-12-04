@@ -12,9 +12,9 @@ import { getSetting } from "@/lib/admin/settings";
 import {
   getActiveCampaignDisplay,
   getAllCategories,
-  getDynamicBestSellingProducts,
   getDynamicFeaturedProducts,
   getDynamicHeroProductsByCategory,
+  getDynamicSolarSystemBestSellers,
   getSiteContent,
 } from "@/lib/data";
 import { buildOrganization, buildStore, buildWebSite } from "@/lib/jsonld/organization";
@@ -36,15 +36,20 @@ export async function generateMetadata() {
 
 export default async function HomePage() {
   const content = await getSiteContent();
-  const [allCategories, heroProducts, bestSelling, featured, campaign, store] = await Promise.all([
-    getAllCategories(),
-    getDynamicHeroProductsByCategory(),
-    getDynamicBestSellingProducts(),
-    getDynamicFeaturedProducts(),
-    getActiveCampaignDisplay(),
-    getStoreIdentity(),
-  ]);
+  const [allCategories, heroProducts, featured, campaign, store, solarBestSellers] = await Promise.all([
+      getAllCategories(),
+      getDynamicHeroProductsByCategory(),
+      getDynamicFeaturedProducts(),
+      getActiveCampaignDisplay(),
+      getStoreIdentity(),
+      // The Best Selling section is branded for Solar System, so its rotating
+      // pool is drawn from the Solar System tree.
+      getDynamicSolarSystemBestSellers(),
+    ]);
   const categories = allCategories.filter((category) => category.showOnHome);
+  const solarCategories = allCategories
+    .filter((category) => category.parentSlug === "solar-system")
+    .map((category) => ({ id: category.id, slug: category.slug, name: category.name }));
 
   const promos = campaignPromos(content, campaign);
 
@@ -64,7 +69,14 @@ export default async function HomePage() {
         <Categories categories={categories} />
       </div>
     ),
-    bestSelling: <BestSelling key="bestSelling" content={content.bestSelling} products={bestSelling} />,
+    bestSelling: (
+      <BestSelling
+        key="bestSelling"
+        content={content.bestSelling}
+        products={solarBestSellers}
+        solarCategories={solarCategories}
+      />
+    ),
     featured: <Featured key="featured" content={content.featured} products={featured} />,
     inStock: <InStock key="inStock" title="Explore Products" />,
     meet: <Meet key="meet" meet={content.meet} campaign={campaign} />,

@@ -96,7 +96,7 @@ export function ProductCard({
           </div>
         </div>
 
-        <ProductCardBuyRow productId={product.id} outOfStock={outOfStock} />
+        <ProductCardBuyRow product={product} outOfStock={outOfStock} />
       </div>
     </article>
   );

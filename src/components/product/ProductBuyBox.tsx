@@ -1,22 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Minus, Plus, Ruler, ShoppingBag, X } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
+import { Check, Ruler, ShoppingBag, ShoppingCart, X } from "lucide-react";
 import { Price } from "@/components/currency/Price";
 import { WishlistButton } from "@/components/product/WishlistButton";
-import type { Product, ProductVariant, SiteContentData } from "@/types";
+import { BuyNowDialog } from "@/components/product/BuyNowDialog";
+import type { Product, ProductVariant } from "@/types";
 
 type CartState = "idle" | "loading" | "added" | "error";
 
-export function ProductBuyBox({
-  product,
-  siteContent,
-}: {
-  product: Product;
-  siteContent: SiteContentData | null;
-}) {
+export function ProductBuyBox({ product }: { product: Product }) {
   const colors = product.options.colors;
   const sizes = product.options.sizes;
   const hasColors = colors.length > 0;
@@ -40,8 +33,10 @@ export function ProductBuyBox({
   );
   const [cartState, setCartState] = useState<CartState>("idle");
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
-  const [cartDialogOpen, setCartDialogOpen] = useState(false);
-  const [cartQuantity, setCartQuantity] = useState(1);
+  const [buyDialogOpen, setBuyDialogOpen] = useState(false);
+  // Quantity is chosen inside the Buy Now dialog, which patches the cart line
+// directly, so the page-level action always starts from a single unit.
+  const cartQuantity = 1;
   const cartTimer = useRef<number | null>(null);
 
   const selectedVariant = resolveVariant(variants, hasColors, hasSizes, selectedColor, selectedSize);
@@ -151,6 +146,34 @@ export function ProductBuyBox({
     setSelectedSize(value);
   };
 
+  const buyNow = async () => {
+    if (outOfStock || cartState === "loading") return;
+
+    setCartState("loading");
+    try {
+      const response = await fetch("/api/cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productId: product.id,
+          variantSku: selectedVariant?.sku,
+          quantity: cartQuantity,
+        }),
+      });
+      if (!response.ok) throw new Error("Unable to add to cart");
+
+      window.dispatchEvent(new Event("cart:changed"));
+      setCartState("added");
+      setBuyDialogOpen(true);
+      if (cartTimer.current) window.clearTimeout(cartTimer.current);
+      cartTimer.current = window.setTimeout(() => setCartState("idle"), 1500);
+    } catch {
+      setCartState("error");
+      if (cartTimer.current) window.clearTimeout(cartTimer.current);
+      cartTimer.current = window.setTimeout(() => setCartState("idle"), 1500);
+    }
+  };
+
   const addToCart = async () => {
     if (outOfStock || cartState === "loading") return;
 
@@ -169,7 +192,6 @@ export function ProductBuyBox({
 
       window.dispatchEvent(new Event("cart:changed"));
       setCartState("added");
-      setCartDialogOpen(true);
       if (cartTimer.current) window.clearTimeout(cartTimer.current);
       cartTimer.current = window.setTimeout(() => setCartState("idle"), 1500);
     } catch {
@@ -179,13 +201,6 @@ export function ProductBuyBox({
     }
   };
 
-  const incrementQuantity = () => setCartQuantity((q) => Math.min(q + 1, stock));
-  const decrementQuantity = () => setCartQuantity((q) => Math.max(q - 1, 1));
-
-  const totalPrice = price * cartQuantity;
-
-  const companyName = siteContent?.meta?.title ?? siteContent?.hero?.titleStrong ?? "Our Store";
-  const productImage = product.images[0]?.src ?? product.image;
   const detailSpecs = product.specs.filter((spec) => spec.label && spec.value).slice(0, 4);
   const detailFeatures = product.features.slice(0, 4);
 
@@ -322,7 +337,7 @@ return (
         <div className="mt-6 flex items-stretch gap-2.5">
           <button
             type="button"
-            onClick={addToCart}
+            onClick={() => void addToCart()}
             disabled={outOfStock || cartState === "loading"}
             className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand text-[14px] font-semibold text-white transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
               outOfStock ? "cursor-not-allowed opacity-40" : "hover:bg-brand-deep"
@@ -334,6 +349,18 @@ return (
               <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.7} />
             )}
             {cartState === "added" ? "Added" : cartState === "error" ? "Try Again" : "Add to Cart"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void buyNow()}
+            disabled={outOfStock || cartState === "loading"}
+            className={`flex h-12 items-center justify-center gap-2 rounded-xl bg-[#D97706] px-5 text-[14px] font-semibold text-navy transition-colors duration-150 hover:bg-amber-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706] ${
+              outOfStock ? "cursor-not-allowed opacity-40" : ""
+            }`}
+          >
+            <ShoppingCart className="h-[18px] w-[18px]" strokeWidth={1.7} />
+            Buy Now
           </button>
 
           <WishlistButton
@@ -423,108 +450,15 @@ return (
         </div>
       ) : null}
 
-      {cartDialogOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Cart confirmation"
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
-          onClick={() => setCartDialogOpen(false)}
-        >
-          <div
-            className="relative w-full max-w-[480px] rounded-2xl border border-line bg-white p-6 shadow-[0_24px_60px_rgba(16,24,40,0.18)]"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setCartDialogOpen(false)}
-              aria-label="Close"
-              className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-canvas hover:text-brand"
-            >
-              <X className="h-4 w-4" strokeWidth={1.8} />
-            </button>
-
-            <div className="text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-success-pale text-success">
-                <Check className="h-7 w-7" strokeWidth={2} />
-              </div>
-              <h2 className="text-[22px]! font-semibold! text-ink">Thanks for purchasing in {companyName}</h2>
-              <p className="mt-2 text-[14px]! text-muted">Your item has been added to the cart</p>
-            </div>
-
-            <div className="mt-6 flex items-center gap-4 rounded-xl bg-soft p-4">
-              <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-tile">
-                <Image
-                  src={productImage}
-                  alt={product.name}
-                  fill
-                  className="object-contain"
-                  sizes="80px"
-                />
-              </div>
-              <div className="flex-1 min-w-0 text-left">
-                <p className="truncate text-[14px]! font-semibold text-ink">{product.name}</p>
-                {selectedColorLabel && (
-                  <p className="mt-1 text-[12px]! text-muted">Color: {selectedColorLabel}</p>
-                )}
-                {selectedSizeLabel && (
-                  <p className="mt-1 text-[12px]! text-muted">Size: {selectedSizeLabel}</p>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-5">
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] font-medium text-ink">Quantity</span>
-                <div className="flex items-center gap-2 overflow-hidden rounded-lg border border-line">
-                  <button
-                    type="button"
-                    onClick={decrementQuantity}
-                    disabled={cartQuantity <= 1}
-                    className="flex h-10 w-10 items-center justify-center text-ink transition-colors duration-150 hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-30"
-                  >
-                    <Minus className="h-4 w-4" strokeWidth={2} />
-                  </button>
-                  <span className="w-12 text-center text-[15px] font-semibold text-ink">
-                    {cartQuantity}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={incrementQuantity}
-                    disabled={cartQuantity >= stock}
-                    className="flex h-10 w-10 items-center justify-center text-ink transition-colors duration-150 hover:bg-canvas disabled:cursor-not-allowed disabled:opacity-30"
-                  >
-                    <Plus className="h-4 w-4" strokeWidth={2} />
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-4 flex items-center justify-between border-t border-line pt-4">
-                <span className="text-[13px] font-medium text-ink">Total</span>
-                <span className="text-[20px] font-semibold text-ink">
-                  <Price value={totalPrice} />
-                </span>
-              </div>
-            </div>
-
-            <div className="mt-6 flex gap-3">
-              <button
-                type="button"
-                onClick={() => setCartDialogOpen(false)}
-                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-white text-[13px] font-semibold text-ink transition-colors duration-150 hover:border-ink hover:text-brand"
-              >
-                Continue Shopping
-              </button>
-              <Link
-                href="/cart"
-                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-ink text-[13px] font-semibold text-white transition-opacity duration-150 hover:opacity-90"
-              >
-                View Cart
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
+      <BuyNowDialog
+        product={product}
+        open={buyDialogOpen}
+        onClose={() => setBuyDialogOpen(false)}
+        colorLabel={selectedColorLabel || undefined}
+        sizeLabel={selectedSizeLabel || undefined}
+        variantSku={selectedVariant?.sku}
+        initialQuantity={cartQuantity}
+      />
     </div>
   );
 }

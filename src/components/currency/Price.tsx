@@ -46,7 +46,7 @@ export function PriceRange({
 
 /**
  * Price tag used on product cards: a 5px-rounded container split into two
- * columns, the currency label on the left and the amount on the right.
+ * columns, the amount first on the left and the currency label on the right.
  */
 export function PriceTag({
   price,
@@ -70,14 +70,15 @@ export function PriceTag({
 
   return (
     <div
-      className={`inline-grid h-9 w-full min-w-0 grid-cols-[42%_58%] items-stretch overflow-hidden rounded-[5px] bg-tile sm:h-10 sm:w-[180px] sm:max-w-full sm:grid-cols-2 ${className ?? ""}`}
+      className={`inline-grid h-9 w-full min-w-0 grid-cols-[58%_42%] items-stretch overflow-hidden rounded-[5px] bg-tile sm:h-10 sm:w-[180px] sm:max-w-full ${className ?? ""}`}
       data-testid={testId}
     >
-      <span className="flex h-full min-w-0 items-center justify-center px-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-brand sm:px-2 sm:text-[11px] sm:tracking-[0.1em]">
-        {currency}
-      </span>
+      {/* The amount leads, the currency label sits at the right. */}
       <span className="flex h-full min-w-0 items-center justify-center bg-white px-1 text-[12px] font-extrabold leading-none text-brand sm:px-2 sm:text-[15px]">
         <span className="truncate">{amount}</span>
+      </span>
+      <span className="flex h-full min-w-0 items-center justify-center px-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-brand sm:px-2 sm:text-[11px] sm:tracking-[0.1em]">
+        {currency}
       </span>
     </div>
   );

@@ -23,7 +23,9 @@ const adminUserSchema = new Schema<AdminUserDocument>(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     role: {
       type: String,
-      enum: ["owner", "admin", "editor", "support"],
+      // "developer" and "shop_admin" replaced the old split; the legacy values
+      // stay accepted so existing accounts keep signing in.
+      enum: ["owner", "developer", "shop_admin", "admin", "editor", "support"],
       required: true,
       index: true,
     },

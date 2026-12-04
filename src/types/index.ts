@@ -156,6 +156,12 @@ export type Category = {
   seoDescription: string;
   noindex: boolean;
   googleProductCategory: string;
+  /** Super category id, or null for top-level ("Electronics", "Solar System"). */
+  parentId: string | null;
+  /** Super category slug ("electronics" / "solar-system"), or null when top-level. */
+  parentSlug: string | null;
+  /** Subcategories when this category is a super category. */
+  children?: Category[];
   productCount?: number;
   updatedAt: string;
 };

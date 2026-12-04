@@ -1,20 +1,25 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import type { CSSProperties } from "react";
 import type { SiteContentData } from "@/types";
 
 export function CampaignBanner({
   banner,
   tone,
   className = "",
+  style,
 }: {
   banner: SiteContentData["bestSelling"]["banner"];
   tone: "navy" | "blue";
   className?: string;
+  /** Inline styles win over the class-based min height (used when the banner must stretch). */
+  style?: CSSProperties;
 }) {
   return (
     <Link
       href={banner.cta.href}
+      style={style}
       className={`group relative flex min-h-[520px] flex-col justify-start overflow-hidden p-8 text-white ${
         tone === "navy"
           ? "bg-[linear-gradient(145deg,#01264E_0%,#013B78_100%)]"

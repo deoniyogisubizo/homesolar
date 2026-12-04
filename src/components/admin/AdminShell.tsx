@@ -37,10 +37,11 @@ import {
   Truck,
   Users,
   X,
+  Activity,
 } from "lucide-react";
 import { logoutAction } from "@/app/(admin)/admin/auth-actions";
 import { ROLE_LABELS, type AdminRole } from "@/lib/admin/permissions";
-import type { AdminNavGroup } from "@/lib/admin/nav";
+import { SIDE_LABELS, type AdminNavGroup } from "@/lib/admin/nav";
 
 const icons: Record<string, React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>> = {
   gauge: Gauge,
@@ -69,6 +70,7 @@ const icons: Record<string, React.ComponentType<{ className?: string; "aria-hidd
   search: Search,
   shield: Shield,
   history: History,
+  activity: Activity,
 };
 
 type SearchResult = {
@@ -177,40 +179,55 @@ export function AdminShell({
   const navContent = useMemo(
     () => (
       <nav aria-label="Dashboard navigation" className="flex-1 overflow-y-auto px-2 py-3">
-        {nav.map((group) => (
-          <div key={group.label} className="mb-4">
-            {!collapsed ? (
-              <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/45">{group.label}</p>
-            ) : null}
-            <ul className="space-y-0.5">
-              {group.items.map((item) => {
-                const Icon = icons[item.icon] ?? Gauge;
-                const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
-                const badge = item.href === "/admin/orders" ? notifications?.orders ?? 0 : 0;
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      title={collapsed ? item.label : undefined}
-                      aria-current={active ? "page" : undefined}
-                      className={`flex items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-[13px] transition-colors ${
-                        active ? "bg-white/12 font-medium text-white" : "text-white/70 hover:bg-white/8 hover:text-white"
-                      }`}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden={true} />
-                      {!collapsed ? <span className="truncate">{item.label}</span> : null}
-                      {badge ? (
-                        <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[9px] font-semibold text-white">
-                          {badge > 9 ? "9+" : badge}
-                        </span>
-                      ) : null}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
+        {nav.map((group, index) => {
+          const isFirstOfSide = index === 0 || nav[index - 1].side !== group.side;
+          return (
+            <div
+              key={group.label}
+              className={`${isFirstOfSide && index > 0 ? "mt-4 border-t border-white/10 pt-4" : "mb-4"}`}
+            >
+              {!collapsed ? (
+                <>
+                  {isFirstOfSide ? (
+                    <p className="px-2 pb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-amber">
+                      {SIDE_LABELS[group.side]}
+                    </p>
+                  ) : null}
+                  <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/45">{group.label}</p>
+                </>
+              ) : isFirstOfSide ? (
+                <div className="mb-3 h-px bg-white/15" />
+              ) : null}
+              <ul className="space-y-0.5">
+                {group.items.map((item) => {
+                  const Icon = icons[item.icon] ?? Gauge;
+                  const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  const badge = item.href === "/admin/orders" ? notifications?.orders ?? 0 : 0;
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        title={collapsed ? item.label : undefined}
+                        aria-current={active ? "page" : undefined}
+                        className={`flex items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-[13px] transition-colors ${
+                          active ? "bg-white/12 font-medium text-white" : "text-white/70 hover:bg-white/8 hover:text-white"
+                        }`}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" aria-hidden={true} />
+                        {!collapsed ? <span className="truncate">{item.label}</span> : null}
+                        {badge ? (
+                          <span className="ml-auto inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[9px] font-semibold text-white">
+                            {badge > 9 ? "9+" : badge}
+                          </span>
+                        ) : null}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
       </nav>
     ),
     [collapsed, nav, notifications, pathname],
@@ -227,7 +244,12 @@ export function AdminShell({
           {collapsed ? (
             <Store className="h-5 w-5" aria-hidden="true" />
           ) : (
-            <span className="truncate text-[14px] font-semibold tracking-[-0.01em]">Homesolar Admin</span>
+            <span className="min-w-0">
+              <span className="block truncate text-[14px] font-semibold tracking-[-0.01em]">Homesolar Admin</span>
+              <span className="mt-0.5 block truncate text-[10px] font-medium uppercase tracking-[0.12em] text-amber">
+                {ROLE_LABELS[session.role]}
+              </span>
+            </span>
           )}
         </div>
         {navContent}

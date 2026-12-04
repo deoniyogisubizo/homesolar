@@ -8,7 +8,14 @@ import { SectionTitleBand } from "@/components/home/SectionTitleBand";
 import { ProductCard } from "@/components/product/ProductCard";
 import { PriceRange } from "@/components/currency/Price";
 import { useCurrency } from "@/components/currency/CurrencyProvider";
-import { getProductDepartment, matchesSolarTerm, parsePriceRange, PRICE_BUCKETS, SOLAR_TERMS } from "@/lib/search-filters";
+import {
+  getProductDepartment,
+  matchesSolarTerm,
+  parsePriceRange,
+  PRICE_BUCKETS,
+  SOLAR_TERMS,
+  type SuperCategoryMap,
+} from "@/lib/search-filters";
 import type { Product } from "@/types";
 
 const LIMIT = 8;
@@ -37,7 +44,9 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
   const [category, setCategory] = useState<string>("");
   const [terms, setTerms] = useState<string[]>([]);
   const [price, setPrice] = useState<string>("");
-  const [categories, setCategories] = useState<Array<{ slug: string; name: string; productCount?: number }>>([]);
+  const [categories, setCategories] = useState<
+    Array<{ slug: string; name: string; productCount?: number; parentSlug?: string | null }>
+  >([]);
 
   const { formatStore } = useCurrency();
 
@@ -70,10 +79,17 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
 
   const range = useMemo(() => parsePriceRange(price), [price]);
 
+  // The category tree decides the department: the live parent slug of each
+  // leaf category, not a hardcoded list of slugs.
+  const superCategoryBySlug = useMemo<SuperCategoryMap>(
+    () => new Map(categories.map((category) => [category.slug, category.parentSlug ?? null])),
+    [categories],
+  );
+
   const filtered = useMemo(() => {
     let items = products;
     if (department !== "all" && department) {
-      items = items.filter((product) => getProductDepartment(product) === department);
+      items = items.filter((product) => getProductDepartment(product, superCategoryBySlug) === department);
     }
     if (category) {
       items = items.filter((product) => product.category?.slug === category);
@@ -92,7 +108,7 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
       );
     }
     return items;
-  }, [products, department, category, terms, range]);
+  }, [products, department, category, terms, range, superCategoryBySlug]);
 
   const visible = filtered.slice(0, page * LIMIT);
 

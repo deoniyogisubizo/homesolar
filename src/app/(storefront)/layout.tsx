@@ -2,6 +2,8 @@ import { CurrencyProvider } from "@/components/currency/CurrencyProvider";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { FloatingSocialIcons, MobileSocialRow } from "@/components/layout/FloatingSocialIcons";
+import { ServiceWorkerRegister } from "@/components/layout/ServiceWorkerRegister";
+import { WebVitals } from "@/components/layout/WebVitals";
 import { getSetting } from "@/lib/admin/settings";
 import { resolveStoreCurrency } from "@/lib/calculator";
 import { getNavCategories, getSiteContent } from "@/lib/data";
@@ -13,6 +15,10 @@ export default async function StorefrontLayout({ children }: { children: React.R
     getSetting("contact"),
     getNavCategories(),
   ]);
+
+  // Res.cloudinary.com serves every product/category image; warming the
+  // connection before the first image request saves DNS + TCP + TLS round
+  // trips (seconds on slow networks).
 
   if (general.maintenanceMode) {
     return (
@@ -34,6 +40,9 @@ export default async function StorefrontLayout({ children }: { children: React.R
       currencyFormat={general.currencyFormat}
       currencySymbol={general.currencySymbol}
     >
+      <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
+      <link rel="dns-prefetch" href="https://res.cloudinary.com" />
+      <link rel="manifest" href="/manifest.webmanifest" />
       <Header
         content={content}
         brand={{ name: general.storeName, logo: general.logo }}
@@ -41,6 +50,8 @@ export default async function StorefrontLayout({ children }: { children: React.R
         categories={navCategories}
       />
       <main className="flex-1">{children}</main>
+      <ServiceWorkerRegister />
+      <WebVitals />
       <MobileSocialRow socials={content.footer?.socials ?? content.hero?.socials ?? []} />
       <Footer
         content={content}

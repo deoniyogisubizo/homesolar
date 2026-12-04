@@ -17,7 +17,13 @@ export default async function EditCategoryPage({ params }: { params: Promise<{ i
   await connectToDatabase();
   const category = await Category.findById(id).lean();
   if (!category) notFound();
-  const productCount = await Product.countDocuments({ category: category._id });
+  const [productCount, parentOptions] = await Promise.all([
+    Product.countDocuments({ category: category._id }),
+    Category.find({ active: { $ne: false }, parent: null, _id: { $ne: category._id } })
+      .select("name")
+      .sort({ order: 1, name: 1 })
+      .lean(),
+  ]);
 
   const initial: CategoryFormValues = {
     id: String(category._id),
@@ -29,6 +35,7 @@ export default async function EditCategoryPage({ params }: { params: Promise<{ i
     showOnHome: category.showOnHome ?? false,
     order: category.order ?? 0,
     active: category.active ?? true,
+    parent: category.parent ? String(category.parent) : null,
     seoTitle: category.seoTitle,
     seoDescription: category.seoDescription,
     noindex: category.noindex ?? false,
@@ -47,7 +54,14 @@ export default async function EditCategoryPage({ params }: { params: Promise<{ i
         ]}
       />
       <PageBody>
-        <CategoryEditor initial={initial} productCount={productCount} />
+        <CategoryEditor
+          initial={initial}
+          productCount={productCount}
+          parentOptions={parentOptions.map((parent) => ({
+            id: String(parent._id),
+            name: parent.name,
+          }))}
+        />
       </PageBody>
     </>
   );

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import type { Types } from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Category } from "@/models/Category";
 import { Product } from "@/models/Product";
@@ -12,6 +13,29 @@ import { actionError, actionOk, fieldErrorsFromZod, runAdminAction, type ActionR
 import { revalidateStorefront } from "@/lib/admin/revalidate";
 import { categoryBulkDeleteSchema, categoryInputSchema } from "@/schemas/catalog";
 import { idSchema } from "@/schemas/common";
+
+/**
+ * Validates a super-category choice: the parent must exist and cannot be the
+ * category itself. Returns the ObjectId (or null for a top-level category), or
+ * an error result to bubble up from the calling action.
+ */
+async function resolveParent(
+  parent: string | null | undefined,
+  selfId: string | undefined,
+): Promise<{ parentId: Types.ObjectId | null; error?: ActionResult<never> }> {
+  if (!parent) return { parentId: null };
+  if (selfId && parent === selfId) {
+    return {
+      parentId: null,
+      error: actionError("A category cannot be its own super category.", { parent: "Choose a different super category." }),
+    };
+  }
+  const exists = await Category.findById(parent).select("_id").lean();
+  if (!exists) {
+    return { parentId: null, error: actionError("Super category not found.", { parent: "Choose an existing super category." }) };
+  }
+  return { parentId: exists._id };
+}
 
 export async function saveCategoryAction(input: unknown): Promise<ActionResult<{ id: string }>> {
   return runAdminAction(async () => {
@@ -30,6 +54,8 @@ export async function saveCategoryAction(input: unknown): Promise<ActionResult<{
     if (data.id) {
       const category = await Category.findById(data.id);
       if (!category) return actionError("Category not found.");
+      const { parentId, error } = await resolveParent(data.parent, data.id);
+      if (error) return error;
       const before = {
         name: category.name,
         slug: category.slug,
@@ -48,6 +74,7 @@ export async function saveCategoryAction(input: unknown): Promise<ActionResult<{
       category.showOnHome = data.showOnHome;
       category.order = data.order;
       category.active = data.active;
+      category.parent = parentId;
       category.seoTitle = data.seoTitle;
       category.seoDescription = data.seoDescription;
       category.noindex = data.noindex;
@@ -73,7 +100,9 @@ export async function saveCategoryAction(input: unknown): Promise<ActionResult<{
       return actionOk({ id: String(category._id) });
     }
 
-    const created = await Category.create({ ...data, slugHistory: [] });
+    const { parentId, error: parentError } = await resolveParent(data.parent, undefined);
+    if (parentError) return parentError;
+    const created = await Category.create({ ...data, parent: parentId, slugHistory: [] });
     await recordAudit({
       actor: session,
       action: "create",

@@ -1,4 +1,4 @@
-import { Schema, model, models, type Model } from "mongoose";
+import { Schema, model, models, type Model, type Types } from "mongoose";
 
 export type CategoryDocument = {
   name: string;
@@ -14,6 +14,13 @@ export type CategoryDocument = {
   seoDescription: string;
   noindex: boolean;
   googleProductCategory: string;
+  /**
+   * Super category this category sits under (e.g. "Electronics" or
+   * "Solar System"). Null/absent for the top-level super categories
+   * themselves. Products always point at a leaf category, so the field is
+   * purely organisational: grouping, menus and landing pages.
+   */
+  parent?: Types.ObjectId | null;
   archivedAt?: Date | null;
   createdAt?: Date;
   updatedAt?: Date;
@@ -34,22 +41,25 @@ const categorySchema = new Schema<CategoryDocument>(
     seoDescription: { type: String, default: "" },
     noindex: { type: Boolean, default: false },
     googleProductCategory: { type: String, default: "", trim: true },
+    parent: { type: Schema.Types.ObjectId, ref: "Category", default: null },
     archivedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );
 
 categorySchema.index({ active: 1, order: 1 });
+categorySchema.index({ parent: 1 });
 categorySchema.index({ slugHistory: 1 });
 
 // Next.js dev reuses compiled modules across hot reloads, so a Category model
-// compiled before bannerImage existed would silently drop the field on save.
-// Recompile only that stale model so the document prototype knows the field.
+// compiled before bannerImage (or parent) existed would silently drop the
+// field on save. Recompile only that stale model so the document prototype
+// knows the field.
 const cachedCategory = models.Category as Model<CategoryDocument> | undefined;
 if (
   process.env.NODE_ENV !== "production" &&
   cachedCategory &&
-  !cachedCategory.schema.path("bannerImage")
+  (!cachedCategory.schema.path("bannerImage") || !cachedCategory.schema.path("parent"))
 ) {
   delete models.Category;
 }

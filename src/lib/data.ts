@@ -168,7 +168,7 @@ export async function getAllCategories(): Promise<CategoryType[]> {
 
   await connectToDatabase();
   const [categories, counts] = await Promise.all([
-    Category.find(PUBLIC_CATEGORY).sort({ order: 1 }).lean(),
+    Category.find(PUBLIC_CATEGORY).sort({ order: 1 }).populate("parent", "slug").lean(),
     publicProductCounts(),
   ]);
 
@@ -179,13 +179,57 @@ export async function getAllCategories(): Promise<CategoryType[]> {
   );
 }
 
+/**
+ * Super categories ("Electronics", "Solar System") with their subcategories
+ * nested underneath. Super-category product counts include every product in
+ * their subcategories so the totals stay meaningful on the landing pages.
+ */
+export async function getCategoryTree(): Promise<CategoryType[]> {
+  cacheLife("minutes");
+  cacheTag("categories");
+
+  await connectToDatabase();
+  const [categories, counts] = await Promise.all([
+    Category.find(PUBLIC_CATEGORY).sort({ order: 1, name: 1 }).lean(),
+    publicProductCounts(),
+  ]);
+
+  const countByCategory = new Map(counts.map((row) => [String(row._id), row.count]));
+  const serialized = categories.map((category) =>
+    serializeCategory(category, countByCategory.get(category._id.toString()) ?? 0),
+  );
+
+  const childrenByParent = new Map<string, CategoryType[]>();
+  for (const category of serialized) {
+    if (!category.parentId) continue;
+    const siblings = childrenByParent.get(category.parentId) ?? [];
+    siblings.push(category);
+    childrenByParent.set(category.parentId, siblings);
+  }
+
+  return serialized
+    .filter((category) => !category.parentId)
+    .map((superCategory) => {
+      const children = childrenByParent.get(superCategory.id) ?? [];
+      const total = children.reduce((sum, child) => sum + (child.productCount ?? 0), 0);
+      return {
+        ...superCategory,
+        productCount: superCategory.productCount || total,
+        children: children.map((child) => ({
+          ...child,
+          productCount: child.productCount ?? 0,
+        })),
+      };
+    });
+}
+
 export async function getInStockCategories(): Promise<CategoryType[]> {
   cacheLife("minutes");
   cacheTag("categories");
 
   await connectToDatabase();
   const [categories, counts] = await Promise.all([
-    Category.find(PUBLIC_CATEGORY).sort({ order: 1 }).lean(),
+    Category.find(PUBLIC_CATEGORY).sort({ order: 1 }).populate("parent", "slug").lean(),
     publicInStockProductCounts(),
   ]);
 
@@ -225,8 +269,18 @@ export async function getCategoryBySlug(slug: string): Promise<CategoryType | nu
   const category = await Category.findOne({ slug, ...PUBLIC_CATEGORY }).lean();
   if (!category) return null;
 
-  const count = await Product.countDocuments({ category: category._id, ...PUBLIC_PRODUCT });
-  return serializeCategory(category, count);
+  const [count, childDocs] = await Promise.all([
+    Product.countDocuments({ category: category._id, ...PUBLIC_PRODUCT }),
+    Category.find({ parent: category._id, ...PUBLIC_CATEGORY }).sort({ order: 1, name: 1 }).lean(),
+  ]);
+
+  const serialized = serializeCategory(category, count);
+  if (!childDocs.length) return serialized;
+
+  return {
+    ...serialized,
+    children: childDocs.map((child) => serializeCategory(child)),
+  };
 }
 
 export async function getBestSellingProducts(productIds: string[] = []): Promise<ProductType[]> {
@@ -401,6 +455,40 @@ export async function getDynamicBestSellingProducts(
   }
 
   return combined.slice(0, limit).map((product) => withPricing(serializeProduct(product as never), context));
+}
+
+/**
+ * Dynamic best sellers restricted to the Solar System tree (the Best Selling
+ * section's left column is solar-branded, so its initial card pool must be
+ * solar too, and keep rotating on every request).
+ */
+export async function getDynamicSolarSystemBestSellers(
+  limit = HOME_PRODUCT_LIMIT,
+): Promise<ProductType[]> {
+  unstable_noStore();
+  cacheTag("products", "dynamic-bestseller-solar");
+
+  await connectToDatabase();
+  const context = await storefrontPricingContext();
+
+  const solarSuper = await Category.findOne({ slug: "solar-system" }).select("_id").lean();
+  const childIds = await Category.find({ parent: solarSuper?._id ?? null }).select("_id").lean();
+  const solarCategoryIds = [solarSuper?._id, ...childIds.map((child) => child._id)].filter(
+    (id): id is Types.ObjectId => Boolean(id),
+  );
+  if (!solarCategoryIds.length) return [];
+
+  // Solar hardware is expensive and stock-seeded at 50, so the catalogue-wide
+  // price tiers would only return a couple of picks. Draw straight from the
+  // Solar System tree instead so the six-card pool is always full.
+  const products = await Product.aggregate<ProductDocument>([
+    { $match: { ...PUBLIC_PRODUCT, category: { $in: solarCategoryIds }, stock: { $gt: 0 } } },
+    { $sample: { size: limit } },
+    { $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" } },
+    { $unwind: "$category" },
+  ]).exec();
+
+  return products.map((product) => withPricing(serializeProduct(product as never), context));
 }
 
 /**
@@ -716,7 +804,14 @@ export async function getProductsByCategorySlug(slug: string): Promise<ProductTy
   const category = await Category.findOne({ slug, ...PUBLIC_CATEGORY }).select("_id").lean();
   if (!category) return [];
 
-  const products = await Product.find({ category: category._id, ...PUBLIC_PRODUCT })
+  // Super categories carry no products directly: gather the subcategories so
+  // /category/electronics lists everything filed underneath it.
+  const childIds = await Category.find({ parent: category._id, ...PUBLIC_CATEGORY })
+    .select("_id")
+    .lean();
+  const categoryIds = [category._id, ...childIds.map((child) => child._id)];
+
+  const products = await Product.find({ category: { $in: categoryIds }, ...PUBLIC_PRODUCT })
     .sort({ createdAt: 1 })
     .populate("category")
     .lean();
@@ -724,13 +819,30 @@ export async function getProductsByCategorySlug(slug: string): Promise<ProductTy
   return products.map((product) => withPricing(serializeProduct(product as never), context));
 }
 
-export async function searchProducts(query: string): Promise<ProductType[]> {
+export async function searchProducts(
+  query: string,
+  options: { categoryIn?: string[]; categoryNin?: string[] } = {},
+): Promise<ProductType[]> {
   cacheLife("minutes");
   cacheTag("products");
 
   await connectToDatabase();
   const context = await storefrontPricingContext();
   const trimmed = query.trim();
+
+  // Department filtering happens in the database, before the result cap:
+  // filtering 48 alphabetical matches afterwards would empty one department.
+  // The caller passes category ids resolved from the (already loaded) tree so
+  // this cached function performs no extra round trips.
+  const toIds = (values: string[] | undefined): Types.ObjectId[] =>
+    (values ?? []).filter(isValidObjectId).map((value) => new Types.ObjectId(value));
+  const categoryIn = toIds(options.categoryIn);
+  const categoryNin = toIds(options.categoryNin);
+  const departmentFilter: QueryFilter<ProductDocument> | undefined = categoryIn.length
+    ? { category: { $in: categoryIn } }
+    : categoryNin.length
+      ? { category: { $nin: categoryNin } }
+      : undefined;
   const matchingCategories = trimmed
     ? await Category.find({
         ...PUBLIC_CATEGORY,
@@ -755,9 +867,12 @@ export async function searchProducts(query: string): Promise<ProductType[]> {
     });
   }
 
-  const filter: QueryFilter<ProductDocument> = trimmed
+  const base: QueryFilter<ProductDocument> = trimmed
     ? { $and: [PUBLIC_PRODUCT, { $or: searchConditions }] }
-    : PUBLIC_PRODUCT;
+    : { ...PUBLIC_PRODUCT };
+  const filter: QueryFilter<ProductDocument> = departmentFilter
+    ? { ...base, ...departmentFilter }
+    : base;
 
   const products = await Product.find(filter)
     .sort({ bestSellerOrder: 1, name: 1 })

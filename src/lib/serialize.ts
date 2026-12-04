@@ -31,6 +31,10 @@ export function serializeCategory(category: LeanCategory, productCount?: number)
     seoDescription: category.seoDescription ?? "",
     noindex: category.noindex ?? false,
     googleProductCategory: category.googleProductCategory ?? "",
+    parentId: category.parent ? category.parent.toString() : null,
+    // Super category slug ("electronics" / "solar-system") when the parent is
+    // populated; null for the super categories themselves.
+    parentSlug: (category.parent as unknown as { slug?: string } | null)?.slug ?? null,
     updatedAt: (category.updatedAt ?? new Date()).toISOString(),
     ...(typeof productCount === "number" ? { productCount } : {}),
   };

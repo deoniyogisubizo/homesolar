@@ -1,4 +1,4 @@
-import type { Permission } from "@/lib/admin/permissions";
+import type { AdminRole, Permission } from "@/lib/admin/permissions";
 
 export type AdminNavItem = {
   label: string;
@@ -8,26 +8,61 @@ export type AdminNavItem = {
   exact?: boolean;
 };
 
+export type AdminSide = "shop" | "developer";
+
+export const SIDE_LABELS: Record<AdminSide, string> = {
+  shop: "Shop Management",
+  developer: "Developer & Design",
+};
+
 export type AdminNavGroup = {
   label: string;
+  /** Which half of the admin panel this group belongs to. */
+  side: AdminSide;
   items: AdminNavItem[];
 };
 
+const SIDE_ACCESS: Record<AdminRole, Array<AdminSide | "both">> = {
+  owner: ["both"],
+  developer: ["developer"],
+  shop_admin: ["shop"],
+  // Legacy accounts keep seeing both halves, filtered further by permission.
+  admin: ["both"],
+  editor: ["both"],
+  support: ["shop"],
+};
+
+/** True when a role is allowed to see the given half of the sidebar. */
+export function canSeeSide(role: AdminRole, side: AdminSide): boolean {
+  const access = SIDE_ACCESS[role];
+  return access.includes("both") || access.includes(side);
+}
+
 export const ADMIN_NAV: AdminNavGroup[] = [
+  // ---------------------------------------------------------------- shopkeeper
   {
+    side: "shop",
     label: "Overview",
     items: [{ label: "Dashboard", href: "/admin", icon: "gauge", permission: "dashboard:read", exact: true }],
   },
   {
+    side: "shop",
     label: "Sales",
     items: [
       { label: "Orders", href: "/admin/orders", icon: "receipt", permission: "orders:read" },
       { label: "Customers", href: "/admin/customers", icon: "users", permission: "customers:read" },
+    ],
+  },
+  {
+    side: "shop",
+    label: "Promotions",
+    items: [
       { label: "Campaigns", href: "/admin/discounts/campaigns", icon: "megaphone", permission: "campaigns:read" },
       { label: "Coupons", href: "/admin/discounts/coupons", icon: "tag", permission: "coupons:read" },
     ],
   },
   {
+    side: "shop",
     label: "Catalog",
     items: [
       { label: "Products", href: "/admin/products", icon: "package", permission: "products:read" },
@@ -37,7 +72,33 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     ],
   },
   {
-    label: "Storefront",
+    side: "shop",
+    label: "Reports",
+    items: [{ label: "Reports", href: "/admin/reports", icon: "bar-chart", permission: "reports:read" }],
+  },
+  {
+    side: "shop",
+    label: "Shop Settings",
+    items: [
+      { label: "Contact and social", href: "/admin/settings/contact", icon: "phone", permission: "contact:read" },
+      {
+        label: "Checkout and WhatsApp",
+        href: "/admin/settings/whatsapp",
+        icon: "message-square",
+        permission: "contact:read",
+      },
+      {
+        label: "Shipping and payments",
+        href: "/admin/settings/shipping",
+        icon: "truck",
+        permission: "shipping:read",
+      },
+    ],
+  },
+  // ----------------------------------------------------------------- developer
+  {
+    side: "developer",
+    label: "Design & Layout",
     items: [
       { label: "Homepage", href: "/admin/storefront/homepage", icon: "layout", permission: "homepage:read" },
       { label: "Navigation", href: "/admin/storefront/navigation", icon: "menu", permission: "navigation:read" },
@@ -47,28 +108,10 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     ],
   },
   {
-    label: "Marketing",
-    items: [
-      { label: "Newsletter", href: "/admin/newsletter", icon: "send", permission: "newsletter:read" },
-      { label: "Email templates", href: "/admin/emails", icon: "mail", permission: "emails:read" },
-      { label: "Messages", href: "/admin/messages", icon: "message-square", permission: "messages:read" },
-    ],
-  },
-  {
-    label: "Reports",
-    items: [{ label: "Reports", href: "/admin/reports", icon: "bar-chart", permission: "reports:read" }],
-  },
-  {
-    label: "Settings",
+    side: "developer",
+    label: "System Settings",
     items: [
       { label: "General", href: "/admin/settings/general", icon: "settings", permission: "settings:read" },
-      { label: "Contact and social", href: "/admin/settings/contact", icon: "phone", permission: "contact:read" },
-      {
-        label: "Checkout and WhatsApp",
-        href: "/admin/settings/whatsapp",
-        icon: "message-square",
-        permission: "contact:read",
-      },
       {
         label: "Invoices and delivery",
         href: "/admin/settings/invoices",
@@ -87,15 +130,22 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         icon: "bell",
         permission: "notifications:read",
       },
-      {
-        label: "Shipping and payments",
-        href: "/admin/settings/shipping",
-        icon: "truck",
-        permission: "shipping:read",
-      },
       { label: "Email", href: "/admin/settings/email", icon: "at-sign", permission: "smtp:read" },
+    ],
+  },
+  {
+    side: "developer",
+    label: "SEO & Performance",
+    items: [
       { label: "SEO", href: "/admin/settings/seo", icon: "search", permission: "seo:read" },
       { label: "SEO Health", href: "/admin/seo-health", icon: "gauge", permission: "seo:read" },
+      { label: "Performance", href: "/admin/performance", icon: "activity", permission: "dashboard:read" },
+    ],
+  },
+  {
+    side: "developer",
+    label: "Access",
+    items: [
       { label: "Users and roles", href: "/admin/users", icon: "shield", permission: "users:read" },
       { label: "Audit log", href: "/admin/audit", icon: "history", permission: "audit:read" },
     ],

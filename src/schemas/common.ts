@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ADMIN_ROLES } from "@/lib/admin/permissions";
+import { ASSIGNABLE_ADMIN_ROLES } from "@/lib/admin/permissions";
 
 const optionalText = (max: number) => z.string().trim().max(max).default("");
 
@@ -81,7 +81,7 @@ export const seoSchema = z.object({
   seoDescription: optionalText(320),
 });
 
-export const userRoleSchema = z.enum(ADMIN_ROLES);
+export const userRoleSchema = z.enum(ASSIGNABLE_ADMIN_ROLES);
 
 export const addressSchema = z.object({
   label: optionalText(40),

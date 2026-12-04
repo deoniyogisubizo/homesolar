@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { IBM_Plex_Sans } from "next/font/google";
 import { getSetting } from "@/lib/admin/settings";
 import { getSiteUrl } from "@/lib/site";
-import { AuthProvider } from "@/components/auth/AuthProvider";
 import RouteProgress from "@/components/RouteProgress";
 import "./globals.css";
 
@@ -55,7 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={ibmPlexSans.variable}>
       <body className="flex min-h-screen flex-col bg-white font-sans text-ink antialiased">
         <RouteProgress />
-        <AuthProvider>{children}</AuthProvider>
+        {children}
       </body>
     </html>
   );
