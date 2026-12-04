@@ -76,10 +76,10 @@ export function ProductCardBuyRow({
         type="button"
         onClick={buyNow}
         disabled={outOfStock}
-        className="flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-none border-0 bg-[#F59E0B] px-0 text-center text-[13px] font-semibold leading-[1.15] text-[#0B1F3A] opacity-90 transition-colors hover:bg-[#D97706] active:bg-[#D97706] disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[3px] border border-black bg-transparent px-2 text-center text-[15px] font-semibold leading-[1.15] text-black opacity-80 transition-colors duration-150 hover:border-[#F59E0B] hover:bg-[#F59E0B] hover:text-[#0B1F3A] active:border-[#B45309] active:bg-[#D97706] active:text-[#0B1F3A] disabled:cursor-not-allowed disabled:opacity-50"
       >
         <i className="fa-graphite fa-thin fa-bag-shopping" aria-hidden="true">
-          <ShoppingBag className="block h-[14px] w-[14px]" strokeWidth={1.2} />
+          <ShoppingBag className="block h-[17px] w-[17px]" strokeWidth={1.2} />
         </i>
         Buy now
       </button>
@@ -88,7 +88,7 @@ export function ProductCardBuyRow({
         onClick={addToCart}
         disabled={outOfStock}
         aria-label="Add to cart"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-none border-2 border-[#1D4ED8] bg-white text-[#1D4ED8] opacity-90 transition-colors hover:bg-[#1D4ED8] hover:text-white active:bg-[#1D4ED8] active:text-white disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border-2 border-[#B45309] bg-[#D97706] text-white transition-colors duration-150 hover:bg-[#F59E0B] active:bg-[#B45309] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {status === "added" ? (
           <Check className="h-[18px] w-[18px]" strokeWidth={2} />

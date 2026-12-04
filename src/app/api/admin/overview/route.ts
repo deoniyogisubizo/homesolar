@@ -1,10 +1,100 @@
 import { connectToDatabase } from "@/lib/mongodb";
+import { Category } from "@/models/Category";
+import type { CategoryDocument } from "@/models/Category";
 import { Order } from "@/models/Order";
 import { Product } from "@/models/Product";
 import { Customer } from "@/models/Customer";
 import { getSetting } from "@/lib/admin/settings";
-import { REVENUE_STATUSES } from "@/lib/admin/order-status";
+import { REVENUE_STATUSES, type OrderStatus } from "@/lib/admin/order-status";
 import { getOrderReportMetrics } from "@/lib/admin/report-data";
+
+/** Products count as "in stock" only when they are published and hold units. */
+const CATALOGUE_FILTER = { publishStatus: { $nin: ["draft", "archived"] } } as const;
+
+/** Total published products that currently have stock. */
+async function getInStockTotal() {
+  return Product.countDocuments({ ...CATALOGUE_FILTER, stock: { $gt: 0 } });
+}
+
+/**
+ * Product cardinality per super category (Electronics, Solar System).
+ * Products sit on leaf categories, so each leaf is attributed to the super
+ * category at the top of its parent chain before being summed.
+ */
+async function getSuperCategoryCounts() {
+  const [categories, perCategory] = await Promise.all([
+    Category.find({})
+      .select("name slug parent active")
+      .lean()
+      .then((rows) => rows as Array<CategoryDocument & { _id: unknown }>),
+    Product.aggregate<{
+      _id: string;
+      products: number;
+      units: number;
+      inStock: number;
+      lowStock: number;
+    }>([
+      { $match: CATALOGUE_FILTER },
+      {
+        $group: {
+          _id: "$category",
+          products: { $sum: 1 },
+          units: { $sum: "$stock" },
+          inStock: { $sum: { $cond: [{ $gt: ["$stock", 0] }, 1, 0] } },
+          lowStock: { $sum: { $cond: [{ $lt: ["$stock", 10] }, 1, 0] } },
+        },
+      },
+    ]),
+  ]);
+
+  const byId = new Map(categories.map((category) => [String(category._id), category]));
+  const rootOf = (id: string): { id: string; name: string; slug: string } | null => {
+    let current = byId.get(id) ?? null;
+    for (let depth = 0; current && depth < 10; depth += 1) {
+      const parentId = current.parent ? String(current.parent) : null;
+      if (!parentId) {
+        return { id: String(current._id), name: current.name, slug: current.slug };
+      }
+      current = byId.get(parentId) ?? null;
+    }
+    return null;
+  };
+
+  const counts = new Map<string, { id: string; name: string; slug: string; products: number; units: number; inStock: number; lowStock: number }>();
+  for (const entry of perCategory) {
+    const root = rootOf(entry._id);
+    if (!root) continue;
+    const bucket =
+      counts.get(root.id) ??
+      { ...root, products: 0, units: 0, inStock: 0, lowStock: 0 };
+    bucket.products += entry.products;
+    bucket.units += entry.units;
+    bucket.inStock += entry.inStock;
+    bucket.lowStock += entry.lowStock;
+    counts.set(root.id, bucket);
+  }
+
+  return [...counts.values()].sort((a, b) => b.products - a.products);
+}
+
+/** The lowest-stocked published products, for the low-stock alert. */
+async function getLowStockProducts(limit = 6) {
+  return Product.aggregate<{ _id: string; name: string; slug: string; stock: number; category: string }>([
+    { $match: { ...CATALOGUE_FILTER, stock: { $lt: 10 } } },
+    { $sort: { stock: 1, name: 1 } },
+    { $limit: limit },
+    {
+      $lookup: {
+        from: "categories",
+        localField: "category",
+        foreignField: "_id",
+        as: "category",
+      },
+    },
+    { $unwind: { path: "$category", preserveNullAndEmptyArrays: true } },
+    { $project: { _id: 1, name: 1, slug: 1, stock: 1, category: { $ifNull: ["$category.name", ""] } } },
+  ]);
+}
 
 async function getInventorySummary() {
   const summary = await Product.aggregate<{
@@ -82,11 +172,15 @@ export async function GET(request: Request) {
     ]);
     const customersChange = prevNewCustomers > 0 ? ((newCustomers - prevNewCustomers) / prevNewCustomers) * 100 : 0;
 
-    const [newsletterSubs, prevNewsletterSubs, inventorySummary] = await Promise.all([
-      Order.countDocuments({ createdAt: { $gte: from, $lte: to }, "customer.email": { $ne: "" } }),
-      Order.countDocuments({ createdAt: { $gte: prevFrom, $lte: prevTo }, "customer.email": { $ne: "" } }),
-      getInventorySummary(),
-    ]);
+    const [newsletterSubs, prevNewsletterSubs, inventorySummary, inStockTotal, superCategoryCounts, lowStockProducts] =
+      await Promise.all([
+        Order.countDocuments({ createdAt: { $gte: from, $lte: to }, "customer.email": { $ne: "" } }),
+        Order.countDocuments({ createdAt: { $gte: prevFrom, $lte: prevTo }, "customer.email": { $ne: "" } }),
+        getInventorySummary(),
+        getInStockTotal(),
+        getSuperCategoryCounts(),
+        getLowStockProducts(),
+      ]);
     const newsletterChange = prevNewsletterSubs > 0 ? ((newsletterSubs - prevNewsletterSubs) / prevNewsletterSubs) * 100 : 0;
 
     const salesOverTime = await Order.aggregate([
@@ -168,6 +262,13 @@ export async function GET(request: Request) {
       { $sort: { revenue: -1 } },
     ]);
 
+    // Orders still open (anything not delivered and not cancelled) against
+    // delivered ones, for the orders panel.
+    const OPEN_STATUSES: OrderStatus[] = ["new", "contacted", "confirmed", "processing", "out_for_delivery"];
+    const ordersByStatusMap = new Map(ordersByStatus.map((entry) => [entry.status, entry.count]));
+    const pendingOrders = OPEN_STATUSES.reduce((total, status) => total + (ordersByStatusMap.get(status) ?? 0), 0);
+    const deliveredOrders = ordersByStatusMap.get("delivered") ?? 0;
+
     return Response.json({
       ok: true,
       revenue,
@@ -184,6 +285,17 @@ export async function GET(request: Request) {
       stockValue: inventorySummary.value,
       lowStockCount: inventorySummary.low,
       outOfStockCount: inventorySummary.out,
+      inStockTotal,
+      superCategoryCounts,
+      lowStockProducts: lowStockProducts.map((product) => ({
+        id: String(product._id),
+        name: product.name,
+        slug: product.slug,
+        stock: product.stock,
+        category: product.category,
+      })),
+      pendingOrders,
+      deliveredOrders,
       salesOverTime,
       ordersByStatus,
       topProducts,

@@ -45,8 +45,9 @@ export function PriceRange({
 }
 
 /**
- * Price tag used on product cards: a 5px-rounded container split into two
- * columns, the amount first on the left and the currency label on the right.
+ * Price tag used on product cards. Deliberately not a boxed widget: the
+ * currency sits as a small muted label and the amount carries the weight,
+ * with tabular numerals so prices line up across a product grid.
  */
 export function PriceTag({
   price,
@@ -69,17 +70,16 @@ export function PriceTag({
     : formatMoney(minimum, decimals);
 
   return (
-    <div
-      className={`inline-grid h-9 w-full min-w-0 grid-cols-[58%_42%] items-stretch overflow-hidden rounded-[5px] bg-tile sm:h-10 sm:w-[180px] sm:max-w-full ${className ?? ""}`}
+    <span
+      className={`inline-flex min-w-0 max-w-full items-baseline justify-center gap-1.5 ${className ?? ""}`}
       data-testid={testId}
     >
-      {/* The amount leads, the currency label sits at the right. */}
-      <span className="flex h-full min-w-0 items-center justify-center bg-white px-1 text-[12px] font-extrabold leading-none text-brand sm:px-2 sm:text-[15px]">
-        <span className="truncate">{amount}</span>
-      </span>
-      <span className="flex h-full min-w-0 items-center justify-center px-0.5 text-[9px] font-bold uppercase tracking-[0.06em] text-brand sm:px-2 sm:text-[11px] sm:tracking-[0.1em]">
+      <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.1em] text-muted sm:text-[11px]">
         {currency}
       </span>
-    </div>
+      <span className="truncate text-[17px] font-bold leading-none tabular-nums text-ink sm:text-[19px]">
+        {amount}
+      </span>
+    </span>
   );
 }
