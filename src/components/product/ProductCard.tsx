@@ -50,7 +50,7 @@ export function ProductCard({
 
   if (small) {
     return (
-      <article className="group relative flex h-full flex-col overflow-hidden rounded-[5px] border border-line bg-white transition-all duration-150 hover:border-brand/40 hover:shadow-[0_8px_20px_rgba(29,78,216,0.12)] focus-within:border-brand/40">
+      <article className="group relative flex h-full flex-col overflow-hidden rounded-[5px] border border-line bg-white transition-all duration-150 pointer-fine:hover:border-brand/40 pointer-fine:hover:shadow-[0_8px_20px_rgba(29,78,216,0.12)] focus-within:border-brand/40">
         <Link
           href={`/product/${product.slug}`}
           aria-label={title}
@@ -72,7 +72,7 @@ export function ProductCard({
           {categoryName ? (
             <p className="truncate text-[9px] font-bold uppercase tracking-[0.08em] text-muted">
               {categoryHref ? (
-                <Link href={categoryHref} className="transition-colors hover:text-brand">
+                <Link href={categoryHref} className="transition-colors pointer-fine:hover:text-brand">
                   {categoryName}
                 </Link>
               ) : (
@@ -82,7 +82,7 @@ export function ProductCard({
           ) : null}
 
           <Link href={`/product/${product.slug}`} className="mt-1 block">
-            <h3 className={`line-clamp-2 min-h-[2.4em] font-semibold! tracking-[0.01em]! text-navy transition-colors group-hover:text-brand ${titleSizeClass}`}>
+            <h3 className={`line-clamp-2 min-h-[2.4em] font-semibold! tracking-[0.01em]! text-navy transition-colors pointer-fine:group-hover:text-brand ${titleSizeClass}`}>
               {title}
             </h3>
           </Link>
@@ -105,7 +105,7 @@ export function ProductCard({
   }
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-[5px] border border-line bg-white transition-all duration-150 hover:border-brand/40 hover:shadow-[0_10px_26px_rgba(29,78,216,0.13)] focus-within:border-brand/40 focus-within:shadow-[0_10px_26px_rgba(29,78,216,0.13)]">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-[5px] border border-line bg-white transition-all duration-150 pointer-fine:hover:border-brand/40 pointer-fine:hover:shadow-[0_10px_26px_rgba(29,78,216,0.13)] focus-within:border-brand/40 focus-within:shadow-[0_10px_26px_rgba(29,78,216,0.13)]">
       <div className="relative shrink-0">
         <Link
           href={`/product/${product.slug}`}
@@ -126,7 +126,7 @@ export function ProductCard({
           {categoryName ? (
             <p className="min-w-0 flex-1 truncate text-center text-[11px]! font-bold! tracking-[0.04em]! text-muted">
               {categoryHref ? (
-                <Link href={categoryHref} className="transition-colors hover:text-brand">
+                <Link href={categoryHref} className="transition-colors pointer-fine:hover:text-brand">
                   {categoryName}
                 </Link>
               ) : (
@@ -141,7 +141,7 @@ export function ProductCard({
         <Link href={`/product/${product.slug}`} className="mt-2 block text-center">
           {/* `!` marks: globals.css styles h3/p outside any @layer, so those
               unlayered rules would otherwise win over these utilities. */}
-          <h3 className={`truncate ${titleSizeClass} font-semibold! tracking-[0.01em]! text-navy transition-colors group-hover:text-brand`}>
+          <h3 className={`truncate ${titleSizeClass} font-semibold! tracking-[0.01em]! text-navy transition-colors pointer-fine:group-hover:text-brand`}>
             <span className="capitalize">{title}</span>
           </h3>
         </Link>

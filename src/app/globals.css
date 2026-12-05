@@ -422,6 +422,30 @@ small {
   }
 }
 
+/* Mobile hero: the copy card rises over the banner's bottom edge when a
+   slide becomes active, and the staggered children follow hero-copy-in. */
+@keyframes hero-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Slow drift on the active banner image; disabled under
+   prefers-reduced-motion and on the quiet desktop-free paths. */
+@keyframes hero-ken-burns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+
 /* category card "view all" link hover */
 .category-view-all:hover {
   color: var(--color-gold);

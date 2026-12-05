@@ -19,7 +19,9 @@ export const ctaSchema = z.object({
 });
 
 export const contentSocialSchema = z.object({
-  platform: z.enum(["facebook", "instagram", "twitter", "linkedin", "youtube"]),
+  // WhatsApp is a first-class contact channel for this shop (it is already in
+  // the footer defaults and the hero social rail), so it belongs here too.
+  platform: z.enum(["facebook", "instagram", "twitter", "linkedin", "youtube", "whatsapp"]),
   label: required(40),
   href: hrefSchema,
 });

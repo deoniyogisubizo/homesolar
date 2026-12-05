@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ArrowRight, ChevronDown, Search, SlidersHorizontal, UserRound } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ArrowRight, ChevronDown, ChevronLeft, Search, SlidersHorizontal, UserRound } from "lucide-react";
 import { CurrencySelector } from "@/components/currency/CurrencySelector";
 import { HeaderCounts } from "@/components/layout/HeaderCounts";
 import { MobileMenu } from "@/components/layout/MobileMenu";
@@ -28,6 +28,7 @@ export function Header({
 }) {
   const { header } = content;
   const pathname = usePathname();
+  const router = useRouter();
   const isProductPage = pathname?.startsWith("/product/") ?? false;
   const isSearchPage = pathname === "/search" || (pathname?.startsWith("/search/") ?? false);
   const hideNav = isProductPage || isSearchPage;
@@ -35,6 +36,9 @@ export function Header({
   // "All" everywhere else.
   const activeCategorySlug = pathname?.startsWith("/category/") ? pathname.split("/")[2] : null;
   const categoryRail = mobileCategories ?? categories;
+  // Away from the homepage the mobile/tablet chrome collapses to two rows:
+  // the top bar plus one compact row (back, search, filter).
+  const isCompactNav = pathname !== "/";
   const [navVisible, setNavVisible] = useState(true);
   const lastScrollY = useRef(0);
 
@@ -60,6 +64,49 @@ export function Header({
       <TopBar contact={contact} />
 
       <div className="container-page lg:hidden">
+        {isCompactNav ? (
+          /* Inner pages: one compact row — back, search, filter. The logo,
+             hamburger and category rail belong to the homepage only, and the
+             cart lives in the fixed bottom bar. */
+          <div className="flex h-[60px] items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                window.history.length > 1 ? router.back() : router.push("/")
+              }
+              aria-label="Go back"
+              className="flex h-10 w-10 shrink-0 touch-manipulation items-center justify-center rounded-[6px] border border-line text-navy transition-colors hover:border-navy"
+            >
+              <ChevronLeft className="h-5 w-5" strokeWidth={1.8} />
+            </button>
+
+            {header.searchEnabled ? (
+              <form action="/search" className="relative min-w-0 flex-1">
+                <Search
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-navy"
+                  strokeWidth={2.1}
+                />
+                <input
+                  type="search"
+                  name="q"
+                  aria-label={header.searchPlaceholder}
+                  placeholder={header.searchPlaceholder}
+                  className="h-11 w-full rounded-[6px] border border-line bg-white pl-10 pr-12 text-[13px] font-semibold text-ink outline-none transition-colors placeholder:font-semibold placeholder:text-muted focus:border-brand"
+                />
+                <Link
+                  href="/search"
+                  aria-label="Filter products"
+                  className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-navy transition-colors hover:bg-tile"
+                >
+                  <SlidersHorizontal className="h-[18px] w-[18px]" strokeWidth={1.8} />
+                </Link>
+              </form>
+            ) : (
+              <div className="flex-1" />
+            )}
+          </div>
+        ) : (
+          <>
         <div className="grid h-[86px] grid-cols-[1fr_auto_1fr] items-center gap-3 sm:h-[94px]">
           <div className="flex min-w-0 items-center justify-start">
             <MobileMenu header={header} categories={categories} />
@@ -160,6 +207,8 @@ export function Header({
         ) : null}
 
         <div className="h-3" />
+          </>
+        )}
       </div>
 
       <div className={`container-page hidden lg:grid lg:grid-cols-1 lg:grid-rows-[auto_auto] transition-all duration-300 ease-out`}>

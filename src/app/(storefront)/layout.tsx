@@ -2,6 +2,7 @@ import { CurrencyProvider } from "@/components/currency/CurrencyProvider";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { FloatingSocialIcons, MobileSocialRow } from "@/components/layout/FloatingSocialIcons";
+import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { ServiceWorkerRegister } from "@/components/layout/ServiceWorkerRegister";
 import { WebVitals } from "@/components/layout/WebVitals";
 import { getSetting } from "@/lib/admin/settings";
@@ -82,6 +83,11 @@ export default async function StorefrontLayout({ children }: { children: React.R
         brand={{ name: general.storeName, logo: general.logoLight || general.logo }}
       />
       <FloatingSocialIcons socials={content.footer?.socials ?? content.hero?.socials ?? []} />
+
+      {/* Fixed mobile bottom bar, plus a spacer so the bar never covers the
+          footer's last row when the page is scrolled all the way down. */}
+      <div className="h-[calc(76px+env(safe-area-inset-bottom))] lg:hidden" aria-hidden="true" />
+      <MobileBottomNav />
     </CurrencyProvider>
   );
 }

@@ -20,7 +20,7 @@ export function MarketplaceShowcase({ data }: { data: MarketplaceShowcaseData })
         <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[8px] bg-tile px-4 py-2.5">
           <p className="text-[13px] font-bold tracking-[-0.01em] text-ink">{data.topBar.title}</p>
           {data.topBar.links.length ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <div className="hidden flex-wrap items-center gap-x-4 gap-y-1 md:flex">
               {data.topBar.links.map((link, position) => (
                 <span key={link.label} className="flex items-center gap-4">
                   {position > 0 ? <span className="h-3 w-px bg-line" aria-hidden="true" /> : null}
@@ -59,8 +59,9 @@ export function MarketplaceShowcase({ data }: { data: MarketplaceShowcaseData })
           ))}
         </div>
 
-        {/* 3 — promo carousel: second on mobile, last column from `md` up. */}
-        <div className="order-2 md:order-none">
+        {/* 3 — promo carousel: last column from `md` up. Phones skip it: the promo
+            card is lazy-loaded, so the hidden variant costs them no image. */}
+        <div className="order-2 hidden md:order-none md:block">
           <PromoCarousel slides={data.promoSlides} quickActions={data.quickActions} />
         </div>
       </div>

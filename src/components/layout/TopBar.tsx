@@ -14,7 +14,9 @@ export function TopBar({ contact }: TopBarProps) {
   const [mobileStage, setMobileStage] = useState(0);
 
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 639px)");
+    // Mobile/tablet (<lg) rotate through the contact details one at a time;
+    // desktop (lg+) shows the full row.
+    const mq = window.matchMedia("(max-width: 1023px)");
     const update = () => setIsMobile(mq.matches);
     update();
     const listener = (event: MediaQueryListEvent) => setIsMobile(event.matches);

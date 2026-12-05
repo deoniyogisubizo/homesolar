@@ -545,7 +545,7 @@ export async function getDynamicInStockProducts(
     smallParts.length
       ? Product.aggregate<ProductDocument>([
           { $match: { ...PUBLIC_PRODUCT, category: { $in: smallParts }, stock: { $gt: 0 } } },
-          { $sample: { size: Math.min(EXPLORE_SMALL_PART_CAP, limit) } },
+          { $sample: { size: Math.min(SMALL_PART_RESULT_CAP, limit) } },
           {
             $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" },
           },
@@ -616,12 +616,11 @@ export async function getDynamicHeroProductsByCategory(): Promise<Record<string,
 }
 
 /**
- * Small-part products the Explore Products shelf carries at most.
- *
- * The shelf is the shop window, so it leads with the main hardware; component
- * parts stay browsable through search and their own category pages.
+ * How many small-part products a browse surface (Explore Products shelf, search
+ * results) carries at most. These surfaces lead with the main hardware;
+ * component parts stay fully browsable in their own category pages.
  */
-const EXPLORE_SMALL_PART_CAP = 10;
+const SMALL_PART_RESULT_CAP = 10;
 
 /** Main products in full, plus a fixed handful of small-part products. */
 async function exploreProductsPool() {
@@ -635,7 +634,7 @@ async function exploreProductsPool() {
       ? Product.find({ ...PUBLIC_PRODUCT, stock: { $gt: 0 }, category: { $in: smallParts } })
           .sort({ stock: -1, bestSellerOrder: 1 })
           .populate("category")
-          .limit(EXPLORE_SMALL_PART_CAP)
+          .limit(SMALL_PART_RESULT_CAP)
           .lean()
       : [],
   ]);
@@ -938,11 +937,34 @@ export async function searchProducts(
     ? { ...base, ...departmentFilter }
     : base;
 
-  const products = await Product.find(filter)
-    .sort({ bestSellerOrder: 1, name: 1 })
-    .limit(48)
-    .populate("category")
-    .lean();
+  // Search results lead with the main products: small-part categories are
+  // fetched as a separate capped slice, so accessories and other component
+  // parts cannot fill the whole result page. Their own category pages still
+  // list every product.
+  const smallParts = await smallPartCategoryIds();
+  const restrictSmallParts = (restrict: "exclude" | "only"): QueryFilter<ProductDocument> => {
+    if (!smallParts.length) return filter;
+    const condition: QueryFilter<ProductDocument> =
+      restrict === "exclude" ? { category: { $nin: smallParts } } : { category: { $in: smallParts } };
+    return { $and: [filter, condition] };
+  };
+
+  const [main, small] = await Promise.all([
+    Product.find(restrictSmallParts("exclude"))
+      .sort({ bestSellerOrder: 1, name: 1 })
+      .limit(48)
+      .populate("category")
+      .lean(),
+    smallParts.length
+      ? Product.find(restrictSmallParts("only"))
+          .sort({ bestSellerOrder: 1, name: 1 })
+          .limit(SMALL_PART_RESULT_CAP)
+          .populate("category")
+          .lean()
+      : [],
+  ]);
+
+  const products = [...main, ...small];
 
   return products.map((product) => withPricing(serializeProduct(product as never), context));
 }
