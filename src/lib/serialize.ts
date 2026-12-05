@@ -4,6 +4,7 @@ import type { CategoryDocument } from "@/models/Category";
 import type { ProductDocument } from "@/models/Product";
 import type { ReviewDocument } from "@/models/Review";
 import type { Product, ProductImage, Review } from "@/types";
+import { resolveProductImage } from "@/lib/product-image";
 
 type LeanCategory = CategoryDocument & { _id: Types.ObjectId };
 
@@ -66,8 +67,10 @@ export function serializeProduct(product: LeanProduct): Product {
     shortDescription: product.shortDescription,
     price: product.price,
     priceMax: product.priceMax ?? null,
-    image: product.image,
-    gallery: product.gallery?.length ? product.gallery : [product.image],
+    image: resolveProductImage(product.image),
+    gallery: product.gallery?.length
+      ? product.gallery.map(resolveProductImage)
+      : [resolveProductImage(product.image)],
     category: category
       ? {
           id: category._id.toString(),
@@ -130,16 +133,16 @@ export function serializeReview(review: LeanReview): Review {
 function normalizeImages(product: LeanProduct): ProductImage[] {
   if (product.images?.length) {
     return product.images.map((image) => ({
-      src: image.src,
-      thumbSrc: image.thumbSrc ?? null,
+      src: resolveProductImage(image.src),
+      thumbSrc: image.thumbSrc ? resolveProductImage(image.thumbSrc) : null,
       alt: image.alt || product.name,
     }));
   }
 
   const gallery = product.gallery?.length ? product.gallery : [product.image];
   return gallery.map((src, index) => ({
-    src,
-    thumbSrc: src,
+    src: resolveProductImage(src),
+    thumbSrc: resolveProductImage(src),
     alt: `${product.name}${index ? ` view ${index + 1}` : ""}`,
   }));
 }

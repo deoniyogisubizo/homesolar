@@ -2,8 +2,11 @@ import dotenv from "dotenv";
 import mongoose from "mongoose";
 import { Product } from "../src/models/Product";
 import { Category } from "../src/models/Category";
+import { PRODUCT_PLACEHOLDER_PATHS } from "../src/lib/product-image";
 
 dotenv.config({ path: ".env.local" });
+
+const PLACEHOLDERS: readonly string[] = PRODUCT_PLACEHOLDER_PATHS;
 
 async function main() {
   const uri = process.env.MONGODB_URI;
@@ -32,7 +35,7 @@ async function main() {
     let candidate = await Product.findOne({
       category: cat._id,
       publishStatus: "active",
-      "images.0.src": { $ne: "/images/products/component-placeholder.jpg" },
+      "images.0.src": { $nin: PLACEHOLDERS },
       price: { $gt: 1000 },
     })
       .sort({ price: -1, stock: -1 })
@@ -44,7 +47,7 @@ async function main() {
       candidate = await Product.findOne({
         category: cat._id,
         publishStatus: "active",
-        "images.0.src": { $ne: "/images/products/component-placeholder.jpg" },
+        "images.0.src": { $nin: PLACEHOLDERS },
       })
         .sort({ price: -1, stock: -1 })
         .select("_id name price stock images")
@@ -84,7 +87,7 @@ async function main() {
       
       featuredOrder++;
       await Product.findByIdAndUpdate(candidate._id, { featuredOrder });
-      console.log(`  ${featuredOrder}. ${candidate.name} (${cat.name}) - ${candidate.price} RWF ${candidate.images[0]?.src !== "/images/products/component-placeholder.jpg" ? "✓IMG" : ""}`);
+      console.log(`  ${featuredOrder}. ${candidate.name} (${cat.name}) - ${candidate.price} RWF ${!PLACEHOLDERS.includes(candidate.images[0]?.src ?? "") ? "✓IMG" : ""}`);
     }
   }
 
@@ -160,7 +163,7 @@ async function main() {
     .sort({ featuredOrder: 1 })
     .select("name featuredOrder price stock images");
   featured.forEach(p => {
-    const hasRealImg = p.images[0]?.src !== "/images/products/component-placeholder.jpg";
+    const hasRealImg = !PLACEHOLDERS.includes(p.images[0]?.src ?? "");
     console.log(`  ${p.featuredOrder}. ${p.name} - ${p.price} RWF - Stock: ${p.stock} ${hasRealImg ? "✓" : "✗IMG"}`);
   });
 

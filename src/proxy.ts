@@ -3,6 +3,7 @@ import { createAdminToken, verifyAdminToken } from "@/lib/admin/token";
 import { guardStorefrontSlug } from "@/lib/seo/storefront-guard";
 
 const COOKIE_NAME = "homesolar_admin";
+const PROMO_SLOT_COOKIE = "homesolar_promo_slot";
 const PUBLIC_PATHS = ["/admin/login", "/admin/forgot-password", "/admin/reset-password"];
 
 function canonicalHost() {
@@ -50,6 +51,24 @@ export async function proxy(request: NextRequest) {
         return NextResponse.rewrite(notFoundUrl, { status: 404 });
       }
     }
+    if (pathname === "/" && (request.method === "GET" || request.method === "HEAD")) {
+      // Rotate the homepage promo slot: returning visitors alternate between
+      // the marketplace showcase and the promo tiles. The choice is made here
+      // and handed to the page as a request header, which keeps the render
+      // pure (no randomness or clock reads during render).
+      const current = request.cookies.get(PROMO_SLOT_COOKIE)?.value;
+      const next = current === "marketplace" ? "promos" : "marketplace";
+      const requestHeaders = new Headers(request.headers);
+      requestHeaders.set("x-promo-slot", next);
+      const rotated = NextResponse.next({ request: { headers: requestHeaders } });
+      rotated.cookies.set(PROMO_SLOT_COOKIE, next, {
+        path: "/",
+        maxAge: 60 * 60 * 24 * 365,
+        sameSite: "lax",
+      });
+      return rotated;
+    }
+
     return NextResponse.next();
   }
 

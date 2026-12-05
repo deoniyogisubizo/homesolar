@@ -9,12 +9,13 @@ import { InventoryMovement } from "../src/models/InventoryMovement";
 import { Cart } from "../src/models/Cart";
 import { Wishlist } from "../src/models/Wishlist";
 import { Review } from "../src/models/Review";
+import { PRODUCT_PLACEHOLDER_IMAGE } from "../src/lib/product-image";
 
 dotenv.config({ path: ".env.local" });
 
 const EXCEL_PATH = "dataset/SHS_Website_Catalog_Images_Voltage_TemperatureFINAL.xlsx";
 const IMAGE_MAP_FILE = "generated-images/image-map.json";
-const PLACEHOLDER_IMAGE = "/images/products/component-placeholder.jpg";
+const PLACEHOLDER_IMAGE = PRODUCT_PLACEHOLDER_IMAGE;
 
 /** Cloudinary image map produced by scripts/upload-generated-images.mjs. */
 type ImageMap = {
@@ -93,8 +94,8 @@ function generateImage(imageUrl: string): string {
   if (imageUrl && imageUrl.trim() && (imageUrl.startsWith("http") || imageUrl.startsWith("/"))) {
     return imageUrl.trim();
   }
-  // Return placeholder based on category
-  return "/images/products/component-placeholder.jpg";
+  // No usable photo — the product keeps the shared "coming soon" tile.
+  return PLACEHOLDER_IMAGE;
 }
 
 async function main() {

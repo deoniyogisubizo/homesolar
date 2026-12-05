@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { HeroSideProduct } from "@/components/home/HeroSideProduct";
+import { isSmallPartCategorySlug } from "@/lib/catalog/small-parts";
 import type { Category, HeroProduct, SiteContentData } from "@/types";
 
 // Keep in sync with the hero-progress animation duration in globals.css.
@@ -37,6 +38,11 @@ export function Hero({
   categories: Category[];
   productsByCategory: Record<string, HeroProduct[]>;
 }) {
+  // Mobile is the "quiet" hero: shorter fades, no Ken Burns zoom, and only the
+  // Solar System department slide. Set after mount so hydration matches the
+  // server-rendered desktop slide set.
+  const [isMobile, setIsMobile] = useState(false);
+
   const slides = useMemo<HeroSlide[]>(() => {
     const first: HeroSlide = {
       key: "hero",
@@ -49,8 +55,15 @@ export function Hero({
       cta: hero.cta,
     };
 
+    // Desktop cycles through every shoppable category. Mobile keeps the
+    // carousel quiet: only the Solar System department slide rides along
+    // (the catalogue is solar-led, and the animation is reduced there).
+    // Small-part categories (accessories, resistors, ICs...) are not part of
+    // the rotation: the carousel shows the main product groups only.
     const categorySlides = categories
       .filter((category) => category.bannerImage || category.image)
+      .filter((category) => !isSmallPartCategorySlug(category.slug))
+      .filter((category) => !isMobile || category.slug === "solar-system")
       .map<HeroSlide>((category) => ({
         key: `category-${category.id}`,
         image: category.bannerImage || category.image,
@@ -65,7 +78,7 @@ export function Hero({
       }));
 
     return [first, ...categorySlides];
-  }, [hero, categories]);
+  }, [hero, categories, isMobile]);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -116,6 +129,17 @@ export function Hero({
     return () => query.removeEventListener("change", update);
   }, []);
 
+  // Mobile is the "quiet" hero: shorter fades, no Ken Burns zoom, and only the
+  // Solar System department slide. Set after mount so hydration matches the
+  // server-rendered desktop slide set.
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 1023px)");
+    const update = () => setIsMobile(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
   useEffect(() => {
     if (slides.length < 2 || paused || reducedMotion) return;
     const nextIndex = (activeIndex + 1) % slides.length;
@@ -161,7 +185,7 @@ export function Hero({
     >
       <div className="container-page">
         <div className="grid overflow-visible lg:grid-cols-[minmax(0,1fr)_437px] lg:gap-4">
-          <div className="relative h-[430px] overflow-hidden bg-navy lg:h-[514px]">
+          <div className="relative h-[300px] overflow-hidden rounded-2xl bg-navy sm:h-[360px] lg:h-[514px] lg:rounded-none">
             {slides.map((slide, index) => {
               const isActive = index === activeIndex;
               const Heading = index === 0 ? "h1" : "h2";
@@ -169,9 +193,11 @@ export function Hero({
               return (
                 <div
                   key={slide.key}
-                  className={`absolute inset-0 transition-[opacity,transform] duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isActive ? "z-10 scale-100 opacity-100" : "z-0 scale-[1.06] opacity-0"
-                  }`}
+                  className={`absolute inset-0 ${
+                    isMobile
+                      ? "transition-opacity duration-300 ease-out"
+                      : "transition-[opacity,transform] duration-[1100ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  } ${isActive ? "z-10 scale-100 opacity-100" : isMobile ? "z-0 opacity-0" : "z-0 scale-[1.06] opacity-0"}`}
                   aria-hidden={!isActive}
                   role="group"
                   aria-roledescription="slide"
@@ -183,31 +209,31 @@ export function Hero({
                     fill
                     priority={index === 0}
                     sizes="(min-width: 1440px) 890px, 65vw"
-                    className={`object-cover transition-transform duration-[6000ms] ease-out ${
-                      isActive && !reducedMotion ? "scale-[1.04]" : "scale-100"
-                    }`}
+                    className={`object-cover ${
+                      isMobile ? "" : "transition-transform duration-[6000ms] ease-out"
+                    } ${isActive && !reducedMotion && !isMobile ? "scale-[1.04]" : "scale-100"}`}
                   />
                   <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(11,31,58,0.06)_0%,rgba(11,31,58,0.16)_38%,rgba(11,31,58,0.54)_100%)]" />
 
                   <div
-                    className={`absolute inset-x-5 top-6 text-right text-white transition-all duration-700 sm:inset-x-auto sm:right-9 sm:top-[38px] sm:max-w-[520px] lg:right-10 lg:top-[42px] ${
+                    className={`absolute left-5 right-5 top-6 max-w-[520px] text-left text-white transition-all duration-700 lg:left-auto lg:right-10 lg:top-[42px] lg:text-right ${
                       isActive ? "translate-y-0 opacity-100 delay-150" : "translate-y-4 opacity-0"
                     }`}
                   >
-                    <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/90 sm:text-[12px]">
+                    <div className="text-[9px] font-medium uppercase tracking-[0.22em] text-white/90 sm:text-[11px] lg:text-[12px]">
                       {slide.eyebrow}
                     </div>
-                    <Heading className="mt-3 font-semibold leading-[1.04] tracking-[-0.03em]">
-                      <span className="text-[30px] sm:text-[40px] lg:text-[56px]">
+                    <Heading className="mt-2 font-semibold leading-[1.06] tracking-[-0.03em] lg:mt-3">
+                      <span className="text-[26px] sm:text-[36px] lg:text-[56px]">
                         {slide.titleStrong}
                         {slide.titleLight ? <span className="block font-light">{slide.titleLight}</span> : null}
                       </span>
                     </Heading>
                     <div
-                      className={`mt-4 line-clamp-3 max-w-[500px] font-light tracking-[-0.02em] text-white sm:mt-6 ${
+                      className={`mt-3 line-clamp-3 max-w-[500px] font-light tracking-[-0.02em] text-white sm:mt-5 lg:mt-6 ${
                         slide.categoryName
-                          ? "text-[15px] leading-6 sm:text-[18px] sm:leading-7 lg:text-[21px]"
-                          : "text-[18px] leading-7 sm:text-[24px] sm:leading-8 lg:text-[28px]"
+                          ? "text-[14px] leading-6 sm:text-[17px] sm:leading-7 lg:text-[21px]"
+                          : "text-[15px] leading-6 sm:text-[21px] sm:leading-8 lg:text-[28px]"
                       }`}
                     >
                       {slide.subtitle}
@@ -219,7 +245,7 @@ export function Hero({
                       onMouseLeave={resume}
                       onFocus={pause}
                       onBlur={resume}
-                      className="mt-5 inline-flex h-[42px] items-center justify-center gap-2 rounded-[5px] bg-[#D97706] px-6 text-[10px] font-semibold uppercase tracking-[0.16em] text-navy transition-colors hover:bg-amber-deep sm:mt-7 sm:h-[44px] sm:px-8 sm:text-[11px]"
+                      className="mt-4 inline-flex h-[40px] items-center justify-center gap-2 rounded-[6px] bg-[#D97706] px-6 text-[10px] font-semibold uppercase tracking-[0.16em] text-navy transition-colors hover:bg-amber-deep sm:mt-6 sm:h-[44px] sm:px-8 sm:text-[11px] lg:rounded-[5px]"
                     >
                       {slide.cta.label}
                       <ArrowRight className="h-3.5 w-3.5" />

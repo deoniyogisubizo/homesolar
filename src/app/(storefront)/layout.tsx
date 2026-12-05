@@ -6,14 +6,36 @@ import { ServiceWorkerRegister } from "@/components/layout/ServiceWorkerRegister
 import { WebVitals } from "@/components/layout/WebVitals";
 import { getSetting } from "@/lib/admin/settings";
 import { resolveStoreCurrency } from "@/lib/calculator";
-import { getNavCategories, getSiteContent } from "@/lib/data";
+import { getAllCategories, getNavCategories, getSiteContent } from "@/lib/data";
+import type { NavCategory } from "@/types";
+
+/**
+ * Mobile category rail order: the Solar System department and its categories
+ * first, then the rest of the catalogue. The desktop dropdown keeps the
+ * catalogue-wide order from `getNavCategories`, so this only affects mobile.
+ */
+function mobileCategoryRail(categories: Awaited<ReturnType<typeof getAllCategories>>): NavCategory[] {
+  const solar = categories.filter(
+    (category) => category.slug === "solar-system" || category.parentSlug === "solar-system",
+  );
+  const rest = categories.filter(
+    (category) => !(category.slug === "solar-system" || category.parentSlug === "solar-system"),
+  );
+
+  return [...solar, ...rest].map((category) => ({
+    id: category.id,
+    name: category.name,
+    slug: category.slug,
+  }));
+}
 
 export default async function StorefrontLayout({ children }: { children: React.ReactNode }) {
-  const [content, general, contact, navCategories] = await Promise.all([
+  const [content, general, contact, navCategories, allCategories] = await Promise.all([
     getSiteContent(),
     getSetting("general"),
     getSetting("contact"),
     getNavCategories(),
+    getAllCategories(),
   ]);
 
   // Res.cloudinary.com serves every product/category image; warming the
@@ -48,6 +70,7 @@ export default async function StorefrontLayout({ children }: { children: React.R
         brand={{ name: general.storeName, logo: general.logo }}
         contact={contact}
         categories={navCategories}
+        mobileCategories={mobileCategoryRail(allCategories)}
       />
       <main className="flex-1">{children}</main>
       <ServiceWorkerRegister />

@@ -2,8 +2,11 @@ import dotenv from "dotenv";
 import mongoose from "mongoose";
 import { Product } from "../src/models/Product";
 import { Category } from "../src/models/Category";
+import { PRODUCT_PLACEHOLDER_PATHS } from "../src/lib/product-image";
 
 dotenv.config({ path: ".env.local" });
+
+const PLACEHOLDERS: readonly string[] = PRODUCT_PLACEHOLDER_PATHS;
 
 async function main() {
   const uri = process.env.MONGODB_URI;
@@ -32,7 +35,7 @@ async function main() {
     const candidate = await Product.findOne({
       category: cat._id,
       publishStatus: "active",
-      "images.0.src": { $ne: "/images/products/component-placeholder.jpg" },
+      "images.0.src": { $nin: PLACEHOLDERS },
     })
       .sort({ price: -1, stock: -1 })
       .select("_id name price stock images")

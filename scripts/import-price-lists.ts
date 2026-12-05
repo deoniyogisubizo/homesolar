@@ -4,12 +4,13 @@ import mongoose from "mongoose";
 import XLSX from "xlsx";
 import { Category } from "../src/models/Category";
 import { Product } from "../src/models/Product";
+import { PRODUCT_PLACEHOLDER_IMAGE } from "../src/lib/product-image";
 
 dotenv.config({ path: ".env.local" });
 
 const FILE_A = "dataset/Electronic_Components_Price_List.xlsx";
 const FILE_B = "dataset/Electronic_Components_Price_List(1).xlsx";
-const PLACEHOLDER_IMAGE = "/images/products/component-placeholder.jpg";
+const PLACEHOLDER_IMAGE = PRODUCT_PLACEHOLDER_IMAGE;
 const SOURCE_DATE = "02/12/2026";
 const APPLY = !process.argv.includes("--dry-run");
 const REPORT_PATH = APPLY

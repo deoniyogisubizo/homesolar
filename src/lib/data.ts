@@ -12,6 +12,8 @@ import { Campaign } from "@/models/Campaign";
 import { Page } from "@/models/Page";
 import { serializeCategory, serializeProduct, serializeReview } from "@/lib/serialize";
 import { normalizeSiteContent } from "@/lib/site-defaults";
+import { PRODUCT_PLACEHOLDER_PATHS } from "@/lib/product-image";
+import { SMALL_PART_CATEGORY_SLUGS } from "@/lib/catalog/small-parts";
 import {
   getEffectivePrice,
   quoteForVariants,
@@ -37,6 +39,25 @@ const PUBLIC_PRODUCT: QueryFilter<ProductDocument> = {
   publishStatus: { $nin: ["draft", "archived"] },
 };
 const PUBLIC_CATEGORY: QueryFilter<CategoryDocument> = { active: { $ne: false } };
+
+
+// Slug → category id resolution, memoized briefly: the showcase pools run on
+// every request and the category list barely moves.
+let smallPartIdsCache: { ids: Types.ObjectId[]; at: number } | null = null;
+const SMALL_PART_TTL_MS = 60_000;
+
+async function smallPartCategoryIds(): Promise<Types.ObjectId[]> {
+  if (smallPartIdsCache && Date.now() - smallPartIdsCache.at < SMALL_PART_TTL_MS) {
+    return smallPartIdsCache.ids;
+  }
+  await connectToDatabase();
+  const categories = await Category.find({ slug: { $in: [...SMALL_PART_CATEGORY_SLUGS] } })
+    .select("_id")
+    .lean();
+  const ids = categories.map((category) => category._id as Types.ObjectId);
+  smallPartIdsCache = { ids, at: Date.now() };
+  return ids;
+}
 
 export type StorefrontCampaign = {
   id: string;
@@ -374,17 +395,18 @@ export async function getDynamicFeaturedProducts(
   await connectToDatabase();
   const context = await storefrontPricingContext();
   const tiers = await cataloguePriceTiers();
+  const smallParts = await smallPartCategoryIds();
 
   // Use aggregation with $sample for true random selection
   // Filter: active products, prefer those with featuredOrder set or real images
   const products = await Product.aggregate<ProductDocument>([
-    { $match: { ...PUBLIC_PRODUCT } },
+    { $match: { ...PUBLIC_PRODUCT, category: { $nin: smallParts } } },
     {
       $addFields: {
         // Prioritize: has real image > has featuredOrder > higher price > higher stock
         priority: {
           $add: [
-            { $cond: [{ $ne: ["$images.0.src", "/images/products/component-placeholder.jpg"] }, 100, 0] },
+            { $cond: [{ $in: ["$images.0.src", PRODUCT_PLACEHOLDER_PATHS] }, 0, 100] },
             { $cond: [{ $ne: ["$featuredOrder", null] }, 50, 0] },
             { $cond: [{ $gt: ["$price", tiers.mid] }, 30, 0] },
             { $cond: [{ $gt: ["$price", tiers.budget] }, 20, 0] },
@@ -423,23 +445,24 @@ export async function getDynamicBestSellingProducts(
   await connectToDatabase();
   const context = await storefrontPricingContext();
   const tiers = await cataloguePriceTiers();
+  const smallParts = await smallPartCategoryIds();
 
   // Get a diverse pool across price tiers
   const [budget, midRange, premium] = await Promise.all([
     Product.aggregate<ProductDocument>([
-      { $match: { ...PUBLIC_PRODUCT, price: { $gte: 0, $lte: tiers.budget }, stock: { $gte: 50 } } },
+      { $match: { ...PUBLIC_PRODUCT, category: { $nin: smallParts }, price: { $gte: 0, $lte: tiers.budget }, stock: { $gte: 50 } } },
       { $sample: { size: Math.ceil(limit * 0.5) } },
       { $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" } },
       { $unwind: "$category" },
     ]).exec(),
     Product.aggregate<ProductDocument>([
-      { $match: { ...PUBLIC_PRODUCT, price: { $gt: tiers.budget, $lte: tiers.mid }, stock: { $gte: 50 } } },
+      { $match: { ...PUBLIC_PRODUCT, category: { $nin: smallParts }, price: { $gt: tiers.budget, $lte: tiers.mid }, stock: { $gte: 50 } } },
       { $sample: { size: Math.ceil(limit * 0.3) } },
       { $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" } },
       { $unwind: "$category" },
     ]).exec(),
     Product.aggregate<ProductDocument>([
-      { $match: { ...PUBLIC_PRODUCT, price: { $gt: tiers.mid }, stock: { $gte: 30 } } },
+      { $match: { ...PUBLIC_PRODUCT, category: { $nin: smallParts }, price: { $gt: tiers.mid }, stock: { $gte: 30 } } },
       { $sample: { size: Math.ceil(limit * 0.2) } },
       { $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" } },
       { $unwind: "$category" },
@@ -470,6 +493,7 @@ export async function getDynamicSolarSystemBestSellers(
 
   await connectToDatabase();
   const context = await storefrontPricingContext();
+  const smallParts = await smallPartCategoryIds();
 
   const solarSuper = await Category.findOne({ slug: "solar-system" }).select("_id").lean();
   const childIds = await Category.find({ parent: solarSuper?._id ?? null }).select("_id").lean();
@@ -477,12 +501,15 @@ export async function getDynamicSolarSystemBestSellers(
     (id): id is Types.ObjectId => Boolean(id),
   );
   if (!solarCategoryIds.length) return [];
+  // Solar hardware only: add-ons such as cables and brackets are not the main
+  // product, so they stay out of the rotating Best Selling pool.
+  const solarPool = solarCategoryIds.filter((id) => !smallParts.some((small) => small.equals(id)));
 
   // Solar hardware is expensive and stock-seeded at 50, so the catalogue-wide
   // price tiers would only return a couple of picks. Draw straight from the
   // Solar System tree instead so the six-card pool is always full.
   const products = await Product.aggregate<ProductDocument>([
-    { $match: { ...PUBLIC_PRODUCT, category: { $in: solarCategoryIds }, stock: { $gt: 0 } } },
+    { $match: { ...PUBLIC_PRODUCT, category: { $in: solarPool }, stock: { $gt: 0 } } },
     { $sample: { size: limit } },
     { $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" } },
     { $unwind: "$category" },
@@ -502,20 +529,32 @@ export async function getDynamicInStockProducts(
 
   await connectToDatabase();
   const context = await storefrontPricingContext();
+  const smallParts = await smallPartCategoryIds();
 
-  const products = await Product.aggregate<ProductDocument>([
-    { $match: { ...PUBLIC_PRODUCT, stock: { $gt: 0 } } },
-    { $sample: { size: limit } },
-    {
-      $lookup: {
-        from: "categories",
-        localField: "category",
-        foreignField: "_id",
-        as: "category",
+  // Main products fill the shelf; small-part products are a capped slice so
+  // they show up occasionally rather than dominating the grid.
+  const [main, small] = await Promise.all([
+    Product.aggregate<ProductDocument>([
+      { $match: { ...PUBLIC_PRODUCT, category: { $nin: smallParts }, stock: { $gt: 0 } } },
+      { $sample: { size: limit } },
+      {
+        $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" },
       },
-    },
-    { $unwind: "$category" },
-  ]).exec();
+      { $unwind: "$category" },
+    ]).exec(),
+    smallParts.length
+      ? Product.aggregate<ProductDocument>([
+          { $match: { ...PUBLIC_PRODUCT, category: { $in: smallParts }, stock: { $gt: 0 } } },
+          { $sample: { size: Math.min(EXPLORE_SMALL_PART_CAP, limit) } },
+          {
+            $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" },
+          },
+          { $unwind: "$category" },
+        ]).exec()
+      : [],
+  ]);
+
+  const products = [...main, ...small];
 
   return products.map((product) => withPricing(serializeProduct(product as never), context));
 }
@@ -529,10 +568,11 @@ export async function getDynamicHeroProductsByCategory(): Promise<Record<string,
 
   await connectToDatabase();
   const context = await storefrontPricingContext();
+  const smallParts = await smallPartCategoryIds();
 
   // Get random products per category
   const products = await Product.aggregate<ProductDocument>([
-    { $match: PUBLIC_PRODUCT },
+    { $match: { ...PUBLIC_PRODUCT, category: { $nin: smallParts } } },
     { $sample: { size: DYNAMIC_POOL_SIZE * 3 } }, // Larger pool for category diversity
     { $sort: { createdAt: -1 } },
     {
@@ -575,16 +615,40 @@ export async function getDynamicHeroProductsByCategory(): Promise<Record<string,
   return grouped;
 }
 
+/**
+ * Small-part products the Explore Products shelf carries at most.
+ *
+ * The shelf is the shop window, so it leads with the main hardware; component
+ * parts stay browsable through search and their own category pages.
+ */
+const EXPLORE_SMALL_PART_CAP = 10;
+
+/** Main products in full, plus a fixed handful of small-part products. */
+async function exploreProductsPool() {
+  const smallParts = await smallPartCategoryIds();
+  const [main, small] = await Promise.all([
+    Product.find({ ...PUBLIC_PRODUCT, stock: { $gt: 0 }, category: { $nin: smallParts } })
+      .sort({ stock: -1, bestSellerOrder: 1 })
+      .populate("category")
+      .lean(),
+    smallParts.length
+      ? Product.find({ ...PUBLIC_PRODUCT, stock: { $gt: 0 }, category: { $in: smallParts } })
+          .sort({ stock: -1, bestSellerOrder: 1 })
+          .populate("category")
+          .limit(EXPLORE_SMALL_PART_CAP)
+          .lean()
+      : [],
+  ]);
+  return [...main, ...small];
+}
+
 export async function getInStockAllProducts(): Promise<ProductType[]> {
   cacheLife("minutes");
   cacheTag("products");
 
   await connectToDatabase();
   const context = await storefrontPricingContext();
-  const products = await Product.find({ ...PUBLIC_PRODUCT, stock: { $gt: 0 } })
-    .sort({ stock: -1, bestSellerOrder: 1 })
-    .populate("category")
-    .lean();
+  const products = await exploreProductsPool();
 
   return products.map((product) => withPricing(serializeProduct(product as never), context));
 }

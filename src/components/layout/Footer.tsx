@@ -52,13 +52,19 @@ export function Footer({
       <div className="container-page pt-[52px]">
         <div className="grid gap-10 md:grid-cols-2 xl:grid-cols-[1.35fr_0.72fr_1fr_0.88fr]">
           <div>
-            <Link href="/" aria-label={brand.name}>
+            {/* The brand mark is dark ink on white, so it sits on a white plate
+                to stay readable against the navy footer. */}
+            <Link
+              href="/"
+              aria-label={brand.name}
+              className="inline-flex rounded-[12px] bg-white px-4 py-3"
+            >
               <Image
                 src={brand.logo}
                 alt={brand.name}
                 width={588}
                 height={111}
-                className="h-auto w-[240px] max-w-full sm:w-[300px] lg:w-[330px]"
+                className="h-auto w-[200px] max-w-full sm:w-[260px] lg:w-[280px]"
               />
             </Link>
 

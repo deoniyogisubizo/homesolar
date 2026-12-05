@@ -2,8 +2,11 @@ import dotenv from "dotenv";
 import mongoose from "mongoose";
 import { Product } from "../src/models/Product";
 import { Category } from "../src/models/Category";
+import { PRODUCT_PLACEHOLDER_PATHS } from "../src/lib/product-image";
 
 dotenv.config({ path: ".env.local" });
+
+const PLACEHOLDERS: readonly string[] = PRODUCT_PLACEHOLDER_PATHS;
 
 async function main() {
   await mongoose.connect(process.env.MONGODB_URI!);
@@ -33,7 +36,7 @@ async function main() {
 
   // Check products with real images
   console.log("\nProducts with images (not placeholder):");
-  const withImages = await Product.find({ "images.0.src": { $ne: "/images/products/component-placeholder.jpg" } }).limit(5).select("name images");
+  const withImages = await Product.find({ "images.0.src": { $nin: PLACEHOLDERS } }).limit(5).select("name images");
   for (const p of withImages) {
     console.log(`  ${p.name}: ${p.images[0].src}`);
   }

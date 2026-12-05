@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, ChevronDown, Search, UserRound } from "lucide-react";
+import { ArrowRight, ChevronDown, Search, SlidersHorizontal, UserRound } from "lucide-react";
 import { CurrencySelector } from "@/components/currency/CurrencySelector";
 import { HeaderCounts } from "@/components/layout/HeaderCounts";
 import { MobileMenu } from "@/components/layout/MobileMenu";
@@ -17,17 +17,24 @@ export function Header({
   brand,
   contact,
   categories,
+  mobileCategories,
 }: {
   content: SiteContentData;
   brand: { name: string; logo: string };
   contact: ContactSettings;
   categories: NavCategory[];
+  /** Mobile category rail order (Solar System first); desktop nav keeps `categories`. */
+  mobileCategories?: NavCategory[];
 }) {
   const { header } = content;
   const pathname = usePathname();
   const isProductPage = pathname?.startsWith("/product/") ?? false;
   const isSearchPage = pathname === "/search" || (pathname?.startsWith("/search/") ?? false);
   const hideNav = isProductPage || isSearchPage;
+  // The mobile category rail marks the category of the page being viewed, and
+  // "All" everywhere else.
+  const activeCategorySlug = pathname?.startsWith("/category/") ? pathname.split("/")[2] : null;
+  const categoryRail = mobileCategories ?? categories;
   const [navVisible, setNavVisible] = useState(true);
   const lastScrollY = useRef(0);
 
@@ -53,7 +60,7 @@ export function Header({
       <TopBar contact={contact} />
 
       <div className="container-page lg:hidden">
-        <div className="grid h-[70px] grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <div className="grid h-[86px] grid-cols-[1fr_auto_1fr] items-center gap-3 sm:h-[94px]">
           <div className="flex min-w-0 items-center justify-start">
             <MobileMenu header={header} categories={categories} />
           </div>
@@ -68,16 +75,20 @@ export function Header({
               width={2172}
               height={724}
               priority
-              className="h-[40px] w-auto sm:h-[46px]"
+              className="h-[56px] w-auto sm:h-[64px]"
             />
           </Link>
           <div className="flex min-w-0 items-center justify-end">
-            <HeaderCounts labels={{ wishlist: header.wishlistLabel, cart: header.cartLabel }} />
+            {/* Mobile keeps the cart only; the wishlist stays on desktop. */}
+            <HeaderCounts
+              labels={{ wishlist: header.wishlistLabel, cart: header.cartLabel }}
+              showWishlist={false}
+            />
           </div>
         </div>
 
         {header.searchEnabled ? (
-          <form action="/search" className="pb-3.5">
+          <form action="/search" className="pb-3 pt-0.5">
             <div className="relative">
               <Search
                 className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-navy"
@@ -88,15 +99,71 @@ export function Header({
                 name="q"
                 aria-label={header.searchPlaceholder}
                 placeholder={header.searchPlaceholder}
-                className="h-11 w-full rounded-[6px] border-2 border-navy/40 bg-white pl-10 pr-4 text-[13px] font-semibold text-ink shadow-[0_3px_14px_rgba(11,31,58,0.08)] outline-none transition-all placeholder:font-semibold placeholder:text-muted focus:border-brand focus:shadow-[0_6px_18px_rgba(29,78,216,0.12)] focus:ring-4 focus:ring-brand/10"
+                className="h-11 w-full rounded-[6px] border border-line bg-white pl-10 pr-12 text-[13px] font-semibold text-ink outline-none transition-colors placeholder:font-semibold placeholder:text-muted focus:border-brand"
               />
+              {/* Filters live on the search page; the icon jumps straight there. */}
+              <Link
+                href="/search"
+                aria-label="Filter products"
+                className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-navy transition-colors hover:bg-tile"
+              >
+                <SlidersHorizontal className="h-[18px] w-[18px]" strokeWidth={1.8} />
+              </Link>
             </div>
           </form>
         ) : null}
+
+        {/* Category rail: "All" plus the catalogue's categories, Solar System
+            first, in one endlessly scrollable row. It steps out of the way
+            while the visitor scrolls down the page and is back the moment
+            they scroll up again (same direction logic as the desktop nav).
+            Kept mounted while hidden so the rail's own scroll position
+            survives the round trip. */}
+        {categoryRail.length ? (
+          <nav
+            aria-label="Categories"
+            className={`-mx-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+              navVisible ? "" : "hidden"
+            }`}
+          >
+            <div className="flex flex-nowrap gap-2 px-1">
+              <Link
+                href="/search"
+                aria-current={activeCategorySlug ? undefined : "true"}
+                className={`inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-[6px] border px-3.5 text-[12px] font-semibold transition-colors ${
+                  activeCategorySlug
+                    ? "border-line bg-white text-muted hover:border-brand hover:text-brand"
+                    : "border-navy bg-navy text-white"
+                }`}
+              >
+                All
+              </Link>
+              {categoryRail.map((category) => {
+                const active = activeCategorySlug === category.slug;
+                return (
+                  <Link
+                    key={category.id}
+                    href={`/category/${category.slug}`}
+                    aria-current={active ? "true" : undefined}
+                    className={`inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-[6px] border px-3.5 text-[12px] font-semibold transition-colors ${
+                      active
+                        ? "border-navy bg-navy text-white"
+                        : "border-line bg-white text-muted hover:border-brand hover:text-brand"
+                    }`}
+                  >
+                    {category.name}
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+        ) : null}
+
+        <div className="h-3" />
       </div>
 
       <div className={`container-page hidden lg:grid lg:grid-cols-1 lg:grid-rows-[auto_auto] transition-all duration-300 ease-out`}>
-        <div className={`hidden grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-5 transition-all duration-300 ease-out lg:grid ${navVisible ? "h-[86px] xl:h-[92px]" : "h-[68px]"}`}>
+        <div className={`hidden grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-5 transition-all duration-300 ease-out lg:grid ${navVisible ? "h-[72px] xl:h-[78px]" : "h-[60px]"}`}>
           <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-10 shrink-0 items-center rounded-[4px] px-1 transition-colors hover:bg-tile">
               <CurrencySelector codes={header.currencies} />
@@ -141,7 +208,7 @@ export function Header({
               width={2172}
               height={724}
               priority
-              className={`w-auto transition-all duration-300 ease-out ${navVisible ? "h-[64px] xl:h-[76px]" : "h-[46px]"}`}
+              className={`w-auto transition-all duration-300 ease-out ${navVisible ? "h-[56px] xl:h-[62px]" : "h-[44px]"}`}
             />
           </Link>
 
@@ -162,7 +229,7 @@ export function Header({
         <nav
           aria-hidden={!navVisible}
           inert={!navVisible}
-          className={`-mt-2 hidden bg-canvas-warm transition-all duration-300 ease-out lg:block ${
+          className={`mt-2 hidden bg-canvas-warm transition-all duration-300 ease-out lg:block ${
             navVisible
               ? "mb-0 translate-y-0 opacity-100"
               : "pointer-events-none -mb-[40px] -translate-y-1 opacity-0"

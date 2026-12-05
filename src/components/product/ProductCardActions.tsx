@@ -13,9 +13,12 @@ const buttonClass =
 export function ProductCardBuyRow({
   product,
   outOfStock,
+  compact = false,
 }: {
   product: Product;
   outOfStock: boolean;
+  /** Shorter row for the compact card used by small-part products. */
+  compact?: boolean;
 }) {
   const [status, setStatus] = useState<"idle" | "adding" | "added">("idle");
   const [buyDialogOpen, setBuyDialogOpen] = useState(false);
@@ -71,12 +74,20 @@ export function ProductCardBuyRow({
   };
 
   return (
-    <div className="mt-3 flex h-10 items-center gap-1.5">
+    <div
+      className={`flex flex-col gap-1.5 sm:flex-row sm:items-center ${
+        compact ? "mt-2 sm:h-8 sm:gap-1" : "mt-3 sm:h-10"
+      }`}
+    >
+      {/* Mobile stacks the two actions on separate rows; `sm` restores the
+          original side-by-side layout for the desktop grid. */}
       <button
         type="button"
         onClick={buyNow}
         disabled={outOfStock}
-        className="flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[3px] border border-black bg-transparent px-2 text-center text-[15px] font-semibold leading-[1.15] text-black opacity-80 transition-colors duration-150 hover:border-[#F59E0B] hover:bg-[#F59E0B] hover:text-[#0B1F3A] active:border-[#B45309] active:bg-[#D97706] active:text-[#0B1F3A] disabled:cursor-not-allowed disabled:opacity-50"
+        className={`flex w-full items-center justify-center gap-1.5 rounded-[3px] border border-black bg-transparent px-2 text-center font-semibold leading-[1.15] text-black opacity-80 transition-colors duration-150 hover:border-[#F59E0B] hover:bg-[#F59E0B] hover:text-[#0B1F3A] active:border-[#B45309] active:bg-[#D97706] active:text-[#0B1F3A] disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-0 sm:flex-1 ${
+          compact ? "h-9 text-[13px] sm:h-8" : "h-11 text-[15px] sm:h-10"
+        }`}
       >
         <i className="fa-graphite fa-thin fa-bag-shopping" aria-hidden="true">
           <ShoppingBag className="block h-[17px] w-[17px]" strokeWidth={1.2} />
@@ -88,12 +99,18 @@ export function ProductCardBuyRow({
         onClick={addToCart}
         disabled={outOfStock}
         aria-label="Add to cart"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border-2 border-[#B45309] bg-[#D97706] text-white transition-colors duration-150 hover:bg-[#F59E0B] active:bg-[#B45309] disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-11 w-full items-center justify-center gap-1.5 rounded-[10px] border-2 border-[#B45309] bg-[#D97706] px-3 text-[13px] font-semibold text-white transition-colors duration-150 hover:bg-[#F59E0B] active:bg-[#B45309] disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 sm:w-10 sm:shrink-0 sm:px-0 sm:text-[0px]"
       >
         {status === "added" ? (
-          <Check className="h-[18px] w-[18px]" strokeWidth={2} />
+          <>
+            <Check className="h-[18px] w-[18px]" strokeWidth={2} />
+            <span className="sm:hidden">Added</span>
+          </>
         ) : (
-          <ShoppingCartPlus className="h-[18px] w-[18px]" strokeWidth={1.8} />
+          <>
+            <ShoppingCartPlus className="h-[18px] w-[18px]" strokeWidth={1.8} />
+            <span className="sm:hidden">Add in Cart</span>
+          </>
         )}
       </button>
 

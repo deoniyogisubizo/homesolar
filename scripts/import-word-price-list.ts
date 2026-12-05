@@ -7,6 +7,7 @@ import mongoose from "mongoose";
 import { v2 as cloudinary } from "cloudinary";
 import { Category } from "../src/models/Category";
 import { Product } from "../src/models/Product";
+import { PRODUCT_PLACEHOLDER_IMAGE } from "../src/lib/product-image";
 
 dotenv.config({ path: ".env.local" });
 
@@ -21,7 +22,7 @@ dotenv.config({ path: ".env.local" });
  */
 
 const DOCX = "dataset/wwee   lasr.docx";
-const PLACEHOLDER_IMAGE = "/images/products/component-placeholder.jpg";
+const PLACEHOLDER_IMAGE = PRODUCT_PLACEHOLDER_IMAGE;
 const SOURCE_DATE = "04/12/2026";
 const APPLY = !process.argv.includes("--dry-run");
 const REPORT_PATH = APPLY

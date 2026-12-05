@@ -22,6 +22,15 @@ type SuperCategoryCount = {
   units: number;
   inStock: number;
   lowStock: number;
+  categories: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    products: number;
+    units: number;
+    inStock: number;
+    lowStock: number;
+  }>;
 };
 
 type LowStockProduct = {
@@ -252,23 +261,26 @@ export default function OverviewPage() {
             <p className="mt-1 text-[12px] text-admin-muted">Products per super category across the whole catalogue.</p>
 
             {loading ? (
-              <div className="mt-4 space-y-3">
+              <div className="mt-4 grid gap-3 lg:grid-cols-2">
                 {Array.from({ length: 2 }).map((_, index) => (
-                  <div key={index} className="h-14 animate-pulse rounded-[8px] bg-tile" />
+                  <div key={index} className="h-40 animate-pulse rounded-[8px] bg-tile" />
                 ))}
               </div>
             ) : data.superCategoryCounts.length ? (
-              <ul className="mt-4 space-y-3">
+              <div className="mt-4 grid gap-3 lg:grid-cols-2">
                 {data.superCategoryCounts.map((entry) => (
-                  <li key={entry.id} className="rounded-[8px] border border-admin-line bg-tile px-4 py-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                  <article
+                    key={entry.id}
+                    className="flex flex-col rounded-[8px] border border-admin-line bg-tile p-4"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <Link
                         href={`/category/${entry.slug}`}
-                        className="text-[13px] font-semibold text-ink hover:text-brand"
+                        className="text-[14px] font-bold text-ink hover:text-brand"
                       >
                         {entry.name}
                       </Link>
-                      <p className="text-[20px] font-bold leading-none text-ink">
+                      <p className="text-[24px] font-bold leading-none text-ink">
                         {entry.products.toLocaleString("en-US")}
                       </p>
                     </div>
@@ -279,12 +291,30 @@ export default function OverviewPage() {
                       />
                     </div>
                     <p className="mt-2 text-[11px] text-admin-muted">
-                      {entry.inStock.toLocaleString("en-US")} in stock · {entry.units.toLocaleString("en-US")} units on hand
-                      {entry.lowStock ? ` · ${entry.lowStock} low` : ""}
+                      {entry.inStock.toLocaleString("en-US")} in stock ·{" "}
+                      {entry.units.toLocaleString("en-US")} units on hand
+                      {entry.lowStock ? ` · ${entry.lowStock} low` : ""} ·{" "}
+                      {entry.categories.length} {entry.categories.length === 1 ? "category" : "categories"}
                     </p>
-                  </li>
+
+                    <ul className="mt-3 divide-y divide-admin-line border-t border-admin-line">
+                      {entry.categories.map((category) => (
+                        <li key={category.id} className="flex items-center justify-between gap-3 py-2">
+                          <Link
+                            href={`/category/${category.slug}`}
+                            className="min-w-0 truncate text-[12px] text-ink hover:text-brand"
+                          >
+                            {category.name}
+                          </Link>
+                          <span className="shrink-0 text-[12px] font-semibold text-admin-muted">
+                            {category.products.toLocaleString("en-US")}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
                 ))}
-              </ul>
+              </div>
             ) : (
               <p className="mt-4 text-[13px] text-admin-muted">No super categories yet.</p>
             )}

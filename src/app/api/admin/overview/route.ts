@@ -17,10 +17,13 @@ async function getInStockTotal() {
 }
 
 /**
- * Product cardinality per super category (Electronics, Solar System).
- * Products sit on leaf categories, so each leaf is attributed to the super
- * category at the top of its parent chain before being summed.
+ * Product cardinality per super category (Solar System, Electronics), with the
+ * per-category breakdown inside each of them. Products sit on leaf categories,
+ * so each leaf is attributed to the super category at the top of its parent
+ * chain before being summed.
  */
+const SUPER_CATEGORY_ORDER = ["solar-system", "electronics"];
+
 async function getSuperCategoryCounts() {
   const [categories, perCategory] = await Promise.all([
     Category.find({})
@@ -60,27 +63,78 @@ async function getSuperCategoryCounts() {
     return null;
   };
 
-  const counts = new Map<string, { id: string; name: string; slug: string; products: number; units: number; inStock: number; lowStock: number }>();
+  type CategoryBucket = {
+    id: string;
+    name: string;
+    slug: string;
+    products: number;
+    units: number;
+    inStock: number;
+    lowStock: number;
+  };
+  type SuperBucket = CategoryBucket & { categories: CategoryBucket[] };
+
+  // The leaf each count belongs to, so every super category can also report
+  // how its products are spread across its own categories.
+  const leafById = new Map<string, CategoryBucket>();
   for (const entry of perCategory) {
-    const root = rootOf(entry._id);
+    const category = byId.get(String(entry._id));
+    if (!category) continue;
+    leafById.set(String(entry._id), {
+      id: String(entry._id),
+      name: category.name,
+      slug: category.slug,
+      products: entry.products,
+      units: entry.units,
+      inStock: entry.inStock,
+      lowStock: entry.lowStock,
+    });
+  }
+
+  const supers = new Map<string, SuperBucket>();
+  for (const entry of perCategory) {
+    // Aggregation `_id` is an ObjectId; the map keys are strings.
+    const root = rootOf(String(entry._id));
     if (!root) continue;
     const bucket =
-      counts.get(root.id) ??
-      { ...root, products: 0, units: 0, inStock: 0, lowStock: 0 };
+      supers.get(root.id) ??
+      { ...root, products: 0, units: 0, inStock: 0, lowStock: 0, categories: [] };
     bucket.products += entry.products;
     bucket.units += entry.units;
     bucket.inStock += entry.inStock;
     bucket.lowStock += entry.lowStock;
-    counts.set(root.id, bucket);
+    const leaf = leafById.get(String(entry._id));
+    if (leaf) bucket.categories.push(leaf);
+    supers.set(root.id, bucket);
   }
 
-  return [...counts.values()].sort((a, b) => b.products - a.products);
+  // Solar System first, then Electronics, then anything else by size.
+  const ordered = [...supers.values()].sort((a, b) => {
+    const rank = (slug: string) => {
+      const index = SUPER_CATEGORY_ORDER.indexOf(slug);
+      return index === -1 ? SUPER_CATEGORY_ORDER.length : index;
+    };
+    return rank(a.slug) - rank(b.slug) || b.products - a.products;
+  });
+
+  return ordered.map((superCategory) => ({
+    ...superCategory,
+    categories: superCategory.categories.sort(
+      (a, b) => b.products - a.products || a.name.localeCompare(b.name),
+    ),
+  }));
 }
 
 /** The lowest-stocked published products, for the low-stock alert. */
+/**
+ * The lowest-stocked products, for the low-stock alert. Matches the inventory
+ * page (everything except archived), so the list always agrees with the
+ * understock/out-of-stock counts shown beside it — drafts are real stock
+ * sitting in drawers.
+ */
 async function getLowStockProducts(limit = 6) {
   return Product.aggregate<{ _id: string; name: string; slug: string; stock: number; category: string }>([
-    { $match: { ...CATALOGUE_FILTER, stock: { $lt: 10 } } },
+    { $match: { publishStatus: { $ne: "archived" }, stock: { $lt: 10 } } },
     { $sort: { stock: 1, name: 1 } },
     { $limit: limit },
     {

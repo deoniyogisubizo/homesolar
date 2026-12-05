@@ -428,3 +428,20 @@ small {
   border-color: var(--color-gold);
 }
 
+
+/* Marketplace showcase: thin scrollbar for the vertical category list. */
+.marketplace-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+}
+.marketplace-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.marketplace-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 999px;
+}
+.marketplace-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}

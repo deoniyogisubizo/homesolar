@@ -8,8 +8,8 @@ export const DEFAULT_SITE_CONTENT: SiteContentData = {
   },
   header: {
     storeName: "Solar Home System & Electronic",
-    logo: "/logo/logo-option-2.png",
-    logoLight: "/logo/logo-option-2.png",
+    logo: "/logo/solarhome-logo-mark.png",
+    logoLight: "/logo/solarhome-logo-mark.png",
     currency: "RWF",
     currencies: ["RWF", "USD", "KES", "TZS", "UGX"],
     language: "ENG",

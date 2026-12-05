@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { BestSelling } from "@/components/home/BestSelling";
 import { Categories } from "@/components/home/Categories";
 import { Clients } from "@/components/home/Clients";
@@ -5,7 +6,7 @@ import { Featured } from "@/components/home/Featured";
 import { Hero } from "@/components/home/Hero";
 import { InStock } from "@/components/home/InStock";
 import { Meet } from "@/components/home/Meet";
-import { Promos } from "@/components/home/Promos";
+import { PromoSlot } from "@/components/home/PromoSlot";
 import { SaleStrip } from "@/components/home/SaleStrip";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getSetting } from "@/lib/admin/settings";
@@ -50,6 +51,10 @@ export default async function HomePage() {
   const solarCategories = allCategories
     .filter((category) => category.parentSlug === "solar-system")
     .map((category) => ({ id: category.id, slug: category.slug, name: category.name }));
+  // The hero banner rotates through shoppable categories only. The super
+  // categories (Solar System, Electronics) are groupings the business relies on
+  // for structure, not shelves a shopper lands on, so they stay out of it.
+  const heroCategories = allCategories.filter((category) => Boolean(category.parentSlug));
 
   const promos = campaignPromos(content, campaign);
 
@@ -58,12 +63,23 @@ export default async function HomePage() {
       <Hero
         key="hero"
         hero={content.hero}
-        categories={allCategories}
+        categories={heroCategories}
         productsByCategory={heroProducts}
       />
     ),
     sale: <SaleStrip key="sale" sale={content.sale} campaign={campaign} />,
-    promos: <Promos key="promos" promos={promos} />,
+    promos: (
+      // The slot reads the rotating promo cookie (a dynamic API), so it sits
+      // behind Suspense and streams in after the rest of the page prerenders.
+      <Suspense key="promos" fallback={<PromoSlotSkeleton />}>
+        <PromoSlot
+          promos={promos}
+          categories={allCategories}
+          storeName={store.name}
+          whatsappNumber={store.whatsappNumber}
+        />
+      </Suspense>
+    ),
     categories: (
       <div key="categories" className="pt-3">
         <Categories categories={categories} />
@@ -110,5 +126,21 @@ function campaignPromos(content: SiteContentData, campaign: Awaited<ReturnType<t
           },
         }
       : promo,
+  );
+}
+
+/** Placeholder that keeps the slot's height while the cookie is read. */
+function PromoSlotSkeleton() {
+  return (
+    <div className="container-page py-5 lg:py-6" aria-hidden="true">
+      <div className="mb-3 h-[42px] animate-pulse rounded-[8px] bg-tile" />
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-[22%_repeat(3,minmax(0,1fr))_1.5fr] lg:gap-4">
+        <div className="h-[380px] animate-pulse rounded-[12px] bg-tile md:col-span-2 lg:col-span-1" />
+        {Array.from({ length: 3 }).map((_, index) => (
+          <div key={index} className="h-[380px] animate-pulse rounded-[12px] bg-tile" />
+        ))}
+        <div className="h-[380px] animate-pulse rounded-[12px] bg-tile" />
+      </div>
+    </div>
   );
 }
