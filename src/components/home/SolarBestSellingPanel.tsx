@@ -167,7 +167,7 @@ export function SolarBestSellingPanel({
         {/* The cards. Their height is what the left column matches. */}
         <div
           data-testid="solar-card-grid"
-          className="grid flex-1 grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3"
+          className="grid flex-1 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 lg:gap-5"
         >
           {loading
             ? Array.from({ length: PAGE_SIZE }).map((_, index) => (
