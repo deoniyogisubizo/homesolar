@@ -19,6 +19,9 @@ export type PhotoBoardProduct = {
   spec: string;
   category: string;
   categorySlug: string;
+  superSlug: string | null;
+  price: number;
+  priceLabel: string;
   imageUrl: string | null;
   photoCount: number;
   photos: Array<{ src: string; thumbSrc: string | null }>;
@@ -439,6 +442,9 @@ export default function ProductPhotoBoard({
                       <span className="text-[14px] font-semibold text-ink">{product.name}</span>
                       <span className="rounded-full bg-tile px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-admin-muted">
                         {product.category}
+                      </span>
+                      <span className="rounded-full bg-tile px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-admin-muted">
+                        {product.priceLabel}
                       </span>
                       {product.photoCount === 0 ? (
                         <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-warning">

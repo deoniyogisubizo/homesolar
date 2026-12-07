@@ -9,7 +9,7 @@ import { Category } from "@/models/Category";
 import { Product } from "@/models/Product";
 import InventoryFilters from "@/components/admin/inventory/InventoryFilters";
 import ProductPhotoBoard, { type PhotoBoardProduct } from "@/components/admin/inventory/ProductPhotoBoard";
-import { sortCategoriesByPriority, categoryRank } from "@/lib/admin/category-priority";
+import { sortCategoriesByPriority, rankStageExpression } from "@/lib/admin/category-priority";
 import { bulkProductsFormAction } from "@/app/(admin)/admin/(dashboard)/products/actions";
 import { deleteInventoryAction } from "@/app/(admin)/admin/(dashboard)/inventory/actions";
 
@@ -17,6 +17,20 @@ export const metadata = { title: "Inventory" };
 
 /** How the photographer's quick specification line reads when a product has none yet. */
 const SPEC_MAX = 90;
+
+/** Shape of the aggregated board query (category resolved to two levels). */
+type BoardDocument = {
+  _id: unknown;
+  name: string;
+  shortDescription?: string | null;
+  description?: string | null;
+  price: number;
+  image: string;
+  images: Array<{ src: string; thumbSrc: string | null }>;
+  categorySlug: string | null;
+  categoryName: string | null;
+  superSlug: string | null;
+};
 
 function truncate(text: string, max: number) {
   const value = text.trim();
@@ -33,7 +47,7 @@ export default async function InventoryPage({
   await connectToDatabase();
   const [general, categories] = await Promise.all([
     getSetting("general"),
-    Category.find({}).sort({ name: 1 }).select("name slug").lean(),
+    Category.find({}).sort({ name: 1 }).select("name slug order parent").lean(),
   ]);
 
   // The photographer account is a focused capture portal: product name, quick
@@ -50,31 +64,79 @@ export default async function InventoryPage({
       if (match) filter.category = match._id;
     }
 
-    const products = await Product.find(filter)
-      .select("name slug shortDescription description image images category")
-      .populate<{ category: { name: string; slug: string } }>("category", "name slug")
-      .limit(300)
-      .lean();
+    // Resolve each category to its super category (Solar System, Electronics)
+    // so the list can run solar → electronics with accessories last.
+    const slugById = new Map(categories.map((category) => [String(category._id), category.slug]));
+    const superSlugBySlug = new Map<string, string | null>();
+    for (const category of categories) {
+      const parentSlug = category.parent ? slugById.get(String(category.parent)) ?? null : null;
+      superSlugBySlug.set(category.slug, parentSlug);
+    }
 
-    const rows: PhotoBoardProduct[] = products
-      .map((product) => ({
-        id: String(product._id),
-        name: product.name,
-        spec: truncate(product.shortDescription || product.description || "", SPEC_MAX) || product.category?.name || "",
-        category: product.category?.name ?? "Uncategorised",
-        categorySlug: product.category?.slug ?? "",
-        imageUrl: product.images[0]?.thumbSrc || product.image || null,
-        photoCount: product.images.length,
-        photos: product.images.map((image) => ({ src: image.src, thumbSrc: image.thumbSrc ?? null })),
-      }))
-      // Main elements first (solar system), other main categories next, every
-      // accessory/chip category last; inside a category, unshot products first.
-      .sort(
-        (a, b) =>
-          categoryRank(a.categorySlug) - categoryRank(b.categorySlug) ||
-          a.photoCount - b.photoCount ||
-          a.name.localeCompare(b.name),
-      );
+    // "All categories" means every product in the catalogue, so the ordering
+    // (and the window) is decided in MongoDB: mains first, price high → low.
+    const documents = await Product.aggregate<BoardDocument>([
+      { $match: filter },
+      {
+        $lookup: {
+          from: "categories",
+          localField: "category",
+          foreignField: "_id",
+          as: "categoryDoc",
+        },
+      },
+      { $unwind: { path: "$categoryDoc", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "categories",
+          localField: "categoryDoc.parent",
+          foreignField: "_id",
+          as: "superDoc",
+        },
+      },
+      { $unwind: { path: "$superDoc", preserveNullAndEmptyArrays: true } },
+      {
+        $addFields: {
+          categorySlug: "$categoryDoc.slug",
+          categoryName: "$categoryDoc.name",
+          superSlug: "$superDoc.slug",
+          // Read straight off the looked-up documents: fields added in the
+          // same $addFields stage cannot see each other.
+          rank: rankStageExpression("$categoryDoc.slug", "$superDoc.slug"),
+        },
+      },
+      { $sort: { rank: 1, price: -1, name: 1 } },
+      { $limit: 2000 },
+      {
+        $project: {
+          name: 1,
+          slug: 1,
+          shortDescription: 1,
+          description: 1,
+          price: 1,
+          image: 1,
+          images: 1,
+          categorySlug: 1,
+          categoryName: 1,
+          superSlug: 1,
+        },
+      },
+    ]);
+
+    const currency = general.currencySymbol;
+    const rows: PhotoBoardProduct[] = documents.map((product) => ({
+      id: String(product._id),
+      name: product.name,
+      spec: truncate(product.shortDescription || product.description || "", SPEC_MAX) || product.categoryName || "",
+      category: product.categoryName ?? "Uncategorised",
+      categorySlug: product.categorySlug ?? "",
+      superSlug: product.superSlug ?? null,
+      price: product.price,
+      priceLabel: `${currency} ${product.price.toLocaleString("en-US")}`,
+      imageUrl: product.images[0]?.thumbSrc || product.image || null,
+      photoCount: product.images.length,
+      photos: product.images.map((image) => ({ src: image.src, thumbSrc: image.thumbSrc ?? null })),
+    }));
 
     return (
       <>
@@ -87,7 +149,16 @@ export default async function InventoryPage({
           <ProductPhotoBoard
             products={rows}
             categories={sortCategoriesByPriority(
-              categories.map((category) => ({ name: category.name, slug: category.slug })),
+              // Super categories hold no products (products sit on leaves), so
+              // picking them would only ever show an empty list.
+              categories
+                .filter((category) => Boolean(category.parent))
+                .map((category) => ({
+                  name: category.name,
+                  slug: category.slug,
+                  order: category.order,
+                  superSlug: superSlugBySlug.get(category.slug) ?? null,
+                })),
             )}
             initialCategory={params.category ?? ""}
             initialQuery={params.q ?? ""}
