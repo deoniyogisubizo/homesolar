@@ -7,6 +7,8 @@ import { Customer } from "@/models/Customer";
 import { getSetting } from "@/lib/admin/settings";
 import { REVENUE_STATUSES, type OrderStatus } from "@/lib/admin/order-status";
 import { getOrderReportMetrics } from "@/lib/admin/report-data";
+import { getAdminSession } from "@/lib/admin/auth";
+import { can } from "@/lib/admin/permissions";
 
 /** Products count as "in stock" only when they are published and hold units. */
 const CATALOGUE_FILTER = { publishStatus: { $nin: ["draft", "archived"] } } as const;
@@ -174,6 +176,7 @@ async function getInventorySummary() {
 
 export async function GET(request: Request) {
   try {
+    const session = await getAdminSession();
     await connectToDatabase();
     const { searchParams } = new URL(request.url);
     const period = searchParams.get("period") ?? "7d";
@@ -325,6 +328,9 @@ export async function GET(request: Request) {
 
     return Response.json({
       ok: true,
+      // Lets the dashboard offer the photo shortcut only to roles that can
+      // actually capture inventory (the photographer portal).
+      canEditInventory: session ? can(session.role, "inventory:write") : false,
       revenue,
       revenueChange,
       orders,

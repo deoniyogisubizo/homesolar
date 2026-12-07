@@ -8,23 +8,94 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { Category } from "@/models/Category";
 import { Product } from "@/models/Product";
 import InventoryFilters from "@/components/admin/inventory/InventoryFilters";
+import ProductPhotoBoard, { type PhotoBoardProduct } from "@/components/admin/inventory/ProductPhotoBoard";
+import { sortCategoriesByPriority, categoryRank } from "@/lib/admin/category-priority";
 import { bulkProductsFormAction } from "@/app/(admin)/admin/(dashboard)/products/actions";
 import { deleteInventoryAction } from "@/app/(admin)/admin/(dashboard)/inventory/actions";
 
 export const metadata = { title: "Inventory" };
+
+/** How the photographer's quick specification line reads when a product has none yet. */
+const SPEC_MAX = 90;
+
+function truncate(text: string, max: number) {
+  const value = text.trim();
+  return value.length > max ? `${value.slice(0, max).trimEnd()}…` : value;
+}
 
 export default async function InventoryPage({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string; level?: string; category?: string; page?: string; size?: string }>;
 }) {
-  await guardPage("inventory:read");
+  const session = await guardPage("inventory:read");
   const params = await searchParams;
   await connectToDatabase();
   const [general, categories] = await Promise.all([
     getSetting("general"),
     Category.find({}).sort({ name: 1 }).select("name slug").lean(),
   ]);
+
+  // The photographer account is a focused capture portal: product name, quick
+  // specification and the upload/camera buttons on one row. Everything else
+  // (stock columns, movements, pagination) is not part of their job.
+  if (session.role === "photographer") {
+    const filter: Record<string, unknown> = { publishStatus: { $ne: "archived" } };
+    if (params.q?.trim()) {
+      const pattern = new RegExp(params.q.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      filter.$or = [{ name: pattern }, { slug: pattern }];
+    }
+    if (params.category) {
+      const match = categories.find((category) => category.slug === params.category);
+      if (match) filter.category = match._id;
+    }
+
+    const products = await Product.find(filter)
+      .select("name slug shortDescription description image images category")
+      .populate<{ category: { name: string; slug: string } }>("category", "name slug")
+      .limit(300)
+      .lean();
+
+    const rows: PhotoBoardProduct[] = products
+      .map((product) => ({
+        id: String(product._id),
+        name: product.name,
+        spec: truncate(product.shortDescription || product.description || "", SPEC_MAX) || product.category?.name || "",
+        category: product.category?.name ?? "Uncategorised",
+        categorySlug: product.category?.slug ?? "",
+        imageUrl: product.images[0]?.thumbSrc || product.image || null,
+        photoCount: product.images.length,
+        photos: product.images.map((image) => ({ src: image.src, thumbSrc: image.thumbSrc ?? null })),
+      }))
+      // Main elements first (solar system), other main categories next, every
+      // accessory/chip category last; inside a category, unshot products first.
+      .sort(
+        (a, b) =>
+          categoryRank(a.categorySlug) - categoryRank(b.categorySlug) ||
+          a.photoCount - b.photoCount ||
+          a.name.localeCompare(b.name),
+      );
+
+    return (
+      <>
+        <PageHeader
+          title="Product photos"
+          description="Capture each product on a white board, then upload at least two angles — front and side."
+          breadcrumbs={[{ label: "Catalog" }, { label: "Product photos" }]}
+        />
+        <PageBody>
+          <ProductPhotoBoard
+            products={rows}
+            categories={sortCategoriesByPriority(
+              categories.map((category) => ({ name: category.name, slug: category.slug })),
+            )}
+            initialCategory={params.category ?? ""}
+            initialQuery={params.q ?? ""}
+          />
+        </PageBody>
+      </>
+    );
+  }
 
   const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
   const pageSize = [10, 20, 50, 100].includes(Number(params.size)) ? Number(params.size) : 20;

@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ArrowRight,
   CalendarRange,
+  Camera,
   CheckCircle2,
   Clock,
   Layers,
@@ -50,6 +51,7 @@ type OverviewData = {
   pendingOrders: number;
   deliveredOrders: number;
   orders: number;
+  canEditInventory: boolean;
 };
 
 type Period = "today" | "7d" | "30d" | "custom";
@@ -69,6 +71,7 @@ const EMPTY: OverviewData = {
   pendingOrders: 0,
   deliveredOrders: 0,
   orders: 0,
+  canEditInventory: false,
 };
 
 /** Centred period picker: today by default, plus an explicit from/to range. */
@@ -188,6 +191,7 @@ export default function OverviewPage() {
             pendingOrders: Number(payload.pendingOrders ?? 0),
             deliveredOrders: Number(payload.deliveredOrders ?? 0),
             orders: Number(payload.orders ?? 0),
+            canEditInventory: Boolean(payload.canEditInventory),
           });
         } else {
           setLoadError(true);
@@ -231,6 +235,25 @@ export default function OverviewPage() {
         ) : null}
 
         <div className="mx-auto mt-6 max-w-[900px] space-y-6">
+          {/* One click from here into the inventory photo portal. */}
+          {data.canEditInventory ? (
+            <Link
+              href="/admin/inventory"
+              className="flex flex-wrap items-center gap-4 rounded-[10px] border border-brand/30 bg-brand/5 px-5 py-4 transition-colors hover:border-brand"
+            >
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[8px] bg-brand/15 text-brand-deep">
+                <Camera className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-bold text-ink">Product photo capture</span>
+                <span className="mt-0.5 block text-[12px] text-admin-muted">
+                  Inventory in one click: upload product images or take photos on the white board.
+                </span>
+              </span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-brand-deep" aria-hidden="true" />
+            </Link>
+          ) : null}
+
           {/* 1 — total products in stock */}
           <section className="rounded-[10px] border border-admin-line bg-white p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">

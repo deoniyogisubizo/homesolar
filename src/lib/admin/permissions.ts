@@ -7,11 +7,13 @@
  * - shop_admin (shopkeeper): running the shop — products, stock, orders,
  *   customers, promotions, reviews, reports and the customer-facing settings
  *   (contact details, checkout/WhatsApp, shipping and payment).
+ * - photographer: the inventory portal only — browsing inventory and capturing
+ *   product photos. Nothing else in the admin panel is reachable.
  *
  * The legacy roles (admin, editor, support) stay readable so accounts created
  * before the split keep signing in with the permissions they had.
  */
-export const ADMIN_ROLES = ["owner", "developer", "shop_admin", "admin", "editor", "support"] as const;
+export const ADMIN_ROLES = ["owner", "developer", "shop_admin", "admin", "editor", "support", "photographer"] as const;
 export type AdminRole = (typeof ADMIN_ROLES)[number];
 
 /** Roles that can be assigned when inviting or editing an account. */
@@ -22,6 +24,7 @@ export const ROLE_LABELS: Record<AdminRole, string> = {
   owner: "Owner",
   developer: "Developer",
   shop_admin: "Shop Admin",
+  photographer: "Inventory Photographer",
   admin: "Administrator",
   editor: "Editor",
   support: "Support",
@@ -170,6 +173,18 @@ const SHOP_ADMIN_ALLOWED: Permission[] = [
   "newsletter:write",
 ];
 
+/**
+ * The photographer only ever touches inventory: they open the inventory
+ * portal, see the products and their photos, and capture new product images
+ * straight to Cloudinary. No products, orders, customers or settings access.
+ */
+const PHOTOGRAPHER_ALLOWED: Permission[] = [
+  // Dashboard, for the one-click shortcut into the inventory portal.
+  "dashboard:read",
+  "inventory:read",
+  "inventory:write",
+];
+
 const ADMIN_DENIED: Permission[] = [
   "users:read",
   "users:write",
@@ -247,6 +262,7 @@ const MATRIX: Record<AdminRole, Permission[]> = {
   admin: ALL.filter((permission) => !ADMIN_DENIED.includes(permission)),
   editor: EDITOR_ALLOWED,
   support: SUPPORT_ALLOWED,
+  photographer: PHOTOGRAPHER_ALLOWED,
 };
 
 export function permissionsFor(role: AdminRole): Permission[] {

@@ -9,6 +9,39 @@ describe("split admin roles", () => {
     }
     expect(isAdminRole("developer")).toBe(true);
     expect(isAdminRole("shop_admin")).toBe(true);
+    expect(isAdminRole("photographer")).toBe(true);
+  });
+
+  it("the photographer account only reaches the inventory portal", () => {
+    expect(can("photographer", "inventory:read")).toBe(true);
+    expect(can("photographer", "inventory:write")).toBe(true);
+    expect(can("photographer", "dashboard:read")).toBe(true);
+
+    const denied = [
+      "products:read",
+      "products:write",
+      "categories:read",
+      "orders:read",
+      "customers:read",
+      "reviews:read",
+      "campaigns:read",
+      "coupons:read",
+      "media:read",
+      "reports:read",
+      "homepage:read",
+      "settings:read",
+      "settings:write",
+      "contact:read",
+      "shipping:read",
+      "seo:read",
+      "users:read",
+      "users:write",
+      "audit:read",
+      "smtp:read",
+    ];
+    for (const permission of denied) {
+      expect(can("photographer", permission as never)).toBe(false);
+    }
   });
 
   it("offers exactly the three assignable roles with labels", () => {
@@ -96,6 +129,8 @@ describe("split admin roles", () => {
     expect(canSeeSide("developer", "developer")).toBe(true);
     expect(canSeeSide("shop_admin", "shop")).toBe(true);
     expect(canSeeSide("shop_admin", "developer")).toBe(false);
+    expect(canSeeSide("photographer", "shop")).toBe(true);
+    expect(canSeeSide("photographer", "developer")).toBe(false);
   });
 
   it("keeps every role able to read the dashboard", () => {

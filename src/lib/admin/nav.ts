@@ -26,6 +26,7 @@ const SIDE_ACCESS: Record<AdminRole, Array<AdminSide | "both">> = {
   owner: ["both"],
   developer: ["developer"],
   shop_admin: ["shop"],
+  photographer: ["shop"],
   // Legacy accounts keep seeing both halves, filtered further by permission.
   admin: ["both"],
   editor: ["both"],

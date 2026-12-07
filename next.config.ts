@@ -96,6 +96,12 @@ const nextConfig: NextConfig = {
         source: "/delivery/:path*",
         headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" }],
       },
+      {
+        // The inventory photo portal captures product images with the camera,
+        // which the blanket camera=() above would otherwise block.
+        source: "/admin/:path*",
+        headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" }],
+      },
     ];
   },
 };

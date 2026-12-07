@@ -65,6 +65,31 @@ export async function GET(request: Request) {
     }
   }
 
+  // The photographer portal has no product edit pages; its search box on
+  // /admin/inventory takes the name straight from the URL.
+  if (can(session.role, "inventory:read") && !can(session.role, "products:read")) {
+    const inventoryProducts = await Product.find({
+      $or: [{ name: pattern }, { slug: pattern }],
+      publishStatus: { $ne: "archived" },
+    })
+      .sort({ updatedAt: -1 })
+      .limit(5)
+      .select("name slug images")
+      .lean();
+
+    if (inventoryProducts.length) {
+      groups.push({
+        group: "Inventory",
+        items: inventoryProducts.map((product) => ({
+          id: String(product._id),
+          label: product.name,
+          sub: product.images.length ? "Photographed" : "Waiting for a photo",
+          href: `/admin/inventory?q=${encodeURIComponent(product.name)}`,
+        })),
+      });
+    }
+  }
+
   if (can(session.role, "customers:read")) {
     const customers = await Customer.find({ $or: [{ name: pattern }, { email: pattern }, { phone: pattern }] })
       .sort({ lastOrderAt: -1 })

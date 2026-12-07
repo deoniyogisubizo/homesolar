@@ -1,6 +1,7 @@
 /**
- * Creates the two admin logins: the developer account (structural/technical
- * work) and the shopkeeper account (products, stock, orders, customers).
+ * Creates the three staff logins: the developer account (structural/technical
+ * work), the shopkeeper account (products, stock, orders, customers) and the
+ * inventory account (product photo portal only — inventory read/write).
  * Safe to run again — it only creates accounts that do not exist yet and
  * resets the password of an existing account only when --reset is passed.
  *
@@ -16,6 +17,9 @@ import type { AdminRole } from "../src/lib/admin/permissions";
 
 dotenv.config({ path: ".env.local" });
 
+/** The inventory account shares the default admin password ("admin123!"). */
+const DEFAULT_PASSWORD = "admin123!";
+
 const ACCOUNTS: Array<{ name: string; email: string; role: AdminRole; password: string }> = [
   {
     name: "Developer",
@@ -28,6 +32,12 @@ const ACCOUNTS: Array<{ name: string; email: string; role: AdminRole; password: 
     email: "shop@solarhome.com",
     role: "shop_admin",
     password: "shop125!",
+  },
+  {
+    name: "Inventory",
+    email: "inventory@solarhome.com",
+    role: "photographer",
+    password: DEFAULT_PASSWORD,
   },
 ];
 
