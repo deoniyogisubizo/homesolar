@@ -1,44 +1,45 @@
-import { headers } from "next/headers";
-import { getShowcaseProductPool } from "@/lib/catalog/showcase-products";
+"use client";
+
+import { useEffect, useState } from "react";
 import { MarketplaceShowcase } from "@/components/home/marketplace/MarketplaceShowcase";
-import { Promos } from "@/components/home/Promos";
-import { buildMarketplaceShowcase } from "@/lib/marketplace-showcase";
-import type { Category, SiteContentData } from "@/types";
+import type { MarketplaceShowcaseData } from "@/lib/marketplace-showcase";
 
 /**
- * The promo slot under the hero alternates between the two promo tiles and the
- * marketplace showcase, so returning shoppers see both over time instead of one
- * block forever.
- *
- * Which one shows is decided in `src/proxy.ts` (it rotates a cookie and passes
- * the choice as a request header) so the render stays pure. First visit shows
- * the marketplace showcase; each later visit flips to the other block.
+ * The marketplace showcase section under the hero - always shown.
+ * Fetches data from API to avoid static generation issues.
  */
-export async function PromoSlot({
-  promos,
-  categories,
-  storeName,
-  whatsappNumber,
-}: {
-  promos: SiteContentData["promos"];
-  categories: Category[];
-  storeName: string;
-  whatsappNumber: string | null;
-}) {
-  const slot = (await headers()).get("x-promo-slot");
-  const showMarketplace = slot !== "promos";
+export function PromoSlot() {
+  const [data, setData] = useState<MarketplaceShowcaseData | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  // Pulled here, inside the Suspense boundary, so the pool is redrawn on every
-  // visit instead of being baked into the prerendered shell.
-  const products = await getShowcaseProductPool();
+  useEffect(() => {
+    fetch("/api/marketplace-showcase")
+      .then((res) => res.json())
+      .then((data) => {
+        setData(data);
+        setLoading(false);
+      })
+      .catch(() => {
+        setLoading(false);
+      });
+  }, []);
 
-  if (showMarketplace) {
+  if (loading) {
     return (
-      <MarketplaceShowcase
-        data={buildMarketplaceShowcase({ storeName, whatsappNumber, categories, products })}
-      />
+      <div className="container-page py-5 lg:py-6" aria-hidden="true">
+        <div className="mb-3 h-[42px] animate-pulse rounded-[8px] bg-tile" />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-[22%_repeat(3,minmax(0,1fr))_1.5fr] lg:gap-4">
+          <div className="h-[380px] animate-pulse rounded-[12px] bg-tile md:col-span-2 lg:col-span-1" />
+          {Array.from({ length: 3 }).map((_, index) => (
+            <div key={index} className="h-[380px] animate-pulse rounded-[12px] bg-tile" />
+          ))}
+          <div className="h-[380px] animate-pulse rounded-[12px] bg-tile" />
+        </div>
+      </div>
     );
   }
 
-  return <Promos promos={promos} />;
+  if (!data) return null;
+
+  return <MarketplaceShowcase data={data} />;
 }

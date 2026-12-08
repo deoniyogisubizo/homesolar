@@ -69,15 +69,10 @@ export default async function HomePage() {
     ),
     sale: <SaleStrip key="sale" sale={content.sale} campaign={campaign} />,
     promos: (
-      // The slot reads the rotating promo cookie (a dynamic API), so it sits
-      // behind Suspense and streams in after the rest of the page prerenders.
+      // The marketplace showcase now fetches its data from an API route
+      // so the page can be statically generated while the showcase stays dynamic.
       <Suspense key="promos" fallback={<PromoSlotSkeleton />}>
-        <PromoSlot
-          promos={promos}
-          categories={allCategories}
-          storeName={store.name}
-          whatsappNumber={store.whatsappNumber}
-        />
+        <PromoSlot />
       </Suspense>
     ),
     categories: (
