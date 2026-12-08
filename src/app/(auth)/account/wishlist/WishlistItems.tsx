@@ -12,7 +12,7 @@ type WishlistItem = {
   name: string;
   slug: string;
   image: string;
-  price: number;
+  price: number | null;
   originalPrice?: number;
   stock: number;
   status: string;
@@ -70,8 +70,8 @@ export default function WishlistItems({
                 <Link href={`/product/${item.slug}`} className="font-medium text-ink hover:text-brand line-clamp-2">
                   {item.name}
                 </Link>
-                <p className="text-sm text-muted mt-1">{formatMoney(item.price)}</p>
-                {item.originalPrice && item.originalPrice > item.price && (
+                <p className="text-sm text-muted mt-1">{item.price == null ? "Price on request" : formatMoney(item.price)}</p>
+                {item.originalPrice && item.price != null && item.originalPrice > item.price && (
                   <p className="text-sm line-through text-muted mt-0.5">{formatMoney(item.originalPrice)}</p>
                 )}
                 <div className="flex items-center gap-2 mt-2">

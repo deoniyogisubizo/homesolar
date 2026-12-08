@@ -72,7 +72,7 @@ export function BuyNowDialog({
 
   const stock = product.stock;
   const image = product.images[0]?.src ?? product.image;
-  const unitPrice = product.price;
+  const unitPrice = product.price ?? 0;
   const maxReached = quantity >= stock;
   const minReached = quantity <= 1;
 

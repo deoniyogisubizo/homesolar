@@ -58,7 +58,7 @@ function initialVariant(product: Product) {
   );
 }
 
-function initialPrice(product: Product): number {
+function initialPrice(product: Product): number | null {
   const variant = initialVariant(product);
   const quote = variant ? product.variantPricing?.[variant.sku] : product.pricing;
   return quote?.effectivePrice ?? variant?.price ?? product.price;
@@ -74,6 +74,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
   const image = product.images[0]?.src ?? product.image;
   const general = await getSetting("general");
+  const price = initialPrice(product);
   return pageMetadata({
     title: seoTitle(product.seoTitle || product.pageTitle, product.name),
     description: product.shortDescription || product.description,
@@ -82,10 +83,14 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     imageAlt: product.images[0]?.alt ?? product.name,
     ogType: "product",
     noindex: product.noindex,
-    price: {
-      amount: priceString(initialPrice(product)),
-      currency: resolveStoreCurrency(general.currency),
-    },
+    ...(price != null
+      ? {
+          price: {
+            amount: priceString(price),
+            currency: resolveStoreCurrency(general.currency),
+          },
+        }
+      : {}),
   });
 }
 

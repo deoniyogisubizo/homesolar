@@ -65,7 +65,7 @@ export function serializeProduct(product: LeanProduct): Product {
     lowStockThreshold: product.lowStockThreshold ?? null,
     description: product.description,
     shortDescription: product.shortDescription,
-    price: product.price,
+    price: product.price ?? null,
     priceMax: product.priceMax ?? null,
     image: resolveProductImage(product.image),
     gallery: product.gallery?.length

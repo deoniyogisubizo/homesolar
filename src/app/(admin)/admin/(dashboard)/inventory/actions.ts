@@ -353,3 +353,53 @@ export async function adjustInventoryAction(
     return actionOk({ stockAfter: next, delta });
   });
 }
+
+const updatePriceSchema = z.object({
+  productId: idSchema,
+  price: z.number().nullable().refine((v) => v === null || (Number.isFinite(v) && v >= 0), "Price must be a positive number or null."),
+});
+
+export async function updateProductPriceAction(
+  input: unknown,
+): Promise<ActionResult<{ productId: string; price: number | null; priceLabel: string }>> {
+  return runAdminAction(async () => {
+    await assertSameOrigin();
+    const session = await requirePermission("inventory:write");
+    const parsed = updatePriceSchema.safeParse(input);
+    if (!parsed.success) return actionError("Invalid price.", fieldErrorsFromZod(parsed.error));
+
+    await connectToDatabase();
+    const product = await Product.findById(parsed.data.productId);
+    if (!product) return actionError("Product not found.");
+
+    const oldPrice = product.price;
+    product.price = parsed.data.price;
+    await product.save();
+
+    await recordAudit({
+      actor: session,
+      action: "update",
+      entity: "inventory",
+      entityId: String(product._id),
+      summary: `Updated price for ${product.name}`,
+      before: { price: oldPrice },
+      after: { price: product.price },
+    });
+
+    revalidateStorefront(["products", `product-${product.slug}`, "homepage", "categories"]);
+    revalidatePath("/admin/inventory");
+
+    // Get currency symbol
+    const { getSetting } = await import("@/lib/admin/settings");
+    const general = await getSetting("general");
+    const priceLabel = product.price == null
+      ? "Price on request"
+      : `${general.currencySymbol} ${product.price.toLocaleString("en-US")}`;
+
+    return actionOk({
+      productId: String(product._id),
+      price: product.price,
+      priceLabel,
+    });
+  });
+}

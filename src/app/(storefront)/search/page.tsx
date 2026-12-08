@@ -77,8 +77,11 @@ async function SearchResults({ searchParams }: { searchParams: SearchParams }) {
     if (terms.length && !terms.some((term) => matchesSolarTerm(product, term))) return false;
 
     const effectivePrice = product.pricing?.effectivePrice ?? product.price;
-    if (range.min !== null && effectivePrice < range.min) return false;
-    if (range.max !== null && effectivePrice > range.max) return false;
+    if (range.min !== null || range.max !== null) {
+      if (effectivePrice == null) return false;
+      if (range.min !== null && effectivePrice < range.min) return false;
+      if (range.max !== null && effectivePrice > range.max) return false;
+    }
 
     return true;
   });

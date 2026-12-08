@@ -332,7 +332,7 @@ export async function getCustomerWishlist(): Promise<ActionResult<{
     name: string;
     slug: string;
     image: string;
-    price: number;
+    price: number | null;
     formattedPrice: string;
     originalPrice?: number;
     formattedOriginalPrice?: string;
@@ -366,7 +366,7 @@ export async function getCustomerWishlist(): Promise<ActionResult<{
         slug: product.slug,
         image: product.image,
         price: product.price,
-        formattedPrice: formatMoney(product.price, currencySymbol),
+        formattedPrice: product.price == null ? "Price on request" : formatMoney(product.price, currencySymbol),
         originalPrice: product.compareAtPrice ?? undefined,
         formattedOriginalPrice: product.compareAtPrice ? formatMoney(product.compareAtPrice, currencySymbol) : undefined,
         stock: product.stock,

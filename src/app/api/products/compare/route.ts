@@ -39,6 +39,7 @@ export async function POST(request: NextRequest) {
 
     const withPricing = ordered.map((product) => {
       const serialized = serializeProduct(product as never);
+      if (serialized.price == null) return serialized;
       const quote = getEffectivePrice(
         { id: serialized.id, price: serialized.price, categoryId: serialized.category.id },
         null,

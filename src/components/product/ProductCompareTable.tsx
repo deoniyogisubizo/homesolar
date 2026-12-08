@@ -81,7 +81,11 @@ export function ProductCompareTable({ products, currencySymbol }: CompareTablePr
                   {(() => {
                     const rawValue = spec.getValue(product);
                     if (spec.key === "price") {
-                      return <span className="font-semibold">{formatMoneyWithSymbol(rawValue, currencySymbol)}</span>;
+                      return (
+                        <span className="font-semibold">
+                          {rawValue == null ? "Price on request" : formatMoneyWithSymbol(rawValue, currencySymbol)}
+                        </span>
+                      );
                     }
                     return String(rawValue ?? "—");
                   })()}

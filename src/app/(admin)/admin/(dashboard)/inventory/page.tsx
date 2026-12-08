@@ -40,7 +40,7 @@ function truncate(text: string, max: number) {
 export default async function InventoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; level?: string; category?: string; page?: string; size?: string }>;
+  searchParams: Promise<{ q?: string; level?: string; category?: string; noImage?: string; noPrice?: string; page?: string; size?: string }>;
 }) {
   const session = await guardPage("inventory:read");
   const params = await searchParams;
@@ -62,6 +62,17 @@ export default async function InventoryPage({
     if (params.category) {
       const match = categories.find((category) => category.slug === params.category);
       if (match) filter.category = match._id;
+    }
+    // No image filter
+    if (params.noImage === "1") {
+      filter.$or = [
+        { image: { $in: [null, ""] } },
+        { images: { $size: 0 } },
+      ];
+    }
+    // No price filter (price = 0)
+    if (params.noPrice === "1") {
+      filter.price = 0;
     }
 
     // Resolve each category to its super category (Solar System, Electronics)
@@ -131,8 +142,8 @@ export default async function InventoryPage({
       category: product.categoryName ?? "Uncategorised",
       categorySlug: product.categorySlug ?? "",
       superSlug: product.superSlug ?? null,
-      price: product.price,
-      priceLabel: `${currency} ${product.price.toLocaleString("en-US")}`,
+      price: product.price ?? 0,
+      priceLabel: product.price == null ? "Not set" : `${currency} ${product.price.toLocaleString("en-US")}`,
       imageUrl: product.images[0]?.thumbSrc || product.image || null,
       photoCount: product.images.length,
       photos: product.images.map((image) => ({ src: image.src, thumbSrc: image.thumbSrc ?? null })),
@@ -162,6 +173,8 @@ export default async function InventoryPage({
             )}
             initialCategory={params.category ?? ""}
             initialQuery={params.q ?? ""}
+            initialNoImage={params.noImage ?? ""}
+            initialNoPrice={params.noPrice ?? ""}
           />
         </PageBody>
       </>
@@ -182,7 +195,22 @@ export default async function InventoryPage({
     const match = categories.find((category) => category.slug === params.category);
     if (match) filter.category = match._id;
   }
+  // No image filter
+  if (params.noImage === "1") {
+    filter.$or = [
+      { image: { $in: [null, ""] } },
+      { images: { $size: 0 } },
+    ];
+  }
+  // No price filter (price = 0)
+  if (params.noPrice === "1") {
+    filter.price = 0;
+  }
 
+  // Build summary filter (without pagination)
+  const summaryFilter = { ...filter };
+  delete summaryFilter.$or; // Remove search from summary
+  
   const [products, total, summary] = await Promise.all([
     Product.find(filter)
       .populate<{ category: { name: string; slug: string } }>("category", "name slug")
@@ -198,7 +226,7 @@ export default async function InventoryPage({
       low: number;
       out: number;
     }>([
-      { $match: { publishStatus: { $ne: "archived" } } },
+      { $match: summaryFilter },
       {
         $group: {
           _id: null,
@@ -246,7 +274,10 @@ export default async function InventoryPage({
           tone: statusToneFor(product.status),
           sortValue: product.stock,
         },
-        value: { label: money(product.price * product.stock), sortValue: product.price * product.stock },
+        value: {
+          label: product.price == null ? "Not set" : money(product.price * product.stock),
+          sortValue: (product.price ?? 0) * product.stock,
+        },
         updated: {
           label: (product.updatedAt ?? new Date()).toLocaleDateString("en-GB"),
           sortValue: (product.updatedAt ?? new Date()).toISOString(),

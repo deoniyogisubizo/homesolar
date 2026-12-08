@@ -87,12 +87,16 @@ async function getSessionProducts(
     const product = productMap.get(pid);
     if (!product) continue;
     const baseScore = candidateScores.get(pid) ?? 0;
-    const quote = getEffectivePrice(
-      { id: pid, price: product.price, categoryId: product.category?._id?.toString() ?? null },
-      null,
-      context,
-    );
-    const discountBonus = quote.discountPercent > 0 ? quote.discountPercent * 0.1 : 0;
+    const basePrice = product.price;
+    const quote =
+      basePrice == null
+        ? null
+        : getEffectivePrice(
+            { id: pid, price: basePrice, categoryId: product.category?._id?.toString() ?? null },
+            null,
+            context,
+          );
+    const discountBonus = quote && quote.discountPercent > 0 ? quote.discountPercent * 0.1 : 0;
     scored.push({ productId: product._id, score: baseScore + discountBonus, product });
   }
 

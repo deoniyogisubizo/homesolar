@@ -8,14 +8,14 @@ export function Price({
   className,
   testId,
 }: {
-  value: number;
+  value: number | null | undefined;
   className?: string;
   testId?: string;
 }) {
   const { format } = useCurrency();
   return (
     <span className={className} data-testid={testId}>
-      {format(value)}
+      {value == null ? "Price on request" : format(value)}
     </span>
   );
 }
@@ -26,16 +26,18 @@ export function PriceRange({
   className,
   testId,
 }: {
-  price: number;
+  price: number | null | undefined;
   priceMax?: number | null;
   className?: string;
   testId?: string;
 }) {
   const { format } = useCurrency();
   const label =
-    priceMax && priceMax > price
-      ? `${format(price)} \u2013 ${format(priceMax)}`
-      : format(price);
+    price == null
+      ? "Price on request"
+      : priceMax && priceMax > price
+        ? `${format(price)} \u2013 ${format(priceMax)}`
+        : format(price);
 
   return (
     <span className={className} data-testid={testId}>
@@ -55,13 +57,24 @@ export function PriceTag({
   className,
   testId,
 }: {
-  price: number;
+  price: number | null | undefined;
   priceMax?: number | null;
   className?: string;
   testId?: string;
 }) {
   const { currency, convert } = useCurrency();
   const decimals = currencyDecimals(currency);
+
+  if (price == null) {
+    return (
+      <span
+        className={`inline-flex min-w-0 max-w-full items-baseline justify-center ${className ?? ""}`}
+        data-testid={testId}
+      >
+        <span className="truncate text-[13px] font-semibold text-muted">Price on request</span>
+      </span>
+    );
+  }
 
   const minimum = convert(price);
   const maximum = priceMax && priceMax > price ? convert(priceMax) : null;

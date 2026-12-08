@@ -661,7 +661,7 @@ export async function getDynamicHeroProductsByCategory(): Promise<Record<string,
       slug: serialized.slug,
       image: serialized.image,
       price,
-      compareAtPrice: compareAtPrice && compareAtPrice > price ? compareAtPrice : null,
+      compareAtPrice: compareAtPrice && price != null && compareAtPrice > price ? compareAtPrice : null,
     });
   }
 
@@ -738,7 +738,7 @@ export async function getHeroProductsByCategory(): Promise<Record<string, HeroPr
       slug: serialized.slug,
       image: serialized.image,
       price,
-      compareAtPrice: compareAtPrice && compareAtPrice > price ? compareAtPrice : null,
+      compareAtPrice: compareAtPrice && price != null && compareAtPrice > price ? compareAtPrice : null,
     });
   }
 
@@ -1219,6 +1219,10 @@ async function storefrontPricingContext(): Promise<PricingContext> {
 }
 
 function withPricing(product: ProductType, context: PricingContext): ProductType {
+  // An unpriced product has no quote to compute; campaigns and variants only
+  // become meaningful once its base price has been entered.
+  if (product.price == null) return product;
+
   const base = {
     id: product.id,
     price: product.price,

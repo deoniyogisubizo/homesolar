@@ -63,7 +63,9 @@ export async function GET() {
     for (const product of products) {
       const price = product.pricing?.effectivePrice ?? product.price;
       lines.push(
-        `- [${product.name}](${absoluteUrl(`/product/${product.slug}`)}): ${storeCurrency} ${priceString(price)}. ${product.shortDescription}`,
+        `- [${product.name}](${absoluteUrl(`/product/${product.slug}`)}): ${
+          price == null ? "Price on request" : `${storeCurrency} ${priceString(price)}`
+        }. ${product.shortDescription}`,
       );
     }
   }

@@ -86,8 +86,8 @@ export default async function ProductsPage({
         },
         category: { label: product.category?.name ?? "Uncategorised", sub: product.category?.slug },
         price: {
-          label: money(product.price, general.currencySymbol),
-          sortValue: product.price,
+          label: product.price == null ? "Not set" : money(product.price, general.currencySymbol),
+          sortValue: product.price ?? 0,
         },
         stock: {
           label: stockLabel,

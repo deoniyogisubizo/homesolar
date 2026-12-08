@@ -98,14 +98,16 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
       items = items.filter((product) => terms.some((term) => matchesSolarTerm(product, term)));
     }
     if (range.min !== null) {
-      items = items.filter(
-        (product) => (product.pricing?.effectivePrice ?? product.price) >= (range.min ?? 0),
-      );
+      items = items.filter((product) => {
+        const price = product.pricing?.effectivePrice ?? product.price;
+        return price != null && price >= (range.min ?? 0);
+      });
     }
     if (range.max !== null) {
-      items = items.filter(
-        (product) => (product.pricing?.effectivePrice ?? product.price) <= (range.max ?? Infinity),
-      );
+      items = items.filter((product) => {
+        const price = product.pricing?.effectivePrice ?? product.price;
+        return price != null && price <= (range.max ?? Infinity);
+      });
     }
     return items;
   }, [products, department, category, terms, range, superCategoryBySlug]);

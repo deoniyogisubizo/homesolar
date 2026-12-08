@@ -85,7 +85,7 @@ export default async function InventoryProductPage({ params }: { params: Promise
           </div>
           <div className="rounded-[8px] border border-admin-line bg-white px-4 py-3">
             <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-admin-muted">Stock value</p>
-            <p className="mt-1 text-[22px] font-semibold leading-none text-ink">{money(product.stock * product.price)}</p>
+            <p className="mt-1 text-[22px] font-semibold leading-none text-ink">{product.price == null ? "—" : money(product.stock * product.price)}</p>
           </div>
         </div>
 
@@ -161,7 +161,7 @@ export default async function InventoryProductPage({ params }: { params: Promise
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-admin-muted">Base price</dt>
-                  <dd className="text-ink">{money(product.price)}</dd>
+                  <dd className="text-ink">{product.price == null ? "Not set" : money(product.price)}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-admin-muted">Variants</dt>

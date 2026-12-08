@@ -46,7 +46,7 @@ export function ProductCardBuyRow({
   const buyNow = async (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    if (outOfStock || status === "adding") return;
+    if (outOfStock || product.price == null || status === "adding") return;
 
     setStatus("adding");
     try {
@@ -62,7 +62,7 @@ export function ProductCardBuyRow({
   const addToCart = async (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    if (outOfStock || status === "adding") return;
+    if (outOfStock || product.price == null || status === "adding") return;
 
     setStatus("adding");
     try {
@@ -89,7 +89,7 @@ export function ProductCardBuyRow({
       <button
         type="button"
         onClick={buyNow}
-        disabled={outOfStock}
+        disabled={outOfStock || product.price == null}
         className={`flex w-full items-center justify-center gap-1.5 rounded-[8px] border border-[#F59E0B] bg-[#F59E0B] px-2 text-center font-semibold leading-[1.15] text-[#0B1F3A] opacity-100 transition-colors duration-150 pointer-fine:hover:border-[#D97706] pointer-fine:hover:bg-[#D97706] active:border-[#B45309] active:bg-[#B45309] active:text-[#0B1F3A] disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-0 sm:flex-1 lg:rounded-[3px] lg:border-black lg:bg-transparent lg:text-black lg:opacity-80 lg:pointer-fine:hover:border-[#F59E0B] lg:pointer-fine:hover:bg-[#F59E0B] lg:pointer-fine:hover:text-[#0B1F3A] ${
           compact ? "h-9 text-[13px] sm:h-8" : "h-11 text-[15px] sm:h-10"
         }`}
@@ -104,7 +104,7 @@ export function ProductCardBuyRow({
       <button
         type="button"
         onClick={addToCart}
-        disabled={outOfStock}
+        disabled={outOfStock || product.price == null}
         aria-label="Add to cart"
         className="flex h-11 w-full items-center justify-center gap-1.5 rounded-[8px] border-2 border-[#0B1F3A] bg-[#0B1F3A] px-3 text-[13px] font-semibold text-white transition-colors duration-150 pointer-fine:hover:bg-[#071527] active:bg-[#071527] disabled:cursor-not-allowed disabled:opacity-50 sm:h-10 sm:w-10 sm:shrink-0 sm:px-0 sm:text-[0px] lg:rounded-[10px] lg:border-[#B45309] lg:bg-[#D97706] lg:pointer-fine:hover:bg-[#F59E0B] lg:active:bg-[#B45309]"
       >

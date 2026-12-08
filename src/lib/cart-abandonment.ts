@@ -44,7 +44,7 @@ async function getCartDetails(sessionId: string): Promise<{
   const items = cart.items
     .map((item) => {
       const product = productMap.get(item.product.toString());
-      return product ? { productId: item.product, name: product.name, price: product.price } : null;
+      return product ? { productId: item.product, name: product.name, price: product.price ?? 0 } : null;
     })
     .filter((item): item is { productId: Types.ObjectId; name: string; price: number } => Boolean(item));
 

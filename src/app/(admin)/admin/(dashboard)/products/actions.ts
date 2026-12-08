@@ -29,7 +29,7 @@ function imageFields(data: ProductInput) {
   }));
   return {
     images,
-    image: images[0].src,
+    image: images[0]?.src ?? "",
     gallery: images.map((image) => image.src),
   };
 }
@@ -54,7 +54,10 @@ export async function saveProductAction(input: unknown): Promise<ActionResult<{ 
     if (duplicate) return actionError("That URL slug is already used by another product.", { slug: "Slug already in use." });
 
     const variantPrices = data.variants.map((variant) => variant.price);
-    const priceMax = variantPrices.length && Math.max(...variantPrices) > data.price ? Math.max(...variantPrices) : null;
+    const priceMax =
+      data.price != null && variantPrices.length && Math.max(...variantPrices) > data.price
+        ? Math.max(...variantPrices)
+        : null;
     const common = {
       name: data.name,
       pageTitle: data.pageTitle || null,

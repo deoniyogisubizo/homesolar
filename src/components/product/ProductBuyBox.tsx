@@ -54,9 +54,10 @@ export function ProductBuyBox({ product }: { product: Product }) {
   const discount =
     quote && quote.discountPercent > 0
       ? quote.discountPercent
-      : compareAtPrice && compareAtPrice > price
+      : price != null && compareAtPrice && compareAtPrice > price
         ? Math.round(((compareAtPrice - price) / compareAtPrice) * 100)
         : null;
+  const priceUnavailable = price == null;
   const stock = selectedVariant ? selectedVariant.stock : product.stock;
   const status = stock <= 0 ? "Out of Stock" : stock <= 5 ? "Low Stock" : "In Stock";
   const outOfStock = stock <= 0;
@@ -147,7 +148,7 @@ export function ProductBuyBox({ product }: { product: Product }) {
   };
 
   const buyNow = async () => {
-    if (outOfStock || cartState === "loading") return;
+    if (outOfStock || priceUnavailable || cartState === "loading") return;
 
     setCartState("loading");
     try {
@@ -175,7 +176,7 @@ export function ProductBuyBox({ product }: { product: Product }) {
   };
 
   const addToCart = async () => {
-    if (outOfStock || cartState === "loading") return;
+    if (outOfStock || priceUnavailable || cartState === "loading") return;
 
     setCartState("loading");
     try {
@@ -249,6 +250,12 @@ return (
           </>
         ) : null}
       </div>
+
+      {priceUnavailable ? (
+        <p className="mt-2 text-[12px] text-muted">
+          Contact us for the current price — this item is not yet purchasable online.
+        </p>
+      ) : null}
 
       <p className="mt-4 max-w-[52ch] text-[14px]! leading-[1.65]! text-muted">
         {product.shortDescription}
@@ -338,9 +345,9 @@ return (
           <button
             type="button"
             onClick={() => void addToCart()}
-            disabled={outOfStock || cartState === "loading"}
+            disabled={outOfStock || priceUnavailable || cartState === "loading"}
             className={`flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-brand text-[14px] font-semibold text-white transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-              outOfStock ? "cursor-not-allowed opacity-40" : "hover:bg-brand-deep"
+              outOfStock || priceUnavailable ? "cursor-not-allowed opacity-40" : "hover:bg-brand-deep"
             }`}
           >
             {cartState === "added" ? (
@@ -354,9 +361,9 @@ return (
           <button
             type="button"
             onClick={() => void buyNow()}
-            disabled={outOfStock || cartState === "loading"}
+            disabled={outOfStock || priceUnavailable || cartState === "loading"}
             className={`flex h-12 items-center justify-center gap-2 rounded-xl bg-[#D97706] px-5 text-[14px] font-semibold text-navy transition-colors duration-150 hover:bg-amber-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D97706] ${
-              outOfStock ? "cursor-not-allowed opacity-40" : ""
+              outOfStock || priceUnavailable ? "cursor-not-allowed opacity-40" : ""
             }`}
           >
             <ShoppingCart className="h-[18px] w-[18px]" strokeWidth={1.7} />

@@ -77,12 +77,12 @@ export function WishlistView() {
             <Link href={`/product/${product.slug}`} className="text-[15px] font-semibold text-navy hover:text-brand">
               {product.name}
             </Link>
-            <p className="mt-2 text-[15px] font-semibold text-ink">{product.priceMax && product.priceMax > product.price ? `${format(product.price)} \u2013 ${format(product.priceMax)}` : format(product.price)}</p>
+            <p className="mt-2 text-[15px] font-semibold text-ink">{product.price == null ? "Price on request" : product.priceMax && product.priceMax > product.price ? `${format(product.price)} \u2013 ${format(product.priceMax)}` : format(product.price)}</p>
             <div className="mt-3 flex items-center gap-2 sm:mt-4">
               <button
                 type="button"
                 onClick={() => void addToCart(product.id)}
-                disabled={busyId === product.id}
+                disabled={busyId === product.id || product.price == null}
                 className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-[4px] bg-brand text-[9px] font-semibold uppercase tracking-[0.12em] text-white disabled:opacity-50"
               >
                 <ShoppingCart className="h-3.5 w-3.5" /> Add to cart

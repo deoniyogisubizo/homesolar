@@ -23,14 +23,14 @@ export function ProductCard({
   const compareAtPrice =
     pricing && pricing.discountPercent > 0 ? pricing.originalPrice : product.compareAtPrice ?? null;
   const discountPercent =
-    pricing && pricing.discountPercent > 0
+    price != null && pricing && pricing.discountPercent > 0
       ? pricing.discountPercent
-      : compareAtPrice && compareAtPrice > price
+      : price != null && compareAtPrice && compareAtPrice > price
         ? Math.round(((compareAtPrice - price) / compareAtPrice) * 100)
         : 0;
   const priceMax =
-    product.priceMax && product.priceMax > product.price
-      ? Math.max(price, product.priceMax - ((pricing?.originalPrice ?? product.price) - price))
+    product.priceMax && product.price != null && product.priceMax > product.price
+      ? Math.max(price ?? product.price, product.priceMax - ((pricing?.originalPrice ?? product.price) - (price ?? product.price)))
       : product.priceMax;
 
   const title = product.cardTitle ?? product.name;

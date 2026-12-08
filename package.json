@@ -16,6 +16,7 @@
     "images:warm": "tsx scripts/warm-images.ts",
     "budgets": "node scripts/check-budgets.mjs",
     "db:import:excel": "tsx scripts/import-excel-inventory.ts",
+    "db:import:nyereka": "tsx scripts/import-nyereka-products.ts",
     "db:publish": "tsx scripts/publish-products.ts",
     "db:reseed:excel": "tsx scripts/import-excel-inventory.ts && tsx scripts/publish-products.ts",
     "db:check:test": "tsx scripts/db-check-test.ts",

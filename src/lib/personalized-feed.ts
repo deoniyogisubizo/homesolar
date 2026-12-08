@@ -79,8 +79,10 @@ async function buildInterestProfile(userId: Types.ObjectId): Promise<{
       brandWeights.set(product.brand, (brandWeights.get(product.brand) ?? 0) + finalWeight);
     }
 
-    const priceBand = getPriceBand(product.price);
-    priceBandWeights.set(priceBand, (priceBandWeights.get(priceBand) ?? 0) + finalWeight);
+    if (product.price != null) {
+      const priceBand = getPriceBand(product.price);
+      priceBandWeights.set(priceBand, (priceBandWeights.get(priceBand) ?? 0) + finalWeight);
+    }
   }
 
   return { categoryWeights, brandWeights, priceBandWeights };
@@ -106,7 +108,7 @@ export async function updateUserInterestProfile(userId: Types.ObjectId): Promise
 }
 
 function calculateInterestScore(
-  product: { category: Types.ObjectId; brand: string; price: number },
+  product: { category: Types.ObjectId; brand: string; price: number | null },
   profile: { categoryWeights: Map<string, number>; brandWeights: Map<string, number>; priceBandWeights: Map<string, number> },
 ): number {
   let score = 0;
@@ -119,9 +121,11 @@ function calculateInterestScore(
     score += brandWeight;
   }
 
-  const priceBand = getPriceBand(product.price);
-  const priceWeight = profile.priceBandWeights.get(priceBand) ?? 0;
-  score += priceWeight;
+  if (product.price != null) {
+    const priceBand = getPriceBand(product.price);
+    const priceWeight = profile.priceBandWeights.get(priceBand) ?? 0;
+    score += priceWeight;
+  }
 
   return score;
 }

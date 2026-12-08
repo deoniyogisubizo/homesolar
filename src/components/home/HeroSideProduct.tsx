@@ -85,7 +85,7 @@ export function HeroSideProduct({
               </p>
               <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[13px] leading-5">
                 <Price value={product.price} className="font-semibold text-white" />
-                {product.compareAtPrice && product.compareAtPrice > product.price ? (
+                {product.compareAtPrice && product.price != null && product.compareAtPrice > product.price ? (
                   <span className="text-[11px] font-normal text-white/55 line-through">
                     <Price value={product.compareAtPrice} />
                   </span>

@@ -81,12 +81,15 @@ export async function quoteCart(
       ? product.variants.find((option) => option.sku === item.variantSku) ?? null
       : null;
     const quote = getEffectivePrice(
-      { id: product.id, price: product.price, categoryId: product.category.id || null },
+      { id: product.id, price: product.price ?? 0, categoryId: product.category.id || null },
       variant,
       context,
     );
     const stock = variant ? variant.stock : product.stock;
-    const unavailable = product.publishStatus !== "active" || (product.variants.length > 0 && !variant);
+    const unavailable =
+      product.publishStatus !== "active" ||
+      product.price == null ||
+      (product.variants.length > 0 && !variant);
     const stockIssue = !unavailable && stock < item.quantity;
     const compareAtPrice = variant?.compareAtPrice ?? product.compareAtPrice ?? null;
 

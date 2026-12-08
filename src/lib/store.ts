@@ -100,6 +100,7 @@ export async function addToCart(
   if (!variant && (product.stock ?? 0) <= 0) return null;
 
   const unitPrice = variant?.price ?? product.price;
+  if (unitPrice == null) return null;
   const resolvedSku = variant?.sku ?? null;
   const available = variant?.stock ?? product.stock ?? 0;
 
@@ -302,7 +303,8 @@ export async function subscribeToNewsletter(email: string, source = "homepage") 
   return { alreadySubscribed: false, pending: status === "pending" };
 }
 
-function priceCartLine(product: ProductType, variantSku: string | null, context: PricingContext): PriceQuote {
+function priceCartLine(product: ProductType, variantSku: string | null, context: PricingContext): PriceQuote | null {
+  if (product.price == null) return null;
   const variant = variantSku ? product.variants.find((option) => option.sku === variantSku) ?? null : null;
   return getEffectivePrice(
     { id: product.id, price: product.price, categoryId: product.category.id || null },
@@ -312,11 +314,13 @@ function priceCartLine(product: ProductType, variantSku: string | null, context:
 }
 
 function withCartPricing(product: ProductType, context: PricingContext) {
+  const pricing = priceCartLine(product, null, context);
+  if (!pricing) return product;
   return {
     ...product,
-    pricing: priceCartLine(product, null, context),
+    pricing,
     variantPricing: Object.fromEntries(
-      product.variants.map((variant) => [variant.sku, priceCartLine(product, variant.sku, context)]),
+      product.variants.map((variant) => [variant.sku, priceCartLine(product, variant.sku, context)!]),
     ),
   };
 }

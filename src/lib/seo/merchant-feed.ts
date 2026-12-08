@@ -107,6 +107,11 @@ export function buildMerchantFeed(products: Product[], context: MerchantFeedCont
       continue;
     }
 
+    if (product.price == null) {
+      skip("Missing price");
+      continue;
+    }
+
     let added = 0;
     let variantFailure = "";
     const variants: ProductVariant[] = product.variants.length

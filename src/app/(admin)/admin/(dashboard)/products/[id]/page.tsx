@@ -68,7 +68,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
     slug: product.slug,
     publishStatus: product.publishStatus,
     category: String(product.category),
-    price: product.price,
+    price: product.price ?? null,
     compareAtPrice: product.compareAtPrice ?? null,
     stock: product.stock,
     lowStockThreshold: product.lowStockThreshold ?? null,

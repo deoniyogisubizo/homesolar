@@ -19,7 +19,7 @@ export async function GET() {
 
     // 2. Create a session ID and add item to cart
     const sessionId = "test-session-" + Date.now();
-    const variant = product.variants[0] || { sku: "base", price: product.price, color: null, size: null };
+    const variant = product.variants[0] || { sku: "base", price: product.price ?? 0, color: null, size: null };
     
     await Cart.updateOne(
       { sessionId },

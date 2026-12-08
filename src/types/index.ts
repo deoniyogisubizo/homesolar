@@ -100,7 +100,8 @@ export type Product = {
   lowStockThreshold?: number | null;
   description: string;
   shortDescription: string;
-  price: number;
+  /** Null means the price is not set yet; render "Price on request". */
+  price: number | null;
   priceMax?: number | null;
   image: string;
   gallery: string[];
@@ -189,7 +190,7 @@ export type HeroProduct = {
   name: string;
   slug: string;
   image: string;
-  price: number;
+  price: number | null;
   compareAtPrice?: number | null;
 };
 

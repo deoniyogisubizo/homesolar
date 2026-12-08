@@ -195,18 +195,21 @@ export function buildProductJsonLd({
     const variant = product.variants[0] ?? null;
     const pricing = (variant && product.variantPricing?.[variant.sku]) || product.pricing;
     const price = pricing?.effectivePrice ?? variant?.price ?? product.price;
-    const originalPrice = pricing?.originalPrice ?? variant?.compareAtPrice ?? price;
+    const originalPrice = pricing?.originalPrice ?? variant?.compareAtPrice ?? price ?? 0;
     const stock = variant?.stock ?? product.stock;
-    const offer = buildOffer({
-      store,
-      url,
-      price,
-      originalPrice,
-      campaignActive: Boolean(pricing?.campaignId && pricing.discountPercent > 0),
-      campaignEndsAt: pricing?.campaignEndsAt,
-      stock,
-      shippingDetails,
-    });
+    const offer =
+      price == null
+        ? null
+        : buildOffer({
+            store,
+            url,
+            price,
+            originalPrice,
+            campaignActive: Boolean(pricing?.campaignId && pricing.discountPercent > 0),
+            campaignEndsAt: pricing?.campaignEndsAt,
+            stock,
+            shippingDetails,
+          });
 
     return {
       "@context": "https://schema.org",
@@ -215,7 +218,7 @@ export function buildProductJsonLd({
       ...(product.variants[0]?.sku ? { sku: product.variants[0].sku } : {}),
       ...(variant?.color ? { color: variant.color } : {}),
       ...(variant?.size ? { size: variant.size } : {}),
-      offers: offer,
+      ...(offer ? { offers: offer } : {}),
       ...(aggregateRating ? { aggregateRating } : {}),
       ...(schemaReviews.length ? { review: schemaReviews } : {}),
     };

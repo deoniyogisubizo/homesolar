@@ -33,7 +33,7 @@ export const EMPTY_PRODUCT: ProductFormValues = {
   slug: "",
   publishStatus: "draft",
   category: "",
-  price: 0,
+  price: null,
   compareAtPrice: null,
   stock: 0,
   lowStockThreshold: null,
@@ -143,11 +143,11 @@ export function ProductEditor({
     const categoryName = categories.find((category) => category.id === value.category)?.name;
     const hasVariants =
       value.variants.length > 1 || value.options.colors.length > 0 || value.options.sizes.length > 0;
-    const offerFor = (price: number, stock: number) => ({
+    const offerFor = (price: number | null, stock: number) => ({
       "@type": "Offer",
       url,
       priceCurrency: storeCurrency,
-      price: price.toFixed(2),
+      price: (price ?? 0).toFixed(2),
       availability:
         stock <= 0
           ? "https://schema.org/OutOfStock"
@@ -172,7 +172,7 @@ export function ProductEditor({
         ...base,
         "@type": "Product",
         ...(value.variants[0]?.sku ? { sku: value.variants[0].sku } : {}),
-        offers: offerFor(value.price, value.stock),
+        ...(value.price != null ? { offers: offerFor(value.price, value.stock) } : {}),
       };
     }
 
@@ -394,8 +394,13 @@ export function ProductEditor({
                       min={0}
                       step="0.01"
                       className="admin-field"
-                      value={value.price}
-                      onChange={(event) => setValue({ ...value, price: Number(event.target.value) })}
+                      value={value.price ?? ""}
+                      onChange={(event) =>
+                        setValue({
+                          ...value,
+                          price: event.target.value === "" ? null : Number(event.target.value),
+                        })
+                      }
                     />
                   </Field>
                   <Field label="Compare-at price" htmlFor="product-compare" hint="Shown as a strikethrough original price.">
@@ -1140,7 +1145,7 @@ export function ProductEditor({
                               sku: "",
                               color: null,
                               size: null,
-                              price: value.price,
+                              price: value.price ?? 0,
                               compareAtPrice: null,
                               stock: 0,
                               isDefault: value.variants.length === 0,

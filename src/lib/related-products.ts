@@ -124,7 +124,10 @@ async function buildFallbackRelations(): Promise<Array<{
       const candidate = byId.get(candidateId.toString());
       if (!candidate) continue;
 
-      const priceRatio = Math.min(product.price, candidate.price) / Math.max(product.price, candidate.price);
+      const priceRatio =
+        product.price != null && candidate.price != null && Math.max(product.price, candidate.price) > 0
+          ? Math.min(product.price, candidate.price) / Math.max(product.price, candidate.price)
+          : 1;
       if (priceRatio < 1 - relatedProducts.fallbackPriceBandPct) continue;
 
       const tagSetA = tagSets.get(product._id.toString()) ?? new Set<string>();

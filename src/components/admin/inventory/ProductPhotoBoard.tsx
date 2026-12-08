@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Camera, CheckCircle2, Eye, ImageIcon, Loader2, Trash2, Upload, X } from "lucide-react";
-import { attachProductPhotosAction, deleteProductPhotoAction } from "@/app/(admin)/admin/(dashboard)/inventory/actions";
+import { attachProductPhotosAction, deleteProductPhotoAction, updateProductPriceAction } from "@/app/(admin)/admin/(dashboard)/inventory/actions";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import {
   ACCEPTED_IMAGE_TYPES,
@@ -20,7 +20,7 @@ export type PhotoBoardProduct = {
   category: string;
   categorySlug: string;
   superSlug: string | null;
-  price: number;
+  price: number | null;
   priceLabel: string;
   imageUrl: string | null;
   photoCount: number;
@@ -36,11 +36,15 @@ export default function ProductPhotoBoard({
   categories,
   initialCategory,
   initialQuery,
+  initialNoImage,
+  initialNoPrice,
 }: {
   products: PhotoBoardProduct[];
   categories: Array<{ name: string; slug: string }>;
   initialCategory: string;
   initialQuery: string;
+  initialNoImage: string;
+  initialNoPrice: string;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -49,6 +53,8 @@ export default function ProductPhotoBoard({
   const [rows, setRows] = useState(products);
   const [category, setCategory] = useState(initialCategory);
   const [query, setQuery] = useState(initialQuery);
+  const [noImage, setNoImage] = useState(initialNoImage);
+  const [noPrice, setNoPrice] = useState(initialNoPrice);
 
   useEffect(() => {
     setRows(products);
@@ -61,11 +67,14 @@ export default function ProductPhotoBoard({
   const [cameraFor, setCameraFor] = useState<PhotoBoardProduct | null>(null);
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [deletingUrl, setDeletingUrl] = useState<string | null>(null);
+  const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
+  const [editingPriceValue, setEditingPriceValue] = useState<string>("");
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [capturing, setCapturing] = useState(false);
   const [attaching, setAttaching] = useState(false);
   const [shots, setShots] = useState<Shot[]>([]);
+  const [savingPrice, setSavingPrice] = useState(false);
   const shotsRef = useRef<Shot[]>([]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const fileInputs = useRef<Map<string, HTMLInputElement>>(new Map());
@@ -101,10 +110,12 @@ export default function ProductPhotoBoard({
 
   // ------------------------------------------------------------- filtering
   const syncUrl = useCallback(
-    (next: { q: string; category: string }) => {
+    (next: { q: string; category: string; noImage: string; noPrice: string }) => {
       const params = new URLSearchParams();
       if (next.q.trim()) params.set("q", next.q.trim());
       if (next.category) params.set("category", next.category);
+      if (next.noImage) params.set("noImage", next.noImage);
+      if (next.noPrice) params.set("noPrice", next.noPrice);
       const url = `/admin/inventory${params.toString() ? `?${params.toString()}` : ""}`;
       if (url !== `/admin/inventory${searchParams.toString() ? `?${searchParams.toString()}` : ""}`) {
         router.replace(url, { scroll: false });
@@ -117,12 +128,22 @@ export default function ProductPhotoBoard({
   // click: the list narrows instantly and the URL keeps the selection.
   const handleCategory = (value: string) => {
     setCategory(value);
-    syncUrl({ q: query, category: value });
+    syncUrl({ q: query, category: value, noImage, noPrice });
   };
 
   const handleQuery = (value: string) => {
     setQuery(value);
-    syncUrl({ q: value, category });
+    syncUrl({ q: value, category, noImage, noPrice });
+  };
+
+  const handleNoImageChange = (value: string) => {
+    setNoImage(value);
+    syncUrl({ q: query, category, noImage: value, noPrice });
+  };
+
+  const handleNoPriceChange = (value: string) => {
+    setNoPrice(value);
+    syncUrl({ q: query, category, noImage, noPrice: value });
   };
 
   const visible = useMemo(() => {
@@ -382,13 +403,43 @@ export default function ProductPhotoBoard({
             placeholder="Product name"
           />
         </div>
-        {category || query ? (
+        <div>
+          <label className="admin-label" htmlFor="photo-no-image">
+            Images
+          </label>
+          <select
+            id="photo-no-image"
+            value={noImage}
+            onChange={(event) => handleNoImageChange(event.target.value)}
+            className="admin-field w-[160px]"
+          >
+            <option value="">All</option>
+            <option value="1">Missing images</option>
+          </select>
+        </div>
+        <div>
+          <label className="admin-label" htmlFor="photo-no-price">
+            Price
+          </label>
+          <select
+            id="photo-no-price"
+            value={noPrice}
+            onChange={(event) => handleNoPriceChange(event.target.value)}
+            className="admin-field w-[160px]"
+          >
+            <option value="">All</option>
+            <option value="1">No price (0)</option>
+          </select>
+        </div>
+        {category || query || noImage || noPrice ? (
           <button
             type="button"
             onClick={() => {
               setCategory("");
               setQuery("");
-              syncUrl({ q: "", category: "" });
+              setNoImage("");
+              setNoPrice("");
+              syncUrl({ q: "", category: "", noImage: "", noPrice: "" });
             }}
             className="inline-flex h-9 items-center rounded-[6px] border border-admin-line bg-white px-3 text-[13px] text-ink hover:bg-tile"
           >
@@ -443,8 +494,23 @@ export default function ProductPhotoBoard({
                       <span className="rounded-full bg-tile px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-admin-muted">
                         {product.category}
                       </span>
-                      <span className="rounded-full bg-tile px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-admin-muted">
-                        {product.priceLabel}
+                      <span className="flex items-center gap-1">
+                        <span className="rounded-full bg-tile px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-admin-muted">
+                          {product.priceLabel}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={busy || savingPrice}
+                          onClick={() => {
+                            setEditingPriceId(product.id);
+                            setEditingPriceValue(product.price == null ? "" : String(product.price));
+                          }}
+                          title="Edit price"
+                          className="p-1 rounded-[4px] text-admin-muted hover:text-ink hover:bg-tile disabled:opacity-50"
+                          aria-label={`Edit price for ${product.name}`}
+                        >
+                          <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </button>
                       </span>
                       {product.photoCount === 0 ? (
                         <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-warning">
@@ -730,6 +796,107 @@ export default function ProductPhotoBoard({
                   gallery.
                 </p>
               )}
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      {/* Edit Price Dialog */}
+      <Dialog.Root
+        open={Boolean(editingPriceId)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditingPriceId(null);
+            setEditingPriceValue("");
+          }
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[100] bg-navy-deep/60" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-[101] w-[min(400px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[8px] border border-admin-line bg-white">
+            <div className="flex items-start justify-between gap-3 border-b border-admin-line px-5 py-4">
+              <div>
+                <Dialog.Title className="text-[15px] font-semibold text-ink">Edit Price</Dialog.Title>
+                <Dialog.Description className="mt-0.5 text-[12px] text-admin-muted">
+                  Set the product price in RWF. Leave empty for "Price on request".
+                </Dialog.Description>
+              </div>
+              <Dialog.Close asChild>
+                <button type="button" aria-label="Close" className="rounded-[4px] p-1 text-admin-muted hover:bg-tile hover:text-ink">
+                  <X className="h-4 w-4" />
+                </button>
+              </Dialog.Close>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div>
+                <label htmlFor="edit-price" className="admin-label">Price (RWF)</label>
+                <input
+                  id="edit-price"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={editingPriceValue}
+                  onChange={(e) => setEditingPriceValue(e.target.value)}
+                  className="admin-field w-full"
+                  placeholder="Leave empty for price on request"
+                  autoFocus
+                />
+                <p className="mt-1 text-[11px] text-admin-muted">Enter the price in Rwandan Francs. Empty = "Price on request".</p>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Dialog.Close asChild>
+                  <button
+                    type="button"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-admin-line bg-white px-4 text-[13px] font-medium text-ink hover:bg-tile"
+                  >
+                    Cancel
+                  </button>
+                </Dialog.Close>
+                <button
+                  type="button"
+                  disabled={savingPrice}
+                  onClick={async () => {
+                    const productId = editingPriceId;
+                    if (!productId) return;
+                    setSavingPrice(true);
+                    try {
+                      const priceValue = editingPriceValue === "" ? null : Number(editingPriceValue);
+                      const result = await updateProductPriceAction({ productId, price: priceValue });
+                      if (!result.ok) {
+                        setErrors((current) => ({ ...current, [productId]: result.error }));
+                        return;
+                      }
+                      // Update local state
+                      setRows((current) =>
+                        current.map((row) =>
+                          row.id === productId
+                            ? { ...row, price: result.data.price, priceLabel: result.data.priceLabel }
+                            : row
+                        ),
+                      );
+                      setSaved({
+                        id: productId,
+                        message: `Price updated to ${result.data.priceLabel}.`,
+                      });
+                      setEditingPriceId(null);
+                      setEditingPriceValue("");
+                    } catch (error) {
+                      setErrors((current) => ({
+                        ...current,
+                        [productId]: error instanceof Error ? error.message : "Failed to update price.",
+                      }));
+                    } finally {
+                      setSavingPrice(false);
+                    }
+                  }}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-brand/40 bg-brand/10 px-4 text-[13px] font-semibold text-brand-deep hover:bg-brand/15 disabled:opacity-50"
+                >
+                  {savingPrice ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                  {savingPrice ? "Saving..." : "Save Price"}
+                </button>
+              </div>
             </div>
           </Dialog.Content>
         </Dialog.Portal>

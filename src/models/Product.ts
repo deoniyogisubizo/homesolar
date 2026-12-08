@@ -25,7 +25,8 @@ export type ProductDocument = {
   archivedAt?: Date | null;
   description: string;
   shortDescription: string;
-  price: number;
+  /** Null means the selling price has not been set yet ("Price on request"). */
+  price: number | null;
   priceMax?: number | null;
   image: string;
   gallery: string[];
@@ -166,7 +167,9 @@ const productSchema = new Schema<ProductDocument>(
     archivedAt: { type: Date, default: null },
     description: { type: String, required: true },
     shortDescription: { type: String, required: true },
-    price: { type: Number, required: true, min: 0 },
+    // A product may exist in the catalogue before its price is known. Null is
+    // stored as null (not 0) so the storefront can show "Price on request".
+    price: { type: Number, default: null, min: 0 },
     priceMax: { type: Number, default: null, min: 0 },
     /**
      * Storefront image. Optional on purpose: a product may legitimately hold

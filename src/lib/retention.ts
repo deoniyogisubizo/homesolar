@@ -290,7 +290,7 @@ export async function checkPriceDropAndBackInStock(): Promise<{ alerts: number; 
           "metadata.price": { $exists: true },
         }).sort({ createdAt: -1 }).select("metadata.price").lean();
 
-        if (previousPrice && previousPrice.metadata?.price) {
+        if (previousPrice && previousPrice.metadata?.price && product.price != null) {
           const prevPrice = previousPrice.metadata.price as number;
           if (product.price < prevPrice * 0.9) {
             const notificationSent = await sendNotification({
