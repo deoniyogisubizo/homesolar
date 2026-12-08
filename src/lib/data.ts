@@ -35,6 +35,8 @@ const HOME_PRODUCT_LIMIT = 6;
 const HERO_SIDE_PRODUCT_LIMIT = 6;
 // Dynamic pool sizes - larger pool for better randomization
 const DYNAMIC_POOL_SIZE = 30;
+/** Deeper than DYNAMIC_POOL_SIZE so category round-robin still has depth left. */
+const FEATURED_POOL_SIZE = 90;
 const PUBLIC_PRODUCT: QueryFilter<ProductDocument> = {
   publishStatus: { $nin: ["draft", "archived"] },
 };
@@ -382,8 +384,27 @@ export async function getInStockProducts(
 }
 
 /**
- * Dynamic featured products - randomized on each request
- * Uses MongoDB $sample for true randomness
+ * Resolves a super-category slug to the ids of every category beneath it.
+ * Mirrors the Solar System lookup used by the Best Selling section so the two
+ * homepage halves stay symmetrical: solar hardware and electronics hardware.
+ */
+async function superCategoryIds(slug: string): Promise<Types.ObjectId[]> {
+  await connectToDatabase();
+  const superCategory = await Category.findOne({ slug }).select("_id").lean();
+  const childIds = await Category.find({ parent: superCategory?._id ?? null }).select("_id").lean();
+  const ids = [superCategory?._id, ...childIds.map((child) => child._id)].filter(
+    (id): id is Types.ObjectId => Boolean(id),
+  );
+  return ids;
+}
+
+/**
+ * Dynamic featured products - randomized on each request.
+ *
+ * The Featured section is the Electronics counterpart of the solar-branded
+ * Best Selling section, so its rotating pool is drawn from the Electronics
+ * tree. Small-part leaves (passives, discretes, ICs) are held back the same way
+ * they are for best sellers, so the shelf shows main electronics hardware.
  */
 export async function getDynamicFeaturedProducts(
   limit = HOME_PRODUCT_LIMIT,
@@ -397,13 +418,21 @@ export async function getDynamicFeaturedProducts(
   const tiers = await cataloguePriceTiers();
   const smallParts = await smallPartCategoryIds();
 
-  // Use aggregation with $sample for true random selection
-  // Filter: active products, prefer those with featuredOrder set or real images
-  const products = await Product.aggregate<ProductDocument>([
-    { $match: { ...PUBLIC_PRODUCT, category: { $nin: smallParts } } },
+  const electronicsIds = await superCategoryIds("electronics");
+  if (!electronicsIds.length) return [];
+  const pool = electronicsIds.filter((id) => !smallParts.some((small) => small.equals(id)));
+  if (!pool.length) return [];
+
+  // Candidate pool, ranked by: real image > featuredOrder (set by the seed
+  // script) > price > stock. `category` is $lookup'd to a full document.
+  type FeaturedRow = Omit<ProductDocument, "category"> & {
+    _id: Types.ObjectId;
+    category: CategoryDocument & { _id: Types.ObjectId };
+  };
+  const ranked = await Product.aggregate<FeaturedRow>([
+    { $match: { ...PUBLIC_PRODUCT, category: { $in: pool }, stock: { $gt: 0 } } },
     {
       $addFields: {
-        // Prioritize: has real image > has featuredOrder > higher price > higher stock
         priority: {
           $add: [
             { $cond: [{ $in: ["$images.0.src", PRODUCT_PLACEHOLDER_PATHS] }, 0, 100] },
@@ -416,8 +445,7 @@ export async function getDynamicFeaturedProducts(
       },
     },
     { $sort: { priority: -1 } },
-    { $limit: DYNAMIC_POOL_SIZE },
-    { $sample: { size: limit } },
+    { $limit: FEATURED_POOL_SIZE },
     {
       $lookup: {
         from: "categories",
@@ -429,7 +457,36 @@ export async function getDynamicFeaturedProducts(
     { $unwind: "$category" },
   ]).exec();
 
-  return products.map((product) => withPricing(serializeProduct(product as never), context));
+  // Round-robin over the ranked pool so a deep leaf (audio carries the most
+  // electronics SKUs) cannot fill every slot; leftovers fill in afterwards.
+  const byLeaf = new Map<string, FeaturedRow[]>();
+  for (const product of ranked) {
+    const key = String(product.category?._id ?? "");
+    byLeaf.set(key, [...(byLeaf.get(key) ?? []), product]);
+  }
+  const leaves = [...byLeaf.values()];
+  const picked: FeaturedRow[] = [];
+  const used = new Set<string>();
+  for (let depth = 0; picked.length < limit && leaves.some((l) => l.length > depth); depth += 1) {
+    for (const leaf of leaves) {
+      if (picked.length >= limit) break;
+      const candidate = leaf[depth];
+      if (candidate && !used.has(String(candidate._id))) {
+        used.add(String(candidate._id));
+        picked.push(candidate);
+      }
+    }
+  }
+  for (const product of ranked) {
+    if (picked.length >= limit) break;
+    if (used.has(String(product._id))) continue;
+    used.add(String(product._id));
+    picked.push(product);
+  }
+
+  return picked
+    .slice(0, limit)
+    .map((product) => withPricing(serializeProduct(product as never), context));
 }
 
 /**
@@ -495,11 +552,7 @@ export async function getDynamicSolarSystemBestSellers(
   const context = await storefrontPricingContext();
   const smallParts = await smallPartCategoryIds();
 
-  const solarSuper = await Category.findOne({ slug: "solar-system" }).select("_id").lean();
-  const childIds = await Category.find({ parent: solarSuper?._id ?? null }).select("_id").lean();
-  const solarCategoryIds = [solarSuper?._id, ...childIds.map((child) => child._id)].filter(
-    (id): id is Types.ObjectId => Boolean(id),
-  );
+  const solarCategoryIds = await superCategoryIds("solar-system");
   if (!solarCategoryIds.length) return [];
   // Solar hardware only: add-ons such as cables and brackets are not the main
   // product, so they stay out of the rotating Best Selling pool.

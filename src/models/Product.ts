@@ -168,7 +168,13 @@ const productSchema = new Schema<ProductDocument>(
     shortDescription: { type: String, required: true },
     price: { type: Number, required: true, min: 0 },
     priceMax: { type: Number, default: null, min: 0 },
-    image: { type: String, required: true },
+    /**
+     * Storefront image. Optional on purpose: a product may legitimately hold
+     * no photo yet — the inventory portal is where real photos get attached,
+     * and every rendering surface falls back through resolveProductImage()
+     * until one exists. `images[]` is the captured set; `image` is its first.
+     */
+    image: { type: String, default: "" },
     gallery: { type: [String], default: [] },
     category: { type: Schema.Types.ObjectId, ref: "Category", required: true, index: true },
     badge: { type: String, enum: ["top", "sale", null], default: null },
