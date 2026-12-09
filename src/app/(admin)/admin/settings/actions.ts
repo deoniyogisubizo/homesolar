@@ -25,9 +25,10 @@ import {
 } from "@/schemas/settings";
 import type { SettingsMap } from "@/lib/admin/settings-defaults";
 import { getWhatsAppConfig, whatsAppStatus } from "@/lib/whatsapp/config";
-import { getWhatsAppProvider } from "@/lib/whatsapp/provider";
+import { getWhatsAppProvider, type TemplateDocument } from "@/lib/whatsapp/provider";
 import { orderedTemplateVariables } from "@/lib/whatsapp/outbox";
 import { normalizePhone } from "@/lib/whatsapp-core";
+import { generateInvoicePdf } from "@/lib/invoices/pdf";
 
 type SectionKey = keyof SettingsMap;
 
@@ -230,6 +231,35 @@ export async function sendTestWhatsAppAction(
     const template = invoices.templates.order_invoice_customer;
     const provider = getWhatsAppProvider();
     const sampleTotal = `${general.currencySymbol || "FRw"} 250,000`;
+    let document: TemplateDocument | undefined;
+
+    if (template.headerType === "document") {
+      const pdf = await generateInvoicePdf({
+        snapshot: {
+          seller: { ...invoices.business },
+          customer: { name: "Test Customer", phone: to, email: "" },
+          delivery: { line1: "", district: "", sector: "", landmark: "", city: "", notes: "" },
+          items: [],
+          totals: { subtotal: 0, campaignDiscount: 0, couponDiscount: 0, deliveryFee: 0, total: 0, amountDue: 0 },
+          payment: { method: "cash_on_delivery", status: "unpaid" },
+          notes: "",
+          terms: invoices.terms,
+        },
+        invoiceNumber: "INV-TEST",
+        orderNumber: "SH-TEST",
+        issuedAt: new Date(),
+        currencySymbol: general.currencySymbol,
+        currency: general.currency,
+      });
+      const uploaded = await provider.uploadMedia({
+        filename: "INV-TEST.pdf",
+        mimeType: "application/pdf",
+        data: pdf,
+      });
+      if (!uploaded.ok) return actionError(uploaded.error);
+      document = { id: uploaded.mediaId, filename: "INV-TEST.pdf" };
+    }
+
     const result = await provider.sendTemplate({
       to,
       templateName: template.metaTemplateName,
@@ -244,6 +274,7 @@ export async function sendTestWhatsAppAction(
         primaryNumber: to,
         invoiceUrl: `${(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "")}/invoice/test`,
       }),
+      document,
     });
 
     if (!result.ok) return actionError(result.error);

@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 import { Category } from "../src/models/Category";
@@ -380,7 +381,7 @@ async function main() {
   console.log(`  Skipped: ${skipped}`);
   console.log(`  Errors: ${report.errors.length}`);
 
-  require("fs").writeFileSync(REPORT_PATH, JSON.stringify(report, null, 2));
+  fs.writeFileSync(REPORT_PATH, JSON.stringify(report, null, 2));
   console.log(`\nReport: ${REPORT_PATH}`);
 
   await mongoose.disconnect();

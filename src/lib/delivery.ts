@@ -234,7 +234,7 @@ export async function confirmDelivery(input: ConfirmDeliveryInput): Promise<Conf
           },
         },
       ],
-      { new: true },
+      { new: true, updatePipeline: true },
     ).lean();
 
     if (!attempted) {

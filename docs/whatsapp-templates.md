@@ -23,11 +23,21 @@ Create and approve these templates in Meta Business Manager. Template names,
 language codes and body variable positions are configured under
 **Admin → Settings → Invoices and delivery → Message templates**.
 
-All templates use a body component only. The storefront sends body parameters in
-ascending position order. Empty positions are sent as a single space because
-Meta rejects empty text parameters.
+Templates can have no header or a document header. The customer invoice template
+uses a document header so the approved invoice PDF arrives as an attachment.
+The outbox generates the PDF, uploads it to the WhatsApp media endpoint, and
+sends the returned media id with the template. Staff and delivery templates stay
+body-only. Body parameters are sent in ascending position order. Empty positions
+are sent as a single space because Meta rejects empty text parameters.
+
+Set the header type for each template under **Admin → Settings → Invoices and
+delivery → Message templates**. A template configured as a document header must
+also be approved by Meta with a document header; otherwise Meta rejects the send
+and the outbox records the error.
 
 ## `order_invoice_customer`
+
+Header: document.
 
 Suggested body:
 
@@ -50,6 +60,8 @@ Suggested mapping:
 
 ## `order_invoice_staff`
 
+Header: none.
+
 Suggested body:
 
 ```
@@ -67,6 +79,8 @@ Suggested mapping:
 | 4 | `invoiceUrl` |
 
 ## `order_delivered_customer`
+
+Header: none.
 
 Suggested body:
 
@@ -92,8 +106,9 @@ Suggested mapping:
    retried with exponential backoff by the cron route.
 4. On delivery confirmation the customer receives the delivered template when
    `autoSend.onDelivery` is on.
-5. Meta status callbacks update `deliveryStatus` on the outbox row through
-   `POST /api/webhooks/whatsapp`.
+5. Meta status callbacks update both `deliveryStatus` and `status` on the outbox
+   row through `POST /api/webhooks/whatsapp`. Rows move from `sent` to
+   `delivered` or `read`, and a failed callback moves the row to `failed`.
 
 ## Cron
 

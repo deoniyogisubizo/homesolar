@@ -26,12 +26,12 @@ export function StatusBadge({
 }
 
 export function statusToneFor(value: string): StatusTone {
-  if (["active", "published", "delivered", "approved", "sent", "paid", "confirmed", "replied"].includes(value)) {
+  if (["active", "published", "delivered", "approved", "sent", "read", "paid", "confirmed", "replied"].includes(value)) {
     return "success";
   }
-  if (["pending", "scheduled", "draft", "low_stock", "unpaid", "new"].includes(value)) return "warning";
+  if (["queued", "pending", "scheduled", "draft", "low_stock", "unpaid", "new"].includes(value)) return "warning";
   if (["cancelled", "refunded", "rejected", "failed", "out_of_stock", "expired"].includes(value)) return "danger";
-  if (["archived", "paused", "unsubscribed", "read"].includes(value)) return "neutral";
+  if (["archived", "paused", "unsubscribed"].includes(value)) return "neutral";
   if (["processing", "out_for_delivery", "in_stock"].includes(value)) return "info";
   return "neutral";
 }

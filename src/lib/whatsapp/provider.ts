@@ -3,21 +3,39 @@ import "server-only";
 import { normalizePhone } from "@/lib/whatsapp-core";
 import { getWhatsAppConfig } from "@/lib/whatsapp/config";
 
+export type TemplateDocument = {
+  id?: string;
+  link?: string;
+  filename: string;
+};
+
 export type TemplateSendInput = {
   to: string;
   templateName: string;
   languageCode: string;
   variables: string[];
+  document?: TemplateDocument;
 };
 
 export type TemplateSendResult =
   | { ok: true; messageId: string }
   | { ok: false; error: string; retryable: boolean };
 
+export type MediaUploadInput = {
+  filename: string;
+  mimeType: string;
+  data: Buffer;
+};
+
+export type MediaUploadResult =
+  | { ok: true; mediaId: string }
+  | { ok: false; error: string; retryable: boolean };
+
 export type WhatsAppProvider = {
   name: "cloud_api" | "null";
   configured: boolean;
   sendTemplate(input: TemplateSendInput): Promise<TemplateSendResult>;
+  uploadMedia(input: MediaUploadInput): Promise<MediaUploadResult>;
 };
 
 class CloudApiProvider implements WhatsAppProvider {
@@ -44,6 +62,20 @@ class CloudApiProvider implements WhatsAppProvider {
       text: value || " ",
     }));
 
+    const components: Array<Record<string, unknown>> = [];
+    if (input.document) {
+      const document = input.document.id
+        ? { id: input.document.id, filename: input.document.filename }
+        : { link: input.document.link, filename: input.document.filename };
+      components.push({
+        type: "header",
+        parameters: [{ type: "document", document }],
+      });
+    }
+    if (parameters.length) {
+      components.push({ type: "body", parameters });
+    }
+
     const body = {
       messaging_product: "whatsapp",
       recipient_type: "individual",
@@ -52,9 +84,7 @@ class CloudApiProvider implements WhatsAppProvider {
       template: {
         name: input.templateName,
         language: { code: input.languageCode || "en" },
-        ...(parameters.length
-          ? { components: [{ type: "body", parameters }] }
-          : {}),
+        ...(components.length ? { components } : {}),
       },
     };
 
@@ -96,6 +126,44 @@ class CloudApiProvider implements WhatsAppProvider {
       return { ok: false, error: message, retryable: true };
     }
   }
+
+  async uploadMedia(input: MediaUploadInput): Promise<MediaUploadResult> {
+    const form = new FormData();
+    form.append("messaging_product", "whatsapp");
+    form.append("type", input.mimeType);
+    form.append(
+      "file",
+      new Blob([new Uint8Array(input.data)], { type: input.mimeType }),
+      input.filename,
+    );
+
+    try {
+      const response = await fetch(
+        `https://graph.facebook.com/${this.graphVersion}/${this.phoneNumberId}/media`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${this.accessToken}` },
+          body: form,
+          signal: AbortSignal.timeout(30_000),
+          cache: "no-store",
+        },
+      );
+
+      const payload = (await response.json().catch(() => null)) as
+        | { id?: string; error?: { message?: string } }
+        | null;
+
+      if (!response.ok || !payload?.id) {
+        const message = payload?.error?.message ?? `WhatsApp media upload returned ${response.status}.`;
+        const retryable = response.status === 429 || response.status >= 500;
+        return { ok: false, error: message, retryable };
+      }
+      return { ok: true, mediaId: payload.id };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to upload the invoice PDF.";
+      return { ok: false, error: message, retryable: true };
+    }
+  }
 }
 
 class NullProvider implements WhatsAppProvider {
@@ -106,6 +174,14 @@ class NullProvider implements WhatsAppProvider {
     return {
       ok: false,
       error: "WhatsApp Cloud API is not configured. Set WHATSAPP_* environment variables and enable it in invoice settings.",
+      retryable: false,
+    };
+  }
+
+  async uploadMedia(): Promise<MediaUploadResult> {
+    return {
+      ok: false,
+      error: "WhatsApp Cloud API is not configured, so the invoice PDF cannot be uploaded.",
       retryable: false,
     };
   }

@@ -818,7 +818,7 @@ export default function ProductPhotoBoard({
               <div>
                 <Dialog.Title className="text-[15px] font-semibold text-ink">Edit Price</Dialog.Title>
                 <Dialog.Description className="mt-0.5 text-[12px] text-admin-muted">
-                  Set the product price in RWF. Leave empty for "Price on request".
+                  Set the product price in RWF. Leave empty for &ldquo;Price on request&rdquo;.
                 </Dialog.Description>
               </div>
               <Dialog.Close asChild>
@@ -842,7 +842,7 @@ export default function ProductPhotoBoard({
                   placeholder="Leave empty for price on request"
                   autoFocus
                 />
-                <p className="mt-1 text-[11px] text-admin-muted">Enter the price in Rwandan Francs. Empty = "Price on request".</p>
+                <p className="mt-1 text-[11px] text-admin-muted">Enter the price in Rwandan Francs. Empty = &ldquo;Price on request&rdquo;.</p>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">

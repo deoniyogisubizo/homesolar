@@ -276,9 +276,15 @@ export const invoiceSettingsSchema = z.object({
   pinLockMinutes: z.coerce.number().int().min(1).max(1440),
   geolocationRequired: z.boolean(),
   templates: z.object({
-    order_invoice_customer: invoiceTemplateSchema,
-    order_invoice_staff: invoiceTemplateSchema,
-    order_delivered_customer: invoiceTemplateSchema,
+    order_invoice_customer: invoiceTemplateSchema.extend({
+      headerType: z.enum(["none", "document"]).default("document"),
+    }),
+    order_invoice_staff: invoiceTemplateSchema.extend({
+      headerType: z.enum(["none", "document"]).default("none"),
+    }),
+    order_delivered_customer: invoiceTemplateSchema.extend({
+      headerType: z.enum(["none", "document"]).default("none"),
+    }),
   }),
   whatsappApi: z.object({ enabled: z.boolean() }),
   recipients: z.array(invoiceRecipientSchema).max(10),

@@ -118,7 +118,7 @@ export function InvoiceSettingsForm({
               {status.missing.length ? status.missing.join(", ") : "enable WHATSAPP_ENABLED and add credentials"}
               .
             </p>
-            <p>Orders and invoices keep working. Messages stay pending until credentials are added.</p>
+            <p>Orders and invoices keep working. Messages stay queued until credentials are added.</p>
           </div>
         )}
       </div>
@@ -528,7 +528,7 @@ export function InvoiceSettingsForm({
                   Restore
                 </button>
               </div>
-              <div className="mt-3 grid gap-3 md:grid-cols-2">
+              <div className="mt-3 grid gap-3 md:grid-cols-3">
                 <Field label="Meta template name" htmlFor={`template-name-${key}`}>
                   <input
                     id={`template-name-${key}`}
@@ -544,6 +544,21 @@ export function InvoiceSettingsForm({
                     value={template.languageCode}
                     onChange={(event) => updateTemplate(key, { languageCode: event.target.value })}
                   />
+                </Field>
+                <Field label="Header" htmlFor={`template-header-${key}`}>
+                  <select
+                    id={`template-header-${key}`}
+                    className="admin-field"
+                    value={template.headerType ?? (key === "order_invoice_customer" ? "document" : "none")}
+                    onChange={(event) =>
+                      updateTemplate(key, {
+                        headerType: event.target.value === "document" ? "document" : "none",
+                      })
+                    }
+                  >
+                    <option value="none">Body only</option>
+                    <option value="document">Invoice PDF document</option>
+                  </select>
                 </Field>
               </div>
               <div className="mt-3 grid gap-2 sm:grid-cols-3">

@@ -5,11 +5,20 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { MessageOutbox } from "@/models/MessageOutbox";
 import { Order } from "@/models/Order";
 import { getSetting } from "@/lib/admin/settings";
+import type { InvoiceTemplateKey } from "@/lib/admin/settings-defaults";
 import { currencyDecimals } from "@/lib/money";
-import { getWhatsAppProvider } from "@/lib/whatsapp/provider";
+import { getWhatsAppProvider, type TemplateSendInput } from "@/lib/whatsapp/provider";
 import { getWhatsAppConfig } from "@/lib/whatsapp/config";
 import { normalizePhone } from "@/lib/whatsapp-core";
 import { getSiteUrl } from "@/lib/site";
+import {
+  deliveryPinForOrder,
+  getInvoiceSigningSecret,
+  getLatestInvoiceByOrderId,
+  getOrCreateDeliveryToken,
+  toInvoiceSnapshot,
+} from "@/lib/invoices";
+import { generateInvoicePdf } from "@/lib/invoices/pdf";
 
 export type EnqueueMessageInput = {
   orderId?: string | null;
@@ -32,6 +41,13 @@ export type ProcessOutboxResult = {
 };
 
 const MAX_ATTEMPTS = 5;
+
+const TEMPLATE_KEY_BY_EVENT: Record<string, InvoiceTemplateKey> = {
+  order_placed: "order_invoice_customer",
+  order_confirmed: "order_invoice_customer",
+  staff_new_order: "order_invoice_staff",
+  order_delivered: "order_delivered_customer",
+};
 
 function money(value: number, symbol: string, decimals: number): string {
   return `${symbol}${Number(value || 0).toLocaleString("en-US", {
@@ -74,7 +90,7 @@ export async function enqueueOutboxMessage(input: EnqueueMessageInput): Promise<
           templateName: input.templateName.trim(),
           languageCode: input.languageCode || "en",
           variables: input.variables,
-          status: "pending",
+          status: "queued",
           attempts: 0,
           maxAttempts: MAX_ATTEMPTS,
           nextAttemptAt: new Date(),
@@ -259,6 +275,38 @@ export async function enqueueDeliveryMessage(orderId: string): Promise<number> {
   return created ? 1 : 0;
 }
 
+async function invoiceDocumentForOrder(
+  orderId: string,
+): Promise<{ filename: string; buffer: Buffer } | null> {
+  const [order, invoice, general] = await Promise.all([
+    Order.findById(orderId).lean(),
+    getLatestInvoiceByOrderId(orderId),
+    getSetting("general"),
+  ]);
+  if (!order || !invoice) return null;
+
+  const delivery = await getOrCreateDeliveryToken(String(invoice._id));
+  const pin = order.deliveryCodeHash
+    ? deliveryPinForOrder(getInvoiceSigningSecret(), {
+        _id: order._id,
+        deliveryCodeVersion: order.deliveryCodeVersion,
+      })
+    : undefined;
+  const buffer = await generateInvoicePdf({
+    snapshot: toInvoiceSnapshot(invoice),
+    invoiceNumber: String(invoice.invoiceNumber ?? ""),
+    orderNumber: order.orderNumber,
+    issuedAt: new Date(String(invoice.issuedAt ?? Date.now())),
+    revision: Number(invoice.revision ?? 1),
+    deliveryToken: delivery?.token,
+    pin,
+    currencySymbol: general.currencySymbol,
+    currency: general.currency,
+  });
+  const filename = `${String(invoice.invoiceNumber ?? order.orderNumber).replace(/[^A-Za-z0-9._-]/g, "-")}.pdf`;
+  return { filename, buffer };
+}
+
 export async function processOutbox(limit = 20): Promise<ProcessOutboxResult> {
   const provider = getWhatsAppProvider();
   const config = getWhatsAppConfig();
@@ -282,6 +330,7 @@ export async function processOutbox(limit = 20): Promise<ProcessOutboxResult> {
   }
 
   await connectToDatabase();
+  const invoices = await getSetting("invoices");
   let processed = 0;
   let sent = 0;
   let failed = 0;
@@ -290,7 +339,7 @@ export async function processOutbox(limit = 20): Promise<ProcessOutboxResult> {
     const now = new Date();
     const message = await MessageOutbox.findOneAndUpdate(
       {
-        status: { $in: ["pending", "failed"] },
+        status: { $in: ["queued", "pending", "failed"] },
         nextAttemptAt: { $lte: now },
         attempts: { $lt: MAX_ATTEMPTS },
       },
@@ -300,11 +349,47 @@ export async function processOutbox(limit = 20): Promise<ProcessOutboxResult> {
     if (!message) break;
     processed += 1;
 
+    const markFailure = async (error: string, retryable: boolean) => {
+      failed += 1;
+      const attempts = Number(message.attempts ?? 1);
+      const willRetry = retryable && attempts < MAX_ATTEMPTS;
+      message.status = willRetry ? "queued" : "failed";
+      message.lastError = error.slice(0, 1000);
+      message.nextAttemptAt = new Date(Date.now() + Math.min(60, 2 ** attempts) * 60 * 1000);
+      await message.save();
+    };
+
+    let document: TemplateSendInput["document"];
+    const templateKey = TEMPLATE_KEY_BY_EVENT[message.event];
+    const template = templateKey ? invoices.templates[templateKey] : null;
+    if (template?.headerType === "document") {
+      if (!message.orderId) {
+        await markFailure("A document template needs an order with an issued invoice.", false);
+        continue;
+      }
+      const invoiceDocument = await invoiceDocumentForOrder(String(message.orderId)).catch(() => null);
+      if (!invoiceDocument) {
+        await markFailure("The invoice PDF could not be generated for this message.", true);
+        continue;
+      }
+      const uploaded = await provider.uploadMedia({
+        filename: invoiceDocument.filename,
+        mimeType: "application/pdf",
+        data: invoiceDocument.buffer,
+      });
+      if (!uploaded.ok) {
+        await markFailure(uploaded.error, uploaded.retryable);
+        continue;
+      }
+      document = { id: uploaded.mediaId, filename: invoiceDocument.filename };
+    }
+
     const result = await provider.sendTemplate({
       to: message.recipient,
       templateName: message.templateName,
       languageCode: message.languageCode,
       variables: message.variables,
+      document,
     });
 
     if (result.ok) {
@@ -318,13 +403,7 @@ export async function processOutbox(limit = 20): Promise<ProcessOutboxResult> {
       continue;
     }
 
-    failed += 1;
-    const attempts = Number(message.attempts ?? 1);
-    const willRetry = result.retryable && attempts < MAX_ATTEMPTS;
-    message.status = willRetry ? "pending" : "failed";
-    message.lastError = result.error.slice(0, 1000);
-    message.nextAttemptAt = new Date(Date.now() + Math.min(60, 2 ** attempts) * 60 * 1000);
-    await message.save();
+    await markFailure(result.error, result.retryable);
   }
 
   return { processed, sent, failed, skipped: false };
@@ -334,10 +413,10 @@ export async function retryOutboxMessage(id: string): Promise<boolean> {
   if (!Types.ObjectId.isValid(id)) return false;
   await connectToDatabase();
   const result = await MessageOutbox.updateOne(
-    { _id: id, status: { $in: ["failed", "pending", "skipped"] } },
+    { _id: id, status: { $in: ["failed", "queued", "pending", "skipped"] } },
     {
       $set: {
-        status: "pending",
+        status: "queued",
         attempts: 0,
         nextAttemptAt: new Date(),
         lastError: "",

@@ -32,13 +32,12 @@ export async function GET(
   ]);
 
   const snapshot = toInvoiceSnapshot(invoice);
-  const pin =
-    order?.deliveryCodeHash && order.deliveryCodeVersion !== undefined
-      ? deliveryPinForOrder(getInvoiceSigningSecret(), {
-          _id: order._id,
-          deliveryCodeVersion: order.deliveryCodeVersion,
-        })
-      : undefined;
+  const pin = order?.deliveryCodeHash
+    ? deliveryPinForOrder(getInvoiceSigningSecret(), {
+        _id: order._id,
+        deliveryCodeVersion: order.deliveryCodeVersion,
+      })
+    : undefined;
 
   const buffer = await generateInvoicePdf({
     snapshot,

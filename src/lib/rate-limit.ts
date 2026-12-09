@@ -48,7 +48,7 @@ export async function checkRateLimit(
         },
       },
     ],
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, new: true, setDefaultsOnInsert: true, updatePipeline: true },
   ).lean();
 
   return Boolean(bucket && bucket.count <= limit);

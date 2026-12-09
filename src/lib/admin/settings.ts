@@ -11,28 +11,33 @@ import {
 
 type SettingKey = keyof SettingsMap;
 
-function mergeSection(key: SettingKey, stored: unknown): unknown {
-  const fallback = DEFAULT_SETTINGS[key] as Record<string, unknown>;
-  if (!stored || typeof stored !== "object") return fallback;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
 
-  const value = stored as Record<string, unknown>;
-  const merged = { ...fallback };
-
-  for (const keyName of Object.keys(fallback)) {
-    const incoming = value[keyName];
-    if (incoming === undefined || incoming === null) continue;
-    if (Array.isArray(incoming)) {
-      merged[keyName] = incoming;
-      continue;
+/**
+ * Stored settings are merged onto the defaults so keys added in a later
+ * release stay populated for documents that were saved before they existed.
+ * Arrays (for example recipient lists) are replaced, never merged, and empty
+ * strings are kept so a deliberately cleared field stays cleared.
+ */
+function mergeValue(fallback: unknown, incoming: unknown): unknown {
+  if (incoming === undefined || incoming === null) return fallback;
+  if (Array.isArray(incoming)) return incoming;
+  if (isRecord(incoming) && isRecord(fallback)) {
+    const merged: Record<string, unknown> = { ...incoming };
+    for (const key of Object.keys(fallback)) {
+      merged[key] = mergeValue(fallback[key], incoming[key]);
     }
-    if (typeof incoming === "object") {
-      merged[keyName] = { ...(fallback[keyName] as object), ...(incoming as object) };
-      continue;
-    }
-    merged[keyName] = incoming;
+    return merged;
   }
+  return incoming;
+}
 
-  return merged;
+function mergeSection(key: SettingKey, stored: unknown): unknown {
+  const fallback = DEFAULT_SETTINGS[key];
+  if (!isRecord(stored)) return fallback;
+  return mergeValue(fallback, stored);
 }
 
 export async function getSettings(): Promise<SettingsMap> {

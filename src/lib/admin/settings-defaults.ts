@@ -52,6 +52,8 @@ export type InvoiceTemplateKey = "order_invoice_customer" | "order_invoice_staff
 export type InvoiceTemplateSetting = {
   metaTemplateName: string;
   languageCode: string;
+  /** "document" attaches the invoice PDF as an approved template header. */
+  headerType?: "none" | "document";
   variableMapping: Record<string, string>;
 };
 
@@ -412,16 +414,19 @@ export const DEFAULT_SETTINGS: SettingsMap = {
       order_invoice_customer: {
         metaTemplateName: "order_invoice_customer",
         languageCode: "en",
+        headerType: "document",
         variableMapping: { customerName: "1", orderNumber: "2", storeName: "3", total: "4", primaryNumber: "5", invoiceUrl: "6" },
       },
       order_invoice_staff: {
         metaTemplateName: "order_invoice_staff",
         languageCode: "en",
+        headerType: "none",
         variableMapping: { orderNumber: "1", customerName: "2", total: "3", invoiceUrl: "4" },
       },
       order_delivered_customer: {
         metaTemplateName: "order_delivered_customer",
         languageCode: "en",
+        headerType: "none",
         variableMapping: { customerName: "1", orderNumber: "2", storeName: "3" },
       },
     },

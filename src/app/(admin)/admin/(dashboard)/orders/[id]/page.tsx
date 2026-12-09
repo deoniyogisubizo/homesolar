@@ -462,14 +462,19 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 <ul className="mt-4 divide-y divide-admin-line">
                   {outboxMessages.map((message) => {
                     const tone =
-                      message.status === "sent"
+                      message.status === "sent" ||
+                      message.status === "delivered" ||
+                      message.status === "read"
                         ? "success"
                         : message.status === "failed"
                           ? "danger"
                           : message.status === "sending"
                             ? "info"
                             : "warning";
-                    const canRetry = message.status === "failed" || message.status === "pending";
+                    const canRetry =
+                      message.status === "failed" ||
+                      message.status === "queued" ||
+                      message.status === "pending";
                     return (
                       <li key={String(message._id)} className="py-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">

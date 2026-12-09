@@ -45,6 +45,31 @@ function resolveSmtp(settings: SettingsMap["smtp"]) {
   return { host, port, secure, username, password, fromEmail, fromName, replyTo };
 }
 
+export type SmtpReadiness = {
+  ready: boolean;
+  host: string;
+  fromEmail: string;
+  missing: string[];
+  envConfigured: boolean;
+};
+
+export async function smtpReadiness(): Promise<SmtpReadiness> {
+  const settings = await getSetting("smtp");
+  const config = resolveSmtp(settings);
+  const missing: string[] = [];
+  if (!config.host) missing.push("SMTP host");
+  if (!config.fromEmail) missing.push("From email");
+  if (config.username && !config.password) missing.push("SMTP password");
+
+  return {
+    ready: Boolean(config.host && config.fromEmail && (!config.username || config.password)),
+    host: config.host,
+    fromEmail: config.fromEmail,
+    missing,
+    envConfigured: Boolean(process.env.SMTP_HOST && process.env.SMTP_FROM_EMAIL),
+  };
+}
+
 export async function sendEmail(input: SendInput): Promise<SendResult> {
   await connectToDatabase();
   const settings = await getSetting("smtp");

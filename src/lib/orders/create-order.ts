@@ -277,7 +277,9 @@ export async function createWhatsAppOrder(
   let invoiceUrl: string | null = null;
   try {
     const issued = await issueOrderInvoice(String(order._id));
-    invoiceUrl = `${getSiteUrl()}/invoice/${issued.accessToken.token || order.token}`;
+    // The order token is stable for the life of the order. Invoice access
+    // tokens are single-issue and expire, so links in messages use this one.
+    invoiceUrl = `${getSiteUrl()}/invoice/${order.token}`;
     await recordAudit({
       action: issued.reissued ? "invoice.reissued" : "invoice.issued",
       entity: "Invoice",

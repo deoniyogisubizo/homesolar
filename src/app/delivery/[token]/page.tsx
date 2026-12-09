@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { DeliveryConfirmForm } from "@/components/delivery/DeliveryConfirmForm";
 import { getInvoiceByDeliveryToken, getInvoiceSettings, toInvoiceSnapshot } from "@/lib/invoices";
 import { getSetting } from "@/lib/admin/settings";
@@ -30,6 +31,7 @@ function formatMoney(value: number, symbol: string, decimals: number): string {
 }
 
 export default async function DeliveryPage({ params }: PageProps) {
+  await connection();
   const { token } = await params;
   const invoice = await getInvoiceByDeliveryToken(token);
   if (!invoice) notFound();

@@ -1,7 +1,3 @@
-import { COMMERCE_CONFIG } from "@/lib/commerce-config";
-
-const { cartAbandonment } = COMMERCE_CONFIG;
-
 export type NotificationChannel = "whatsapp" | "sms" | "email";
 
 export type NotificationPayload = {
@@ -11,57 +7,14 @@ export type NotificationPayload = {
   variables: Record<string, string>;
 };
 
-async function sendWhatsApp(payload: NotificationPayload): Promise<boolean> {
-  const { devModeLogOnly } = cartAbandonment;
-  const message = `[WhatsApp] To: ${payload.to} | Template: ${payload.template} | Vars: ${JSON.stringify(payload.variables)}`;
-
-  if (devModeLogOnly) {
-    console.log(message);
-    return true;
-  }
-
-  // TODO: Integrate with actual WhatsApp provider (Twilio, Meta, etc.)
-  // const response = await fetch("https://api.whatsapp.com/send", { ... });
-  return true;
-}
-
-async function sendSMS(payload: NotificationPayload): Promise<boolean> {
-  const { devModeLogOnly } = cartAbandonment;
-  const message = `[SMS] To: ${payload.to} | Template: ${payload.template} | Vars: ${JSON.stringify(payload.variables)}`;
-
-  if (devModeLogOnly) {
-    console.log(message);
-    return true;
-  }
-
-  // TODO: Integrate with actual SMS provider (Twilio, Africa's Talking, etc.)
-  return true;
-}
-
-async function sendEmail(payload: NotificationPayload): Promise<boolean> {
-  const { devModeLogOnly } = cartAbandonment;
-  const message = `[Email] To: ${payload.to} | Template: ${payload.template} | Vars: ${JSON.stringify(payload.variables)}`;
-
-  if (devModeLogOnly) {
-    console.log(message);
-    return true;
-  }
-
-  // TODO: Integrate with actual email provider (Nodemailer, SendGrid, etc.)
-  return true;
-}
-
+/**
+ * Cart recovery currently has no delivery provider. Returning false keeps the
+ * abandonment stage unchanged instead of reporting a message that was never
+ * sent. Transactional order messages use the invoice outbox instead.
+ */
 export async function sendNotification(payload: NotificationPayload): Promise<boolean> {
-  switch (payload.channel) {
-    case "whatsapp":
-      return sendWhatsApp(payload);
-    case "sms":
-      return sendSMS(payload);
-    case "email":
-      return sendEmail(payload);
-    default:
-      return false;
-  }
+  void payload;
+  return false;
 }
 
 export function buildAbandonmentMessage(

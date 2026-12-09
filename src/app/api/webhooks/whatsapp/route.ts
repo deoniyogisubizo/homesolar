@@ -72,12 +72,26 @@ export async function POST(request: Request) {
   for (const status of statuses) {
     if (!status.id || !status.status) continue;
     const error = status.errors?.[0]?.message ?? status.errors?.[0]?.title ?? "";
+    const nextStatus =
+      status.status === "delivered" || status.status === "read"
+        ? status.status
+        : status.status === "failed"
+          ? "failed"
+          : null;
     await MessageOutbox.updateOne(
-      { providerMessageId: status.id },
+      {
+        providerMessageId: status.id,
+        ...(status.status === "delivered" ? { status: { $ne: "read" } } : {}),
+      },
       {
         $set: {
           deliveryStatus: status.status,
-          ...(error ? { lastError: error.slice(0, 1000) } : {}),
+          ...(nextStatus ? { status: nextStatus } : {}),
+          ...(error
+            ? { lastError: error.slice(0, 1000) }
+            : status.status === "failed"
+              ? { lastError: "WhatsApp reported that the message failed." }
+              : {}),
         },
       },
     );

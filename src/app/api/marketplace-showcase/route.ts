@@ -67,22 +67,35 @@ export async function GET() {
       categorySlug: String(product.categorySlug ?? ""),
     }));
 
-    // Fetch categories for the sidebar and transform to expected format
+    // Fetch categories for the sidebar and resolve the parent slug used to
+    // keep super categories out of the leaf list.
     const homeCategories = await Category.find({ showOnHome: true })
-      .select("name slug")
+      .select("name slug parent")
       .lean();
+    const parentIds = [
+      ...new Set(
+        homeCategories
+          .map((category) => category.parent)
+          .filter((parent): parent is NonNullable<typeof parent> => Boolean(parent))
+          .map(String),
+      ),
+    ];
+    const parents = await Category.find({ _id: { $in: parentIds } })
+      .select("_id slug")
+      .lean();
+    const parentSlugById = new Map(parents.map((parent) => [String(parent._id), parent.slug]));
 
-    const transformedCategories = homeCategories.map((cat: { _id: { toString: () => string }; name: string; slug: string }) => ({
-      id: String(cat._id),
-      label: cat.name,
-      icon: "",
-      href: `/category/${cat.slug}`,
+    const transformedCategories = homeCategories.map((category) => ({
+      id: String(category._id),
+      name: category.name,
+      slug: category.slug,
+      parentSlug: category.parent ? parentSlugById.get(String(category.parent)) ?? null : null,
     }));
 
     const data = buildMarketplaceShowcase({
       storeName: "Solar Home System & Electronic",
       whatsappNumber: "250783110111",
-      categories: transformedCategories as any,
+      categories: transformedCategories,
       products: pool,
     });
 

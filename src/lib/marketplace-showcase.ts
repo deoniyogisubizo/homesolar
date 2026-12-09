@@ -8,7 +8,6 @@
  * `components/home/marketplace/icons.ts` — add a name there to use a new icon.
  */
 import { isSmallPartCategorySlug } from "@/lib/catalog/small-parts";
-import type { Category } from "@/types";
 
 export type ShowcaseLink = { label: string; href: string; icon: string };
 
@@ -188,6 +187,13 @@ function frequentFromProduct(product: ShowcaseProduct): ShowcaseFrequentItem {
  * out of showcases. The cards and the rotating promo image come from real
  * products drawn from Electronics and Solar System.
  */
+export type ShowcaseCategoryInput = {
+  id: string;
+  name: string;
+  slug: string;
+  parentSlug?: string | null;
+};
+
 export function buildMarketplaceShowcase({
   storeName,
   whatsappNumber,
@@ -196,7 +202,7 @@ export function buildMarketplaceShowcase({
 }: {
   storeName: string;
   whatsappNumber: string | null;
-  categories: Category[];
+  categories: ShowcaseCategoryInput[];
   products: ShowcaseProduct[];
 }): MarketplaceShowcaseData {
   const leafCategories = categories

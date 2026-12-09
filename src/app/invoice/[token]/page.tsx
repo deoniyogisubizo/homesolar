@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { getInvoiceByOrderToken, getInvoiceByToken, toInvoiceSnapshot } from "@/lib/invoices";
 import { getSetting } from "@/lib/admin/settings";
 import { currencyDecimals } from "@/lib/money";
@@ -8,6 +9,7 @@ import { currencyDecimals } from "@/lib/money";
 export const instant = false;
 
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  await connection();
   const { token } = await params;
   const invoice = (await getInvoiceByToken(token)) ?? (await getInvoiceByOrderToken(token));
   const title = invoice ? `Invoice ${String(invoice.invoiceNumber ?? "")}` : "Invoice";
@@ -20,6 +22,7 @@ function formatMoney(value: number, symbol: string, decimals: number): string {
 }
 
 export default async function InvoicePage({ params }: { params: Promise<{ token: string }> }) {
+  await connection();
   const { token } = await params;
   const invoice = (await getInvoiceByToken(token)) ?? (await getInvoiceByOrderToken(token));
   if (!invoice) notFound();

@@ -1,6 +1,16 @@
 import { Schema, model, models, type Model, type Types } from "mongoose";
 
-export const OUTBOX_STATUSES = ["pending", "sending", "sent", "failed", "skipped"] as const;
+export const OUTBOX_STATUSES = [
+  "queued",
+  /** Legacy rows written before the queued status was introduced. */
+  "pending",
+  "sending",
+  "sent",
+  "delivered",
+  "read",
+  "failed",
+  "skipped",
+] as const;
 export type OutboxStatus = (typeof OUTBOX_STATUSES)[number];
 
 export type MessageOutboxDocument = {
@@ -37,7 +47,7 @@ const messageOutboxSchema = new Schema<MessageOutboxDocument>(
     status: {
       type: String,
       enum: OUTBOX_STATUSES,
-      default: "pending",
+      default: "queued",
       index: true,
     },
     attempts: { type: Number, default: 0, min: 0 },
