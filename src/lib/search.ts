@@ -3,6 +3,8 @@ import { connectToDatabase } from "@/lib/mongodb";
 import { Product } from "@/models/Product";
 import { SearchSynonym } from "@/models/SearchSynonym";
 import { Event } from "@/models/Event";
+import { getSearchVocabulary } from "@/lib/search-vocabulary";
+import { suggestCorrections } from "@/lib/search-suggestions";
 import { COMMERCE_CONFIG } from "@/lib/commerce-config";
 
 const { search } = COMMERCE_CONFIG;
@@ -40,6 +42,22 @@ async function getActiveSynonyms(): Promise<Map<string, string[]>> {
   return map;
 }
 
+/**
+ * Rewrites a query the catalogue does not recognise into the closest terms it
+ * really carries ("resisto" -> "resistor"). Returns null when there is nothing
+ * to fix. Used by {@link searchProducts} as a last resort and by the smart
+ * search dialog for its "did you mean …?" hint.
+ */
+export async function correctSearchQuery(query: string): Promise<string | null> {
+  const trimmed = query.trim();
+  if (trimmed.length < search.minQueryLength) return null;
+
+  const vocabulary = await getSearchVocabulary();
+  const { correctedQuery } = suggestCorrections(trimmed, vocabulary);
+  if (!correctedQuery || correctedQuery.toLowerCase() === trimmed.toLowerCase()) return null;
+  return correctedQuery;
+}
+
 export async function searchProducts(query: string, limit: number = search.maxResults): Promise<SearchResult[]> {
   await connectToDatabase();
 
@@ -55,7 +73,29 @@ export async function searchProducts(query: string, limit: number = search.maxRe
   try {
     results = await atlasSearch(searchQuery, limit);
   } catch {
+    results = [];
+  }
+
+  // Atlas Search is optional infrastructure: when its index is missing (or
+  // matches nothing) $search answers with an empty set instead of an error, so
+  // the catalogue's text index takes over rather than showing an empty shelf.
+  if (results.length === 0) {
     results = await textSearchFallback(searchQuery, limit);
+  }
+
+  // Still nothing: the words are most likely misspelled. Retry once with the
+  // closest real catalogue terms before giving up, so a typo still finds the
+  // product instead of an empty shelf.
+  if (results.length === 0) {
+    const corrected = await correctSearchQuery(trimmed);
+    if (corrected) {
+      try {
+        results = await atlasSearch(corrected, limit);
+      } catch {
+        results = [];
+      }
+      if (results.length === 0) results = await textSearchFallback(corrected, limit);
+    }
   }
 
   await logSearchQuery(trimmed, results.length);
@@ -236,6 +276,25 @@ export async function getZeroResultQueries(limit = 50): Promise<Array<{ query: s
     { $sort: { count: -1, lastSearched: -1 } },
     { $limit: limit },
     { $project: { query: "$_id", count: 1, lastSearched: 1, _id: 0 } },
+  ]).exec();
+
+  return results;
+}
+
+/**
+ * Search terms that actually returned products, most searched first. The
+ * smart search dialog offers these when a query finds nothing, so the visitor
+ * always has somewhere to go next.
+ */
+export async function getPopularSearchQueries(limit = 8): Promise<Array<{ query: string; count: number }>> {
+  await connectToDatabase();
+
+  const results = await Event.aggregate<{ query: string; count: number }>([
+    { $match: { type: "search", "metadata.resultCount": { $gt: 0 }, query: { $nin: [null, ""] } } },
+    { $group: { _id: { $toLower: "$query" }, count: { $sum: 1 } } },
+    { $sort: { count: -1 } },
+    { $limit: limit },
+    { $project: { query: "$_id", count: 1, _id: 0 } },
   ]).exec();
 
   return results;

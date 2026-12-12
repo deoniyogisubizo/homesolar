@@ -21,6 +21,7 @@ import {
 import { buildOrganization, buildStore, buildWebSite } from "@/lib/jsonld/organization";
 import { getStoreIdentity } from "@/lib/jsonld/store";
 import { pageMetadata } from "@/lib/seo/metadata";
+import { filterNavCategories } from "@/lib/catalog/nav-visibility";
 import type { SiteContentData } from "@/types";
 
 export async function generateMetadata() {
@@ -47,14 +48,17 @@ export default async function HomePage() {
       // pool is drawn from the Solar System tree.
       getDynamicSolarSystemBestSellers(),
     ]);
-  const categories = allCategories.filter((category) => category.showOnHome);
-  const solarCategories = allCategories
+  // The navigation menu decides which leaves a shopper browses; the pages
+  // themselves stay reachable (see src/lib/catalog/nav-visibility.ts).
+  const visibleCategories = filterNavCategories(allCategories);
+  const categories = visibleCategories.filter((category) => category.showOnHome);
+  const solarCategories = visibleCategories
     .filter((category) => category.parentSlug === "solar-system")
     .map((category) => ({ id: category.id, slug: category.slug, name: category.name }));
   // The hero banner rotates through shoppable categories only. The super
-  // categories (Solar System, Electronics) are groupings the business relies on
+  // categories (Solar System, Electronics) are groupings the business relies
   // for structure, not shelves a shopper lands on, so they stay out of it.
-  const heroCategories = allCategories.filter((category) => Boolean(category.parentSlug));
+  const heroCategories = visibleCategories.filter((category) => Boolean(category.parentSlug));
 
   const promos = campaignPromos(content, campaign);
 

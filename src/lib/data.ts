@@ -14,6 +14,7 @@ import { serializeCategory, serializeProduct, serializeReview } from "@/lib/seri
 import { normalizeSiteContent } from "@/lib/site-defaults";
 import { PRODUCT_PLACEHOLDER_PATHS } from "@/lib/product-image";
 import { SMALL_PART_CATEGORY_SLUGS } from "@/lib/catalog/small-parts";
+import { filterNavCategories, sortNavCategories } from "@/lib/catalog/nav-visibility";
 import {
   ACCESSORIES_EXPLORE_CAP,
   EXPLORE_FEED_PAGE_SIZE,
@@ -193,8 +194,10 @@ export async function getHomeCategories(): Promise<CategoryType[]> {
 
   const countByCategory = new Map(counts.map((row) => [String(row._id), row.count]));
 
-  return categories.map((category) =>
-    serializeCategory(category, countByCategory.get(category._id.toString()) ?? 0),
+  return filterNavCategories(
+    categories.map((category) =>
+      serializeCategory(category, countByCategory.get(category._id.toString()) ?? 0),
+    ),
   );
 }
 
@@ -271,14 +274,17 @@ export async function getInStockCategories(): Promise<CategoryType[]> {
 
   const countByCategory = new Map(counts.map((row) => [String(row._id), row.count]));
 
-  return categories
-    .map((category) => serializeCategory(category, countByCategory.get(category._id.toString()) ?? 0))
-    .filter((category) => (countByCategory.get(category.id) ?? 0) > 0);
+  return filterNavCategories(
+    categories
+      .map((category) => serializeCategory(category, countByCategory.get(category._id.toString()) ?? 0))
+      .filter((category) => (countByCategory.get(category.id) ?? 0) > 0),
+  );
 }
 
 /**
  * Categories shown in the storefront navigation dropdown.
- * Read straight from the database so the menu always matches the catalogue.
+ * Read straight from the database so the menu always matches the catalogue,
+ * minus the navigation-hidden leaves (see src/lib/catalog/nav-visibility.ts).
  */
 export async function getNavCategories(): Promise<NavCategoryType[]> {
   cacheLife("minutes");
@@ -287,14 +293,19 @@ export async function getNavCategories(): Promise<NavCategoryType[]> {
   await connectToDatabase();
   const categories = await Category.find(PUBLIC_CATEGORY)
     .sort({ order: 1, name: 1 })
-    .select("name slug")
+    .select("name slug order")
     .lean();
 
-  return categories.map((category) => ({
-    id: category._id.toString(),
-    name: category.name,
-    slug: category.slug,
-  }));
+  return sortNavCategories(
+    filterNavCategories(
+      categories.map((category) => ({
+        id: category._id.toString(),
+        name: category.name,
+        slug: category.slug,
+        order: category.order ?? 0,
+      })),
+    ),
+  ).map((category) => ({ id: category.id, name: category.name, slug: category.slug }));
 }
 
 export async function getCategoryBySlug(slug: string): Promise<CategoryType | null> {

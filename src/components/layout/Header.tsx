@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowRight, ChevronDown, ChevronLeft, Search, SlidersHorizontal, UserRound } from "lucide-react";
+import { ChevronDown, ChevronLeft, UserRound } from "lucide-react";
 import { CurrencySelector } from "@/components/currency/CurrencySelector";
 import { HeaderCounts } from "@/components/layout/HeaderCounts";
 import { MobileMenu } from "@/components/layout/MobileMenu";
 import { TopBar } from "@/components/layout/TopBar";
+import { SmartSearchDialog, SmartSearchTrigger } from "@/components/search/SmartSearchDialog";
 import type { ContactSettings } from "@/lib/admin/settings-defaults";
 import type { NavCategory, SiteContentData } from "@/types";
 
@@ -41,6 +42,22 @@ export function Header({
   const isCompactNav = pathname !== "/";
   const [navVisible, setNavVisible] = useState(true);
   const lastScrollY = useRef(0);
+  // The header search box opens the centred smart-search dialog instead of
+  // submitting a plain query; ⌘K / Ctrl+K opens it from anywhere.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const openSearch = useCallback(() => setSearchOpen(true), []);
+
+  useEffect(() => {
+    if (!header.searchEnabled) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [header.searchEnabled]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -81,26 +98,12 @@ export function Header({
             </button>
 
             {header.searchEnabled ? (
-              <form action="/search" className="relative min-w-0 flex-1">
-                <Search
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-navy"
-                  strokeWidth={2.1}
-                />
-                <input
-                  type="search"
-                  name="q"
-                  aria-label={header.searchPlaceholder}
-                  placeholder={header.searchPlaceholder}
-                  className="h-11 w-full rounded-[6px] border border-line bg-white pl-10 pr-12 text-[13px] font-semibold text-ink outline-none transition-colors placeholder:font-semibold placeholder:text-muted focus:border-brand"
-                />
-                <Link
-                  href="/search"
-                  aria-label="Filter products"
-                  className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-navy transition-colors hover:bg-tile"
-                >
-                  <SlidersHorizontal className="h-[18px] w-[18px]" strokeWidth={1.8} />
-                </Link>
-              </form>
+              <SmartSearchTrigger
+                placeholder={header.searchPlaceholder}
+                onClick={openSearch}
+                variant="compact"
+                className="min-w-0 flex-1"
+              />
             ) : (
               <div className="flex-1" />
             )}
@@ -135,29 +138,13 @@ export function Header({
         </div>
 
         {header.searchEnabled ? (
-          <form action="/search" className="pb-3 pt-0.5">
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-navy"
-                strokeWidth={2.1}
-              />
-              <input
-                type="search"
-                name="q"
-                aria-label={header.searchPlaceholder}
-                placeholder={header.searchPlaceholder}
-                className="h-11 w-full rounded-[6px] border border-line bg-white pl-10 pr-12 text-[13px] font-semibold text-ink outline-none transition-colors placeholder:font-semibold placeholder:text-muted focus:border-brand"
-              />
-              {/* Filters live on the search page; the icon jumps straight there. */}
-              <Link
-                href="/search"
-                aria-label="Filter products"
-                className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-navy transition-colors hover:bg-tile"
-              >
-                <SlidersHorizontal className="h-[18px] w-[18px]" strokeWidth={1.8} />
-              </Link>
-            </div>
-          </form>
+          <div className="pb-3 pt-0.5">
+            <SmartSearchTrigger
+              placeholder={header.searchPlaceholder}
+              onClick={openSearch}
+              variant="compact"
+            />
+          </div>
         ) : null}
 
         {/* Category rail: "All" plus the catalogue's categories, Solar System
@@ -219,27 +206,11 @@ export function Header({
             </div>
 
             {header.searchEnabled ? (
-              <form action="/search" role="search" className="group relative min-w-0 flex-1">
-                <Search
-                  className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-navy transition-colors group-focus-within:text-brand"
-                  strokeWidth={2.2}
-                />
-                <input
-                  type="search"
-                  name="q"
-                  aria-label={header.searchPlaceholder}
-                  placeholder={header.searchPlaceholder}
-                  className="h-[52px] w-full rounded-[6px] border-2 border-navy/40 bg-white pl-12 pr-[56px] text-[13px] font-semibold text-ink shadow-[0_3px_14px_rgba(11,31,58,0.09)] outline-none transition-all placeholder:font-semibold placeholder:text-muted hover:border-navy/60 focus:border-brand focus:shadow-[0_8px_24px_rgba(29,78,216,0.14)] focus:ring-4 focus:ring-brand/10 xl:pr-[104px] xl:text-[14px]"
-                />
-                <button
-                  type="submit"
-                  aria-label="Search"
-                  className="absolute right-[5px] top-1/2 flex h-[42px] -translate-y-1/2 items-center justify-center rounded-[4px] bg-navy px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-brand xl:px-4"
-                >
-                  <ArrowRight className="h-[18px] w-[18px] xl:hidden" strokeWidth={2.2} />
-                  <span className="hidden xl:inline">Search</span>
-                </button>
-              </form>
+              <SmartSearchTrigger
+                placeholder={header.searchPlaceholder}
+                onClick={openSearch}
+                className="min-w-0 flex-1"
+              />
             ) : null}
 
             {header.languages.length > 1 ? (
@@ -344,6 +315,11 @@ export function Header({
       )}
       </div>
 
+      <SmartSearchDialog
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        placeholder={header.searchPlaceholder}
+      />
     </header>
   );
 }
