@@ -11,20 +11,33 @@ export function ConfirmDialog({
   onConfirm,
   destructive = true,
   pending,
+  open,
+  onOpenChange,
 }: {
-  trigger: React.ReactNode;
+  /** Rendered as the dialog trigger. Omit when `open` drives the dialog. */
+  trigger?: React.ReactNode;
   title: string;
   description: string;
   confirmLabel?: string;
   onConfirm: () => void;
   destructive?: boolean;
   pending?: boolean;
+  /** Controlled mode: the caller owns the open state (no trigger). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = open !== undefined;
+  const isOpen = isControlled ? open : internalOpen;
+
+  const setOpen = (next: boolean) => {
+    if (!isControlled) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
+    <Dialog.Root open={isOpen} onOpenChange={setOpen}>
+      {isControlled ? null : <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[100] bg-navy-deep/45" />
         <Dialog.Content className="fixed left-1/2 top-1/2 z-[101] w-[min(440px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 rounded-[8px] border border-admin-line bg-white p-5 shadow-[0_24px_60px_rgba(16,24,40,0.2)]">

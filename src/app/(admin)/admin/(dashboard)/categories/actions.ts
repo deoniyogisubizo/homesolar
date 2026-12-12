@@ -13,6 +13,12 @@ import { actionError, actionOk, fieldErrorsFromZod, runAdminAction, type ActionR
 import { revalidateStorefront } from "@/lib/admin/revalidate";
 import { categoryBulkDeleteSchema, categoryInputSchema } from "@/schemas/catalog";
 import { idSchema } from "@/schemas/common";
+import { Cart } from "@/models/Cart";
+import { PopularityScore } from "@/models/PopularityScore";
+import { ProductQuestion } from "@/models/ProductQuestion";
+import { RelatedProduct } from "@/models/RelatedProduct";
+import { Review } from "@/models/Review";
+import { Wishlist } from "@/models/Wishlist";
 
 /**
  * Validates a super-category choice: the parent must exist and cannot be the
@@ -116,7 +122,17 @@ export async function saveCategoryAction(input: unknown): Promise<ActionResult<{
   });
 }
 
-export async function deleteCategoryAction(input: unknown): Promise<ActionResult<null>> {
+/**
+ * Deletes a category together with everything filed under it: the category's
+ * subcategories (recursively) and every product in them. The confirmation
+ * dialog in the categories table spells out the exact counts before this runs.
+ *
+ * Related records that point at the deleted products (reviews, carts,
+ * wishlists, questions, popularity scores, related-product links) are removed
+ * too, so nothing is left pointing at a product that no longer exists. Orders
+ * keep their own snapshots of what was purchased.
+ */
+export async function deleteCategoryAction(input: unknown): Promise<ActionResult<{ deletedProducts: number; deletedCategories: number }>> {
   return runAdminAction(async () => {
     await assertSameOrigin();
     const session = await requirePermission("categories:write");
@@ -127,24 +143,51 @@ export async function deleteCategoryAction(input: unknown): Promise<ActionResult
     const category = await Category.findById(parsed.data.id);
     if (!category) return actionError("Category not found.");
 
-    const products = await Product.countDocuments({ category: category._id });
-    if (products > 0) {
-      return actionError(
-        `This category still has ${products} product${products === 1 ? "" : "s"}. Move them to another category or deactivate this category instead.`,
-      );
+    // The whole subtree: this category plus every descendant, so deleting a
+    // super category takes its children and their products with it.
+    const toDelete: Types.ObjectId[] = [category._id];
+    const queue: Types.ObjectId[] = [category._id];
+    while (queue.length > 0) {
+      const current = queue.shift()!;
+      const children = await Category.find({ parent: current }).select("_id").lean();
+      for (const child of children) {
+        toDelete.push(child._id);
+        queue.push(child._id);
+      }
     }
 
-    await category.deleteOne();
+    const productIds = await Product.find({ category: { $in: toDelete } }).select("_id").lean();
+    const ids = productIds.map((product) => product._id);
+
+    if (ids.length > 0) {
+      await Promise.all([
+        Review.deleteMany({ productId: { $in: ids } }),
+        Wishlist.deleteMany({ productId: { $in: ids } }),
+        Cart.updateMany({}, { $pull: { items: { productId: { $in: ids } } } }),
+        ProductQuestion.deleteMany({ productId: { $in: ids } }),
+        PopularityScore.deleteMany({ productId: { $in: ids } }),
+        RelatedProduct.deleteMany({ $or: [{ productId: { $in: ids } }, { relatedProductId: { $in: ids } }] }),
+      ]);
+      await Product.deleteMany({ _id: { $in: ids } });
+    }
+
+    await Category.deleteMany({ _id: { $in: toDelete } });
+
     await recordAudit({
       actor: session,
       action: "delete",
       entity: "category",
       entityId: parsed.data.id,
-      summary: `Deleted category ${category.name}`,
-      before: { name: category.name, slug: category.slug },
+      summary: `Deleted category ${category.name} with ${ids.length} product${ids.length === 1 ? "" : "s"}`,
+      before: {
+        name: category.name,
+        slug: category.slug,
+        deletedCategories: toDelete.length,
+        deletedProducts: ids.length,
+      },
     });
     revalidateStorefront(["categories", "products", "homepage", "navigation", "site-content"]);
-    return actionOk(null);
+    return actionOk({ deletedProducts: ids.length, deletedCategories: toDelete.length });
   });
 }
 

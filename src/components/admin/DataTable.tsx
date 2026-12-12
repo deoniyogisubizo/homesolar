@@ -27,6 +27,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { StatusBadge, type StatusTone } from "@/components/admin/StatusBadge";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { ProductThumb } from "@/components/product/ProductThumb";
 import { useToast } from "@/components/admin/ToastProvider";
 import type { ActionResult } from "@/lib/admin/action-result";
@@ -49,6 +50,8 @@ export type AdminTableRow = {
   /** Accessible name used by row-level controls, e.g. the product name. */
   label?: string;
   cells: Record<string, AdminTableCell>;
+  /** Confirmation shown before a destructive row action, with the real cost. */
+  confirm?: { title: string; description: string };
 };
 
 export type AdminTableColumn = {
@@ -70,7 +73,11 @@ export type RowAction = {
   /** Link target for a custom row that navigates instead of running an action. */
   href?: string;
   /** Server action invoked with `{ id }` to delete the row. Must be exported from a `"use server"` module. */
-  onDeleteAction?: (input: { id: string }) => Promise<ActionResult<null>>;
+  onDeleteAction?: (input: { id: string }) => Promise<ActionResult<unknown>>;
+  /** Confirmation dialog shown before the delete runs. */
+  confirmTitle?: string;
+  /** Dialog body: the consequences of the delete, with the real counts. */
+  confirmDescription?: string;
   /** Server action invoked with `{ id }` for custom menu rows (duplicate, export, …). */
   onSelectAction?: (input: { id: string }) => Promise<ActionResult<unknown>>;
   /** Toast shown after a custom action succeeds. */
@@ -124,6 +131,8 @@ export function DataTable({
   const [bulkIntent, setBulkIntent] = useState(bulkOptions?.[0]?.value ?? "");
   const [pending, startTransition] = useTransition();
   const [deleting, setDeleting] = useState<string | null>(null);
+  /** Row awaiting a delete confirmation, when the action asks for one. */
+  const [confirmTarget, setConfirmTarget] = useState<{ action: RowAction; row: AdminTableRow } | null>(null);
   const [customizing, setCustomizing] = useState<string | null>(null);
 
   const data = useMemo<RowData[]>(
@@ -211,6 +220,10 @@ export function DataTable({
       setSelected([]);
     });
   };
+
+  /** A delete runs only after the dialog when the action or the row asks for one. */
+  const needsConfirm = (action: RowAction, row: AdminTableRow): boolean =>
+    Boolean(action.confirmTitle || action.confirmDescription || row.confirm);
 
   const runDelete = async (action: RowAction, id: string) => {
     if (!action.onDeleteAction) return;
@@ -482,6 +495,10 @@ export function DataTable({
                                   onSelect={async (event) => {
                                     event.preventDefault();
                                     if (action.kind === "delete" && action.onDeleteAction) {
+                                      if (needsConfirm(action, row.original)) {
+                                        setConfirmTarget({ action, row: row.original });
+                                        return;
+                                      }
                                       await runDelete(action, row.original.id);
                                     } else if (action.onSelectAction) {
                                       await runCustom(action, row.original.id);
@@ -513,7 +530,13 @@ export function DataTable({
                             return (
                               <button
                                 key="delete"
-                                onClick={() => runDelete(action, row.original.id)}
+                                onClick={() => {
+                                  if (needsConfirm(action, row.original)) {
+                                    setConfirmTarget({ action, row: row.original });
+                                    return;
+                                  }
+                                  void runDelete(action, row.original.id);
+                                }}
                                 disabled={deleting === row.original.id}
                                 className={`inline-flex h-8 items-center gap-1.5 rounded-[5px] px-2.5 text-[11px] font-medium text-danger hover:text-danger/90 ${deleting === row.original.id ? "bg-danger/10" : ""}`}
                               >
@@ -610,6 +633,32 @@ export function DataTable({
           </button>
         </div>
       </div>
+
+      {confirmTarget ? (
+        <ConfirmDialog
+          open
+          onOpenChange={(next) => {
+            if (!next) setConfirmTarget(null);
+          }}
+          title={
+            confirmTarget.row.confirm?.title ??
+            confirmTarget.action.confirmTitle ??
+            "Delete this record?"
+          }
+          description={
+            confirmTarget.row.confirm?.description ??
+            confirmTarget.action.confirmDescription ??
+            "This permanently removes the record. This cannot be undone."
+          }
+          confirmLabel="Delete"
+          pending={deleting === confirmTarget.row.id}
+          onConfirm={() => {
+            const { action, row } = confirmTarget;
+            setConfirmTarget(null);
+            void runDelete(action, row.id);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

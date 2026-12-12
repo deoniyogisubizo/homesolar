@@ -33,12 +33,50 @@ export default async function CategoriesPage({
     Category.countDocuments({ active: true }),
     Category.countDocuments({ active: false }),
   ]);
+  // The confirmation dialog has to state what a delete really costs, so the
+  // subtree is measured over the whole tree — never the filtered rows.
+  const allCategories = await Category.find({}).select("_id parent").lean();
   const counts = await Product.aggregate<{ _id: unknown; count: number }>([
-    { $match: { category: { $in: categories.map((category) => category._id) } } },
+    { $match: { category: { $in: allCategories.map((category) => category._id) } } },
     { $group: { _id: "$category", count: { $sum: 1 } } },
   ]);
   const countMap = new Map(counts.map((entry) => [String(entry._id), entry.count]));
   const nameById = new Map(categories.map((category) => [String(category._id), category.name]));
+
+  // Deleting a category takes its subcategories and every product under them,
+  // so the confirmation dialog states the full cost: products and descendants.
+  const childrenByParent = new Map<string, string[]>();
+  for (const category of allCategories) {
+    const parent = category.parent ? String(category.parent) : null;
+    if (!parent) continue;
+    const list = childrenByParent.get(parent) ?? [];
+    list.push(String(category._id));
+    childrenByParent.set(parent, list);
+  }
+  const productCountOf = (id: string) => countMap.get(id) ?? 0;
+  const categoryConfirm = (id: string, name: string) => {
+    const stats = subtreeStats(id);
+    const parts = [
+      stats.descendants > 0
+        ? `its ${stats.descendants} subcategor${stats.descendants === 1 ? "y" : "ies"}`
+        : null,
+      `its ${stats.products} product${stats.products === 1 ? "" : "s"}`,
+    ].filter(Boolean);
+    return {
+      title: `Delete ${name}?`,
+      description: `Deleting this category also removes ${parts.join(" and ")}. This cannot be undone.`,
+    };
+  };
+  const subtreeStats = (id: string): { products: number; descendants: number } => {
+    let products = productCountOf(id);
+    let descendants = 0;
+    for (const child of childrenByParent.get(id) ?? []) {
+      const childStats = subtreeStats(child);
+      products += childStats.products;
+      descendants += 1 + childStats.descendants;
+    }
+    return { products, descendants };
+  };
 
   const rows: AdminTableRow[] = categories.map((category) => ({
     id: String(category._id),
@@ -66,6 +104,7 @@ export default async function CategoriesPage({
         sortValue: (category.updatedAt ?? new Date()).toISOString(),
       },
     },
+    confirm: categoryConfirm(String(category._id), category.name),
   }));
 
   const rowActions = [
