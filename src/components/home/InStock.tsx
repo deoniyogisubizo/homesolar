@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Columns3, Grid3x3 } from "lucide-react";
@@ -47,6 +47,13 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
   const [categories, setCategories] = useState<
     Array<{ slug: string; name: string; productCount?: number; parentSlug?: string | null }>
   >([]);
+  // Remote paging: the server hands out one rotated page per fetch and never
+  // repeats a product this visitor has already been shown, so scrolling to
+  // the end of the shelf asks for the next rotation instead of stopping.
+  const [remotePage, setRemotePage] = useState(1);
+  const [hasMoreRemote, setHasMoreRemote] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const fetchingRef = useRef(false);
 
   const { formatStore } = useCurrency();
 
@@ -68,6 +75,8 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
             [items[i], items[j]] = [items[j], items[i]];
           }
           setProducts(items);
+          setRemotePage(1);
+          setHasMoreRemote(Boolean(productsData.hasMore));
         }
         if (categoriesData.ok) setCategories(categoriesData.categories ?? []);
       } finally {
@@ -76,6 +85,31 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
     };
     load();
   }, []);
+
+  const loadMore = useCallback(async () => {
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
+    setLoadingMore(true);
+    try {
+      const next = remotePage + 1;
+      const res = await fetch(`/api/home/in-stock?limit=100&page=${next}`);
+      const data = await res.json();
+      if (data.ok) {
+        const items: Product[] = data.products ?? [];
+        setProducts((current) => {
+          const seen = new Set(current.map((product) => product.id));
+          const fresh = items.filter((product) => !seen.has(product.id));
+          return [...current, ...fresh];
+        });
+        setRemotePage(next);
+        setHasMoreRemote(Boolean(data.hasMore));
+      }
+      setPage((current) => current + 1);
+    } finally {
+      setLoadingMore(false);
+      fetchingRef.current = false;
+    }
+  }, [remotePage]);
 
   const range = useMemo(() => parsePriceRange(price), [price]);
 
@@ -115,19 +149,27 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
   const visible = filtered.slice(0, page * LIMIT);
 
   const hasMore = visible.length < filtered.length;
+  const canLoadMore = hasMore || hasMoreRemote;
 
   useEffect(() => {
     const el = sentinel.current;
-    if (!el || !hasMore || loading) return;
+    if (!el || !canLoadMore || loading) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) setPage((current) => current + 1);
+        if (!entries[0]?.isIntersecting) return;
+        // Reveal what is already loaded first; once the shelf is fully shown,
+        // ask the server for the next rotation of products.
+        if (hasMore) {
+          setPage((current) => current + 1);
+        } else {
+          void loadMore();
+        }
       },
       { rootMargin: "200px" },
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [hasMore, loading]);
+  }, [canLoadMore, hasMore, loading, loadMore]);
 
   const priceLabel = (bucket: (typeof PRICE_BUCKETS)[number]) => {
     if (bucket.min === null && bucket.max === null) return "Any price";
@@ -530,14 +572,21 @@ export function InStock({ title = "Explore Products" }: InStockProps) {
           </div>
         )}
 
-        {hasMore ? (
+        {canLoadMore ? (
           <div className="mt-8 flex justify-center">
             <button
               type="button"
-              onClick={() => setPage((current) => current + 1)}
-              className="h-12 rounded-[4px] bg-amber px-8 text-[14px] font-bold uppercase tracking-[0.16em] text-navy transition-colors hover:bg-amber-deep focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-amber"
+              onClick={() => {
+                if (hasMore) {
+                  setPage((current) => current + 1);
+                } else {
+                  void loadMore();
+                }
+              }}
+              disabled={loadingMore}
+              className="h-12 rounded-[4px] bg-amber px-8 text-[14px] font-bold uppercase tracking-[0.16em] text-navy transition-colors hover:bg-amber-deep focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-amber disabled:opacity-60"
             >
-              Load more
+              {loadingMore ? "Loading…" : "Load more"}
             </button>
           </div>
         ) : null}

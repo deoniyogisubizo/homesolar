@@ -15,6 +15,12 @@ import { normalizeSiteContent } from "@/lib/site-defaults";
 import { PRODUCT_PLACEHOLDER_PATHS } from "@/lib/product-image";
 import { SMALL_PART_CATEGORY_SLUGS } from "@/lib/catalog/small-parts";
 import {
+  ACCESSORIES_EXPLORE_CAP,
+  EXPLORE_FEED_PAGE_SIZE,
+  shouldResetRotation,
+  toObjectId,
+} from "@/lib/explore-feed";
+import {
   getEffectivePrice,
   quoteForVariants,
   type PricingCampaign,
@@ -59,6 +65,13 @@ async function smallPartCategoryIds(): Promise<Types.ObjectId[]> {
   const ids = categories.map((category) => category._id as Types.ObjectId);
   smallPartIdsCache = { ids, at: Date.now() };
   return ids;
+}
+
+/** Category ids for arbitrary slugs (uncached: the explore feed runs per request). */
+async function categoryIdsForSlugs(slugs: string[]): Promise<Types.ObjectId[]> {
+  await connectToDatabase();
+  const categories = await Category.find({ slug: { $in: slugs } }).select("_id").lean();
+  return categories.map((category) => category._id as Types.ObjectId);
 }
 
 export type StorefrontCampaign = {
@@ -572,47 +585,6 @@ export async function getDynamicSolarSystemBestSellers(
 }
 
 /**
- * Dynamic in-stock products - randomized on each request
- */
-export async function getDynamicInStockProducts(
-  limit = HOME_PRODUCT_LIMIT,
-): Promise<ProductType[]> {
-  unstable_noStore();
-  cacheTag("products", "dynamic-instock");
-
-  await connectToDatabase();
-  const context = await storefrontPricingContext();
-  const smallParts = await smallPartCategoryIds();
-
-  // Main products fill the shelf; small-part products are a capped slice so
-  // they show up occasionally rather than dominating the grid.
-  const [main, small] = await Promise.all([
-    Product.aggregate<ProductDocument>([
-      { $match: { ...PUBLIC_PRODUCT, category: { $nin: smallParts }, stock: { $gt: 0 } } },
-      { $sample: { size: limit } },
-      {
-        $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" },
-      },
-      { $unwind: "$category" },
-    ]).exec(),
-    smallParts.length
-      ? Product.aggregate<ProductDocument>([
-          { $match: { ...PUBLIC_PRODUCT, category: { $in: smallParts }, stock: { $gt: 0 } } },
-          { $sample: { size: Math.min(SMALL_PART_RESULT_CAP, limit) } },
-          {
-            $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" },
-          },
-          { $unwind: "$category" },
-        ]).exec()
-      : [],
-  ]);
-
-  const products = [...main, ...small];
-
-  return products.map((product) => withPricing(serializeProduct(product as never), context));
-}
-
-/**
  * Dynamic hero side products - randomized per category
  */
 export async function getDynamicHeroProductsByCategory(): Promise<Record<string, HeroProductType[]>> {
@@ -675,34 +647,106 @@ export async function getDynamicHeroProductsByCategory(): Promise<Record<string,
  */
 const SMALL_PART_RESULT_CAP = 10;
 
-/** Main products in full, plus a fixed handful of small-part products. */
-async function exploreProductsPool() {
-  const smallParts = await smallPartCategoryIds();
-  const [main, small] = await Promise.all([
-    Product.find({ ...PUBLIC_PRODUCT, stock: { $gt: 0 }, category: { $nin: smallParts } })
-      .sort({ stock: -1, bestSellerOrder: 1 })
-      .populate("category")
-      .lean(),
-    smallParts.length
-      ? Product.find({ ...PUBLIC_PRODUCT, stock: { $gt: 0 }, category: { $in: smallParts } })
-          .sort({ stock: -1, bestSellerOrder: 1 })
-          .populate("category")
-          .limit(SMALL_PART_RESULT_CAP)
-          .lean()
-      : [],
-  ]);
-  return [...main, ...small];
-}
+/** One page of the Explore Products feed. */
+export type ExploreFeedPage = {
+  products: ProductType[];
+  /** Products this page is showing, so the caller can record them as seen. */
+  shownIds: string[];
+  /** Products this visitor has not been shown yet, after this page. */
+  remaining: number;
+};
 
-export async function getInStockAllProducts(): Promise<ProductType[]> {
-  cacheLife("minutes");
-  cacheTag("products");
+/**
+ * Explore Products page: a fresh random draw of main hardware plus small
+ * allowances of component parts, minus everything this visitor has already
+ * been shown.
+ *
+ * Accessories get their own small allowance (they are the catalogue's biggest
+ * leaf, so they are visible in Explore without crowding out the hardware),
+ * and the remaining small-part categories keep the shared slice. When a
+ * visitor has already been shown most of the catalogue the rotation resets so
+ * the shelf stays full and the cycle starts again.
+ */
+export async function getExploreFeedPage(options: {
+  /** Product ids this visitor has already been shown. */
+  excludeIds?: string[];
+  mainLimit?: number;
+  accessoriesLimit?: number;
+  smallPartLimit?: number;
+}): Promise<ExploreFeedPage> {
+  unstable_noStore();
+  cacheTag("products", "explore-feed");
 
   await connectToDatabase();
   const context = await storefrontPricingContext();
-  const products = await exploreProductsPool();
+  const smallParts = await smallPartCategoryIds();
 
-  return products.map((product) => withPricing(serializeProduct(product as never), context));
+  const mainLimit = Math.max(1, options.mainLimit ?? EXPLORE_FEED_PAGE_SIZE - ACCESSORIES_EXPLORE_CAP - SMALL_PART_RESULT_CAP);
+  const accessoriesLimit = Math.max(0, options.accessoriesLimit ?? ACCESSORIES_EXPLORE_CAP);
+  const smallPartLimit = Math.max(0, options.smallPartLimit ?? SMALL_PART_RESULT_CAP);
+
+  const accessoriesIds = await categoryIdsForSlugs(["accessories"]);
+  const otherSmallPartIds = smallParts.filter((id) => !accessoriesIds.some((accessory) => accessory.equals(id)));
+
+  const exclude = (options.excludeIds ?? [])
+    .map((id) => toObjectId(id))
+    .filter((id): id is Types.ObjectId => Boolean(id));
+
+  const draw = async (exclusions: Types.ObjectId[]) => {
+    const seenFilter = exclusions.length > 0 ? { _id: { $nin: exclusions } } : {};
+    const lookup = {
+      $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" },
+    };
+    const [main, accessories, small] = await Promise.all([
+      mainLimit > 0
+        ? Product.aggregate<ProductDocument>([
+            { $match: { ...PUBLIC_PRODUCT, ...seenFilter, stock: { $gt: 0 }, category: { $nin: smallParts } } },
+            { $sample: { size: mainLimit } },
+            lookup,
+            { $unwind: "$category" },
+          ]).exec()
+        : [],
+      accessoriesLimit > 0 && accessoriesIds.length > 0
+        ? Product.aggregate<ProductDocument>([
+            { $match: { ...PUBLIC_PRODUCT, ...seenFilter, stock: { $gt: 0 }, category: { $in: accessoriesIds } } },
+            { $sample: { size: accessoriesLimit } },
+            lookup,
+            { $unwind: "$category" },
+          ]).exec()
+        : [],
+      smallPartLimit > 0 && otherSmallPartIds.length > 0
+        ? Product.aggregate<ProductDocument>([
+            { $match: { ...PUBLIC_PRODUCT, ...seenFilter, stock: { $gt: 0 }, category: { $in: otherSmallPartIds } } },
+            { $sample: { size: smallPartLimit } },
+            lookup,
+            { $unwind: "$category" },
+          ]).exec()
+        : [],
+    ]);
+    return { main, accessories, small };
+  };
+
+  let pools = await draw(exclude);
+  if (exclude.length > 0 && shouldResetRotation(pools.main.length, mainLimit)) {
+    // The visitor has cycled through most of the catalogue: start a fresh
+    // rotation instead of serving a half-empty shelf.
+    pools = await draw([]);
+  }
+
+  const products = [...pools.main, ...pools.accessories, ...pools.small];
+  const shownIds = products.map((product) => String((product as { _id?: Types.ObjectId })._id));
+
+  const remaining = await Product.countDocuments({
+    ...PUBLIC_PRODUCT,
+    stock: { $gt: 0 },
+    _id: { $nin: [...new Set([...exclude.map(String), ...shownIds])] },
+  });
+
+  return {
+    products: products.map((product) => withPricing(serializeProduct(product as never), context)),
+    shownIds,
+    remaining,
+  };
 }
 
 export async function getHeroProductsByCategory(): Promise<Record<string, HeroProductType[]>> {
