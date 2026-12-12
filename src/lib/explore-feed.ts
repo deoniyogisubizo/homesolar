@@ -16,14 +16,41 @@ export const EXPLORE_FEED_SEEN_CAP = 240;
 
 /**
  * Accessories are the catalogue's biggest leaf, so Explore Products leads
- * with them: they carry the largest single share of every page. The main
- * hardware and the other small-part categories still fill the rest of the
- * shelf, so the grid shows the whole catalogue rather than one category.
+ * with them: they carry the largest single share of every page. Resistors,
+ * capacitors and audio carry the next largest shares, the remaining
+ * small-part categories a small slice, and the main hardware fills the rest
+ * so the grid still shows the whole catalogue.
  */
 export const ACCESSORIES_EXPLORE_CAP = 40;
+export const RESISTORS_EXPLORE_CAP = 15;
+export const CAPACITORS_EXPLORE_CAP = 15;
+export const AUDIO_EXPLORE_CAP = 15;
 
-/** Shared cap for the remaining small-part categories (resistors, ICs, …). */
-export const SMALL_PART_EXPLORE_CAP = 10;
+/** Shared cap for the remaining small-part categories (diodes, ICs, …). */
+export const SMALL_PART_EXPLORE_CAP = 5;
+
+/** Per-category allowance on an Explore Products page, keyed by slug. */
+export const EXPLORE_CATEGORY_CAPS: Record<string, number> = {
+  accessories: ACCESSORIES_EXPLORE_CAP,
+  resistors: RESISTORS_EXPLORE_CAP,
+  capacitors: CAPACITORS_EXPLORE_CAP,
+  audio: AUDIO_EXPLORE_CAP,
+};
+
+/**
+ * Categories kept out of every storefront browse surface (Explore Products,
+ * featured picks, hero side products). They stay searchable and their pages
+ * stay reachable; they simply stop being surfaced.
+ */
+export const HIDDEN_BROWSE_CATEGORY_SLUGS = [
+  "microcontrollers-boards",
+  "sensors-modules",
+] as const;
+
+export function isBrowseHiddenCategorySlug(slug: string | null | undefined): boolean {
+  if (!slug) return false;
+  return (HIDDEN_BROWSE_CATEGORY_SLUGS as readonly string[]).includes(slug);
+}
 
 /**
  * Merges the ids a page is about to show into the visitor's memory.

@@ -16,9 +16,11 @@ import { PRODUCT_PLACEHOLDER_PATHS } from "@/lib/product-image";
 import { SMALL_PART_CATEGORY_SLUGS } from "@/lib/catalog/small-parts";
 import { filterNavCategories, sortNavCategories } from "@/lib/catalog/nav-visibility";
 import {
-  ACCESSORIES_EXPLORE_CAP,
+  EXPLORE_CATEGORY_CAPS,
   EXPLORE_FEED_PAGE_SIZE,
+  isBrowseHiddenCategorySlug,
   shouldResetRotation,
+  SMALL_PART_EXPLORE_CAP,
   toObjectId,
 } from "@/lib/explore-feed";
 import {
@@ -68,11 +70,25 @@ async function smallPartCategoryIds(): Promise<Types.ObjectId[]> {
   return ids;
 }
 
-/** Category ids for arbitrary slugs (uncached: the explore feed runs per request). */
-async function categoryIdsForSlugs(slugs: string[]): Promise<Types.ObjectId[]> {
+/**
+ * Ids of the categories kept out of the storefront browse surfaces (Explore
+ * Products, featured picks, hero side products) — see src/lib/explore-feed.ts.
+ * Memoized briefly: the showcase pools run on every request.
+ */
+let hiddenBrowseIdsCache: { ids: Types.ObjectId[]; at: number } | null = null;
+const HIDDEN_BROWSE_TTL_MS = 60_000;
+
+async function hiddenBrowseCategoryIds(): Promise<Types.ObjectId[]> {
+  if (hiddenBrowseIdsCache && Date.now() - hiddenBrowseIdsCache.at < HIDDEN_BROWSE_TTL_MS) {
+    return hiddenBrowseIdsCache.ids;
+  }
   await connectToDatabase();
-  const categories = await Category.find({ slug: { $in: slugs } }).select("_id").lean();
-  return categories.map((category) => category._id as Types.ObjectId);
+  const categories = await Category.find({}).select("_id slug").lean();
+  const ids = categories
+    .filter((category) => isBrowseHiddenCategorySlug(category.slug))
+    .map((category) => category._id as Types.ObjectId);
+  hiddenBrowseIdsCache = { ids, at: Date.now() };
+  return ids;
 }
 
 export type StorefrontCampaign = {
@@ -444,7 +460,12 @@ export async function getDynamicFeaturedProducts(
 
   const electronicsIds = await superCategoryIds("electronics");
   if (!electronicsIds.length) return [];
-  const pool = electronicsIds.filter((id) => !smallParts.some((small) => small.equals(id)));
+  const hiddenBrowse = await hiddenBrowseCategoryIds();
+  const pool = electronicsIds.filter(
+    (id) =>
+      !smallParts.some((small) => small.equals(id)) &&
+      !hiddenBrowse.some((hidden) => hidden.equals(id)),
+  );
   if (!pool.length) return [];
 
   // Candidate pool, ranked by: real image > featuredOrder (set by the seed
@@ -607,8 +628,9 @@ export async function getDynamicHeroProductsByCategory(): Promise<Record<string,
   const smallParts = await smallPartCategoryIds();
 
   // Get random products per category
+  const hiddenBrowse = await hiddenBrowseCategoryIds();
   const products = await Product.aggregate<ProductDocument>([
-    { $match: { ...PUBLIC_PRODUCT, category: { $nin: smallParts } } },
+    { $match: { ...PUBLIC_PRODUCT, category: { $nin: [...smallParts, ...hiddenBrowse] } } },
     { $sample: { size: DYNAMIC_POOL_SIZE * 3 } }, // Larger pool for category diversity
     { $sort: { createdAt: -1 } },
     {
@@ -681,9 +703,6 @@ export type ExploreFeedPage = {
 export async function getExploreFeedPage(options: {
   /** Product ids this visitor has already been shown. */
   excludeIds?: string[];
-  mainLimit?: number;
-  accessoriesLimit?: number;
-  smallPartLimit?: number;
 }): Promise<ExploreFeedPage> {
   unstable_noStore();
   cacheTag("products", "explore-feed");
@@ -691,13 +710,38 @@ export async function getExploreFeedPage(options: {
   await connectToDatabase();
   const context = await storefrontPricingContext();
   const smallParts = await smallPartCategoryIds();
+  const hiddenBrowse = await hiddenBrowseCategoryIds();
 
-  const mainLimit = Math.max(1, options.mainLimit ?? EXPLORE_FEED_PAGE_SIZE - ACCESSORIES_EXPLORE_CAP - SMALL_PART_RESULT_CAP);
-  const accessoriesLimit = Math.max(0, options.accessoriesLimit ?? ACCESSORIES_EXPLORE_CAP);
-  const smallPartLimit = Math.max(0, options.smallPartLimit ?? SMALL_PART_RESULT_CAP);
+  // Browse-hidden categories never surface, in any pool.
+  const smallPartsShown = smallParts.filter((id) => !hiddenBrowse.some((hidden) => hidden.equals(id)));
 
-  const accessoriesIds = await categoryIdsForSlugs(["accessories"]);
-  const otherSmallPartIds = smallParts.filter((id) => !accessoriesIds.some((accessory) => accessory.equals(id)));
+  // Per-category allowances: accessories leads, then resistors, capacitors and
+  // audio. Categories that are missing from the tree simply contribute nothing.
+  const boostSlugs = ["accessories", "resistors", "capacitors", "audio"] as const;
+  const boostCategoryDocs = await Category.find({ slug: { $in: [...boostSlugs] } })
+    .select("_id slug")
+    .lean();
+  const idsBySlug = new Map<string, Types.ObjectId[]>();
+  for (const doc of boostCategoryDocs) {
+    const ids = idsBySlug.get(doc.slug) ?? [];
+    ids.push(doc._id as Types.ObjectId);
+    idsBySlug.set(doc.slug, ids);
+  }
+  const boostPools = boostSlugs.map((slug) => ({
+    slug,
+    ids: (idsBySlug.get(slug) ?? []).filter((id) => !hiddenBrowse.some((hidden) => hidden.equals(id))),
+    limit: EXPLORE_CATEGORY_CAPS[slug] ?? 0,
+  }));
+  const boostedIds = [...idsBySlug.values()].flat();
+
+  // Everything else: the other small-part categories and the main hardware.
+  const otherSmallPartIds = smallPartsShown.filter(
+    (id) => !boostedIds.some((boosted) => boosted.equals(id)),
+  );
+  const smallPartLimit = SMALL_PART_EXPLORE_CAP;
+
+  const boostTotal = boostPools.reduce((sum, pool) => sum + pool.limit, 0);
+  const mainLimit = Math.max(1, EXPLORE_FEED_PAGE_SIZE - boostTotal - smallPartLimit);
 
   const exclude = (options.excludeIds ?? [])
     .map((id) => toObjectId(id))
@@ -708,33 +752,28 @@ export async function getExploreFeedPage(options: {
     const lookup = {
       $lookup: { from: "categories", localField: "category", foreignField: "_id", as: "category" },
     };
-    const [main, accessories, small] = await Promise.all([
-      mainLimit > 0
+    const sample = async (ids: Types.ObjectId[], size: number) =>
+      size > 0 && ids.length > 0
         ? Product.aggregate<ProductDocument>([
-            { $match: { ...PUBLIC_PRODUCT, ...seenFilter, stock: { $gt: 0 }, category: { $nin: smallParts } } },
-            { $sample: { size: mainLimit } },
+            { $match: { ...PUBLIC_PRODUCT, ...seenFilter, stock: { $gt: 0 }, category: { $in: ids } } },
+            { $sample: { size } },
             lookup,
             { $unwind: "$category" },
           ]).exec()
-        : [],
-      accessoriesLimit > 0 && accessoriesIds.length > 0
-        ? Product.aggregate<ProductDocument>([
-            { $match: { ...PUBLIC_PRODUCT, ...seenFilter, stock: { $gt: 0 }, category: { $in: accessoriesIds } } },
-            { $sample: { size: accessoriesLimit } },
-            lookup,
-            { $unwind: "$category" },
-          ]).exec()
-        : [],
-      smallPartLimit > 0 && otherSmallPartIds.length > 0
-        ? Product.aggregate<ProductDocument>([
-            { $match: { ...PUBLIC_PRODUCT, ...seenFilter, stock: { $gt: 0 }, category: { $in: otherSmallPartIds } } },
-            { $sample: { size: smallPartLimit } },
-            lookup,
-            { $unwind: "$category" },
-          ]).exec()
-        : [],
+        : [];
+
+    const [main, otherSmall, ...boosted] = await Promise.all([
+      sample(
+        (await Category.find({ ...PUBLIC_CATEGORY, _id: { $nin: [...smallPartsShown, ...hiddenBrowse] } })
+          .select("_id")
+          .lean()).map((category) => category._id as Types.ObjectId),
+        mainLimit,
+      ),
+      sample(otherSmallPartIds, smallPartLimit),
+      ...boostPools.map((pool) => sample(pool.ids, pool.limit)),
     ]);
-    return { main, accessories, small };
+
+    return { main, otherSmall, boosted };
   };
 
   let pools = await draw(exclude);
@@ -744,12 +783,17 @@ export async function getExploreFeedPage(options: {
     pools = await draw([]);
   }
 
-  const products = [...pools.main, ...pools.accessories, ...pools.small];
+  const products = [
+    ...pools.main,
+    ...pools.boosted.flat(),
+    ...pools.otherSmall,
+  ];
   const shownIds = products.map((product) => String((product as { _id?: Types.ObjectId })._id));
 
   const remaining = await Product.countDocuments({
     ...PUBLIC_PRODUCT,
     stock: { $gt: 0 },
+    category: { $nin: hiddenBrowse },
     _id: { $nin: [...new Set([...exclude.map(String), ...shownIds])] },
   });
 
