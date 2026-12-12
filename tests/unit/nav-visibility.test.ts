@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  HIDDEN_NAV_CATEGORY_SLUGS,
   compareNavCategories,
   filterNavCategories,
+  isNavCategoryVisible,
   isNavHiddenCategorySlug,
+  NAV_ALWAYS_VISIBLE_SLUGS,
   navPriorityRank,
   sortNavCategories,
+  VISIBLE_NAV_CATEGORY_SLUGS,
 } from "@/lib/catalog/nav-visibility";
 
 const categories = [
@@ -16,30 +18,62 @@ const categories = [
   { slug: "resistors", name: "Resistors", order: 10 },
   { slug: "accessories", name: "Accessories", order: 1 },
   { slug: "transistors", name: "Transistors", order: 12 },
+  { slug: "solar-panels", name: "Solar Panels", order: 20 },
 ];
 
 describe("filterNavCategories", () => {
-  it("keeps the categories the navigation shows", () => {
+  it("keeps exactly the navigation's curated list plus the solar tree", () => {
     const visible = filterNavCategories(categories).map((category) => category.slug);
-    expect(visible).toEqual(["solar-system", "electronics", "resistors", "accessories", "transistors"]);
+    expect(visible).toEqual([
+      "solar-system",
+      "electronics",
+      "resistors",
+      "accessories",
+      "transistors",
+      "solar-panels",
+    ]);
   });
 
-  it("hides exactly the configured leaves", () => {
-    expect(HIDDEN_NAV_CATEGORY_SLUGS).toContain("microcontrollers-boards");
-    expect(HIDDEN_NAV_CATEGORY_SLUGS).toContain("sensors-modules");
-    for (const category of categories) {
-      const hidden = isNavHiddenCategorySlug(category.slug);
-      if (category.slug === "microcontrollers-boards" || category.slug === "sensors-modules") {
-        expect(hidden).toBe(true);
-      } else {
-        expect(hidden).toBe(false);
-      }
+  it("hides microcontrollers, sensors and every other leaf", () => {
+    expect(isNavCategoryVisible("microcontrollers-boards")).toBe(false);
+    expect(isNavCategoryVisible("sensors-modules")).toBe(false);
+    expect(isNavCategoryVisible("diodes-rectifiers")).toBe(false);
+    expect(isNavCategoryVisible("mosfets")).toBe(false);
+    expect(isNavCategoryVisible("switches")).toBe(false);
+  });
+
+  it("keeps the seven electronics leaves the shop leads with", () => {
+    expect([...VISIBLE_NAV_CATEGORY_SLUGS]).toEqual([
+      "accessories",
+      "audio",
+      "integrated-circuits",
+      "resistors",
+      "transistors",
+      "capacitors",
+      "home-appliances",
+    ]);
+    for (const slug of VISIBLE_NAV_CATEGORY_SLUGS) {
+      expect(isNavCategoryVisible(slug)).toBe(true);
     }
   });
 
-  it("treats missing slugs as visible", () => {
-    expect(isNavHiddenCategorySlug(null)).toBe(false);
-    expect(isNavHiddenCategorySlug(undefined)).toBe(false);
+  it("keeps the whole solar tree browsable", () => {
+    expect([...NAV_ALWAYS_VISIBLE_SLUGS]).toContain("solar-system");
+    expect([...NAV_ALWAYS_VISIBLE_SLUGS]).toContain("solar-panels");
+    expect([...NAV_ALWAYS_VISIBLE_SLUGS]).toContain("solar-inverters");
+    // The Electronics super category groups the leaves in the dropdown.
+    expect([...NAV_ALWAYS_VISIBLE_SLUGS]).toContain("electronics");
+  });
+
+  it("treats missing slugs as hidden", () => {
+    expect(isNavCategoryVisible(null)).toBe(false);
+    expect(isNavCategoryVisible(undefined)).toBe(false);
+    expect(isNavHiddenCategorySlug(null)).toBe(true);
+  });
+
+  it("keeps isNavHiddenCategorySlug as the inverse", () => {
+    expect(isNavHiddenCategorySlug("accessories")).toBe(false);
+    expect(isNavHiddenCategorySlug("sensors-modules")).toBe(true);
   });
 });
 
@@ -57,6 +91,7 @@ describe("sortNavCategories", () => {
       "solar-system",
       "resistors",
       "transistors",
+      "solar-panels",
     ]);
   });
 

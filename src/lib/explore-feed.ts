@@ -15,11 +15,12 @@ export const EXPLORE_FEED_PAGE_SIZE = 100;
 export const EXPLORE_FEED_SEEN_CAP = 240;
 
 /**
- * Accessories are the catalogue's biggest leaf (hundreds of small add-ons),
- * so they get their own small allowance in the feed instead of the shared
- * small-part slice: visible in Explore, but never dominating it.
+ * Accessories are the catalogue's biggest leaf, so Explore Products leads
+ * with them: they carry the largest single share of every page. The main
+ * hardware and the other small-part categories still fill the rest of the
+ * shelf, so the grid shows the whole catalogue rather than one category.
  */
-export const ACCESSORIES_EXPLORE_CAP = 10;
+export const ACCESSORIES_EXPLORE_CAP = 40;
 
 /** Shared cap for the remaining small-part categories (resistors, ICs, …). */
 export const SMALL_PART_EXPLORE_CAP = 10;

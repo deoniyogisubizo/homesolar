@@ -5,6 +5,7 @@ import {
   EXPLORE_FEED_PAGE_SIZE,
   mergeSeenIds,
   shouldResetRotation,
+  SMALL_PART_EXPLORE_CAP,
   toObjectId,
 } from "@/lib/explore-feed";
 
@@ -79,8 +80,14 @@ describe("toObjectId", () => {
 });
 
 describe("explore feed caps", () => {
-  it("gives accessories a small, bounded allowance in the feed", () => {
-    expect(ACCESSORIES_EXPLORE_CAP).toBeLessThanOrEqual(EXPLORE_FEED_PAGE_SIZE / 4);
-    expect(ACCESSORIES_EXPLORE_CAP).toBeGreaterThan(0);
+  it("leads the feed with accessories without becoming the whole shelf", () => {
+    // Accessories carry the largest single share of a page, but the main
+    // hardware and the other small-part categories still fill the rest.
+    expect(ACCESSORIES_EXPLORE_CAP).toBeGreaterThan(EXPLORE_FEED_PAGE_SIZE / 4);
+    expect(ACCESSORIES_EXPLORE_CAP).toBeLessThan(EXPLORE_FEED_PAGE_SIZE / 2);
+  });
+
+  it("leaves room for the main hardware on every page", () => {
+    expect(ACCESSORIES_EXPLORE_CAP + SMALL_PART_EXPLORE_CAP).toBeLessThan(EXPLORE_FEED_PAGE_SIZE);
   });
 });

@@ -8,14 +8,36 @@
  * category rail, the homepage category shelf, the Explore filters and the
  * search filters.
  *
- * Accessories leads the navigation so the biggest, most browsed leaf is the
- * first thing a shopper sees.
+ * The visible list is the Electronics leaves the business actually leads with
+ * plus the Solar System tree; Accessories leads the ordering so the biggest,
+ * most browsed leaf is the first thing a shopper sees.
  */
 
-/** Categories hidden from the navigation menus (their pages stay reachable). */
-export const HIDDEN_NAV_CATEGORY_SLUGS = [
-  "microcontrollers-boards",
-  "sensors-modules",
+/** Electronics leaves the storefront navigation shows. */
+export const VISIBLE_NAV_CATEGORY_SLUGS = [
+  "accessories",
+  "audio",
+  "integrated-circuits",
+  "resistors",
+  "transistors",
+  "capacitors",
+  "home-appliances",
+] as const;
+
+/**
+ * Categories that are always shown: the Solar System super category and its
+ * whole tree, so the solar department keeps its full menu.
+ */
+export const NAV_ALWAYS_VISIBLE_SLUGS = [
+  "solar-system",
+  "solar-panels",
+  "solar-batteries",
+  "charge-controllers",
+  "solar-inverters",
+  "solar-lighting",
+  "solar-accessories",
+  // The Electronics super category groups the leaves above in the dropdown.
+  "electronics",
 ] as const;
 
 /** Categories shown ahead of everything else in the navigation. */
@@ -23,14 +45,24 @@ export const NAV_PRIORITY_SLUGS = ["accessories"] as const;
 
 type NavCategoryLike = { slug: string; order?: number; name?: string };
 
-export function isNavHiddenCategorySlug(slug: string | null | undefined): boolean {
+/** True when the navigation menus show this category. */
+export function isNavCategoryVisible(slug: string | null | undefined): boolean {
   if (!slug) return false;
-  return (HIDDEN_NAV_CATEGORY_SLUGS as readonly string[]).includes(slug);
+  return (
+    (VISIBLE_NAV_CATEGORY_SLUGS as readonly string[]).includes(slug) ||
+    (NAV_ALWAYS_VISIBLE_SLUGS as readonly string[]).includes(slug)
+  );
+}
+
+/** Kept as the inverse of {@link isNavCategoryVisible} for call sites that
+ * filter by exclusion. */
+export function isNavHiddenCategorySlug(slug: string | null | undefined): boolean {
+  return !isNavCategoryVisible(slug);
 }
 
 /** Removes the navigation-hidden categories, preserving the incoming order. */
 export function filterNavCategories<T extends NavCategoryLike>(categories: T[]): T[] {
-  return categories.filter((category) => !isNavHiddenCategorySlug(category.slug));
+  return categories.filter((category) => isNavCategoryVisible(category.slug));
 }
 
 /** Navigation display rank: priority categories first, then menu order, then name. */
