@@ -9,10 +9,13 @@ export function buildCategoryJsonLd({
   category,
   products,
   store,
+  totalItems,
 }: {
   category: Category;
   products: Product[];
   store: StoreIdentity;
+  /** True shelf size; only `products` (the first page) is embedded. */
+  totalItems?: number;
 }): WithContext<CollectionPage> {
   const url = toAbsoluteUrl(`/category/${category.slug}`);
   const itemListElement: ListItem[] = products.map((product, index) => ({
@@ -24,7 +27,7 @@ export function buildCategoryJsonLd({
 
   const itemList: ItemList = {
     "@type": "ItemList",
-    numberOfItems: products.length,
+    numberOfItems: totalItems ?? products.length,
     itemListOrder: "https://schema.org/ItemListOrderAscending",
     itemListElement,
   };

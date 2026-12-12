@@ -1,5 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getProductsByCategorySlug, searchProducts } from "@/lib/data";
+import {
+  getCategoryProductCount,
+  getProductsByCategorySlug,
+  searchProducts,
+} from "@/lib/data";
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -7,6 +11,16 @@ export async function GET(request: NextRequest) {
   const category = params.get("category")?.trim() ?? "";
   const limit = clampNumber(params.get("limit"), 48, 1, 100);
   const page = clampNumber(params.get("page"), 1, 1, 1000);
+
+  if (category && !query) {
+    // Paged straight from the database: a category shelf can carry thousands
+    // of products, and the page loads them a page at a time.
+    const [items, total] = await Promise.all([
+      getProductsByCategorySlug(category, { page, limit }),
+      getCategoryProductCount(category),
+    ]);
+    return NextResponse.json({ products: items, total, page, limit });
+  }
 
   let products = category
     ? await getProductsByCategorySlug(category)

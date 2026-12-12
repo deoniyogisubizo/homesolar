@@ -966,7 +966,18 @@ export async function getProductReviewSummary(productId: string): Promise<Review
   };
 }
 
-export async function getProductsByCategorySlug(slug: string): Promise<ProductType[]> {
+/**
+ * Products filed under a category (subcategories included, so
+ * /category/electronics lists everything beneath it).
+ *
+ * Pass `limit` for a single page: the query then skips and limits in the
+ * database instead of loading the whole shelf, which keeps the category pages
+ * (and the "load more" requests behind them) cheap on the largest leaves.
+ */
+export async function getProductsByCategorySlug(
+  slug: string,
+  options: { page?: number; limit?: number } = {},
+): Promise<ProductType[]> {
   cacheLife("minutes");
   cacheTag("products", `category-${slug}`);
 
@@ -982,12 +993,31 @@ export async function getProductsByCategorySlug(slug: string): Promise<ProductTy
     .lean();
   const categoryIds = [category._id, ...childIds.map((child) => child._id)];
 
-  const products = await Product.find({ category: { $in: categoryIds }, ...PUBLIC_PRODUCT })
-    .sort({ createdAt: 1 })
-    .populate("category")
-    .lean();
+  const filter = { category: { $in: categoryIds }, ...PUBLIC_PRODUCT };
+  const limit = options.limit && options.limit > 0 ? Math.floor(options.limit) : null;
+  const query = Product.find(filter).sort({ createdAt: 1 }).populate("category");
+  const products = limit
+    ? await query.skip((Math.max(1, options.page ?? 1) - 1) * limit).limit(limit).lean()
+    : await query.lean();
 
   return products.map((product) => withPricing(serializeProduct(product as never), context));
+}
+
+/** How many products a category shelf carries, subcategories included. */
+export async function getCategoryProductCount(slug: string): Promise<number> {
+  cacheLife("minutes");
+  cacheTag("products", `category-${slug}`);
+
+  await connectToDatabase();
+  const category = await Category.findOne({ slug, ...PUBLIC_CATEGORY }).select("_id").lean();
+  if (!category) return 0;
+
+  const childIds = await Category.find({ parent: category._id, ...PUBLIC_CATEGORY })
+    .select("_id")
+    .lean();
+  const categoryIds = [category._id, ...childIds.map((child) => child._id)];
+
+  return Product.countDocuments({ category: { $in: categoryIds }, ...PUBLIC_PRODUCT });
 }
 
 export async function searchProducts(

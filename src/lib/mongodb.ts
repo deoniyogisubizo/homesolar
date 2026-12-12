@@ -1,13 +1,5 @@
 import mongoose from "mongoose";
 
-const MONGODB_URI = process.env.MONGODB_URI;
-
-if (!MONGODB_URI) {
-  throw new Error("MONGODB_URI is not set");
-}
-
-const uri: string = MONGODB_URI;
-
 const CONNECT_OPTIONS = {
   bufferCommands: false,
   serverSelectionTimeoutMS: 30000,
@@ -21,6 +13,20 @@ const READY_TIMEOUT_MS = 30000;
 let connectStarted = false;
 
 /**
+ * The URI is read when the first connection is attempted, not when this
+ * module is imported: the root layout pulls this module in on every route, so
+ * a build without the variable configured (or a cold container) must fail
+ * loudly at connect time rather than break every import at build time.
+ */
+function resolveUri(): string {
+  const value = process.env.MONGODB_URI;
+  if (!value) {
+    throw new Error("MONGODB_URI is not set");
+  }
+  return value;
+}
+
+/**
  * Starts the single connection attempt. The promise is deliberately never
  * awaited anywhere: Next.js `"use cache"` refuses to await a promise created
  * outside its own scope ("awaiting a promise created outside it"), which the
@@ -30,7 +36,7 @@ let connectStarted = false;
 function startConnect(): void {
   if (connectStarted) return;
   connectStarted = true;
-  mongoose.connect(uri, CONNECT_OPTIONS).catch(() => {
+  mongoose.connect(resolveUri(), CONNECT_OPTIONS).catch(() => {
     // Allow a later call to retry the connection.
     connectStarted = false;
   });

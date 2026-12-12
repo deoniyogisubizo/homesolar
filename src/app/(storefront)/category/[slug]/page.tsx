@@ -3,10 +3,12 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
-import { ProductCard } from "@/components/product/ProductCard";
+import { CategoryProducts } from "@/components/product/CategoryProducts";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { CATEGORY_PAGE_SIZE } from "@/lib/catalog/category-page";
 import {
   getCategoryBySlug,
+  getCategoryProductCount,
   getCategoryRedirect,
   getCategorySlugs,
   getProductsByCategorySlug,
@@ -68,12 +70,13 @@ async function CategoryContent({ params }: { params: Promise<{ slug: string }> }
   const category = await resolveCategory(slug);
   if (!category) notFound();
 
-  const [products, store] = await Promise.all([
-    getProductsByCategorySlug(category.slug),
+  const [products, total, store] = await Promise.all([
+    getProductsByCategorySlug(category.slug, { limit: CATEGORY_PAGE_SIZE }),
+    getCategoryProductCount(category.slug),
     getStoreIdentity(),
   ]);
 
-  const categorySchema = buildCategoryJsonLd({ category, products, store });
+  const categorySchema = buildCategoryJsonLd({ category, products, store, totalItems: total });
   const breadcrumb = buildBreadcrumbList([
     { name: "Home", url: absoluteUrl("/") },
     { name: category.name, url: toAbsoluteUrl(`/category/${category.slug}`) },
@@ -130,22 +133,11 @@ async function CategoryContent({ params }: { params: Promise<{ slug: string }> }
         </section>
       ) : null}
 
-      <div className="mt-7 flex items-center justify-between gap-3 sm:mt-9">
-        <p className="text-[12px] text-muted">{products.length} products</p>
-        <Link href="/search" className="text-[12px] font-medium text-navy hover:text-brand">View all products</Link>
-      </div>
-
-      {products.length ? (
-        <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-9 lg:grid-cols-3 xl:grid-cols-4">
-          {products.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      ) : (
-        <p className="mt-10 bg-tile px-6 py-14 text-center text-[13px] text-muted">
-          Products in this category are coming soon.
-        </p>
-      )}
+      <CategoryProducts
+        categorySlug={category.slug}
+        initialProducts={products}
+        total={total}
+      />
     </div>
   );
 }
