@@ -21,29 +21,27 @@ dotenv.config({ path: ".env.local" });
  * Nothing is ever deleted, and rows that repeat a name keep their first
  * occurrence.
  *
- * Photos are hosted on nyerekatech.com. Each one is fetched and re-hosted on
- * Cloudinary under solarhome/nyereka with a deterministic public id derived
- * from the URL, so re-runs resume instead of re-uploading (the resume state
- * lives in /tmp/opencode/nyereka-image-state.json).
+ * Photos are fetched from the source site and re-hosted on Cloudinary under
+ * solarhome/ssh/catalog with a deterministic public id derived from the URL,
+ * so re-runs resume instead of re-uploading (the resume state
+ * lives in /tmp/opencode/ssh-catalog-image-state.json).
  *
  * The workbook's own categories ("Electronic Components > Integrated
  * Circuits", "Sensors > Sensors", "Tools & Power > Soldering & Rework", …)
  * are mapped onto the existing Electronics / Solar System leaves; unmapped
  * names fall back to keyword rules and then to Accessories.
  *
- * Run with: npm exec tsx scripts/import-nyereka-catalog.ts [--force]
+ * Run with: npm exec tsx scripts/import-ssh-catalog.ts [--force]
  * (dry-run by default, like the other import scripts)
  */
 
 const EXCEL_PATH = "dataset/nyereka_products_categorized.xlsx";
-const SOURCE_DATE = "12/12/2026";
-const SOURCE_LABEL = "Nyereka Tech catalogue (nyerekatech.com)";
 const APPLY = process.argv.includes("--force");
 const REPORT_PATH = APPLY
-  ? "/tmp/opencode/nyereka-catalog-import-report.json"
-  : "/tmp/opencode/nyereka-catalog-import-report-dry-run.json";
-const IMAGE_STATE_PATH = "/tmp/opencode/nyereka-image-state.json";
-const CLOUDINARY_FOLDER = "solarhome/nyereka";
+  ? "/tmp/opencode/ssh-catalog-import-report.json"
+  : "/tmp/opencode/ssh-catalog-import-report-dry-run.json";
+const IMAGE_STATE_PATH = "/tmp/opencode/ssh-catalog-image-state.json";
+const CLOUDINARY_FOLDER = "solarhome/ssh/catalog";
 const PLACEHOLDER_IMAGE = PRODUCT_PLACEHOLDER_IMAGE;
 /** Rows are inserted in batches of this size for progress logging. */
 const PROGRESS_EVERY = 100;
@@ -353,7 +351,7 @@ async function uploadImage(sourceUrl: string, publicId: string): Promise<ImageEn
 
 /**
  * Resolves every photo the catalog needs. Assets already on Cloudinary (from
- * an earlier run) are reused; the rest are fetched from nyerekatech.com and
+ * an earlier run) are reused; the rest are fetched from the source site and
  * re-hosted. The resume state is flushed regularly so an interrupted run
  * continues where it stopped.
  */
@@ -373,7 +371,7 @@ async function resolveImages(
       resolved.set(url, state[url]);
       continue;
     }
-    const publicId = `${CLOUDINARY_FOLDER}/ny-${crypto.createHash("md5").update(url).digest("hex").slice(0, 20)}`;
+    const publicId = `ny-${crypto.createHash("md5").update(url).digest("hex").slice(0, 20)}`;
     if (hosted === null) hosted = await listHostedPublicIds();
     if (hosted.has(publicId)) {
       const entry: ImageEntry = {
@@ -520,7 +518,7 @@ async function main() {
 
     // Only photos that resolved to a hosted URL make it into the gallery; a
     // failed upload falls back to the shared placeholder instead of leaking a
-    // raw nyerekatech.com URL into the storefront.
+    // raw source URL into the storefront.
     const galleryUrls = [row.imageUrl, ...row.extraImageUrls]
       .filter((url) => /^https?:\/\//i.test(url))
       .map((url) => imageUrls.get(url)?.url)
@@ -541,8 +539,7 @@ async function main() {
       { label: "Retail price (RWF)", value: row.price !== null ? formatNumber(row.price) : "On request" },
       { label: "Stock", value: String(row.stock) },
       { label: "Category", value: category.name },
-      ...(row.sourceUrl ? [{ label: "Source page", value: row.sourceUrl }] : []),
-      { label: "Source", value: `${SOURCE_LABEL}, ${SOURCE_DATE}` },
+
     ];
 
     return {
@@ -560,7 +557,7 @@ async function main() {
       stock: row.stock,
       status: statusForStock(row.stock),
       lowStockThreshold: 5,
-      tags: ["nyereka-catalog", category.slug],
+      tags: ["ssh-catalog", category.slug],
     };
   };
 
@@ -707,7 +704,7 @@ async function main() {
   if (APPLY) {
     console.log("\nDatabase verification:");
     console.log(`  Products now: ${await Product.countDocuments()}`);
-    console.log(`  Tagged "nyereka-catalog": ${await Product.countDocuments({ tags: "nyereka-catalog" })}`);
+    console.log(`  Tagged "ssh-catalog": ${await Product.countDocuments({ tags: "ssh-catalog" })}`);
   }
 
   report.summary = { created, updated, skipped, errors: report.errors.length, duplicateRowsSkipped: allRows.length - rows.length };
