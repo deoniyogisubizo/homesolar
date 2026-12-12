@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PageBody, PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type AdminTableRow } from "@/components/admin/DataTable";
+import { ListFilters } from "@/components/admin/ListFilters";
 import { statusToneFor } from "@/components/admin/StatusBadge";
 import { guardPage } from "@/lib/admin/page-guard";
 import { connectToDatabase } from "@/lib/mongodb";
@@ -28,6 +29,10 @@ export default async function CategoriesPage({
   }
 
   const categories = await Category.find(filter).sort({ order: 1, name: 1 }).lean();
+  const [visibleCount, hiddenCount] = await Promise.all([
+    Category.countDocuments({ active: true }),
+    Category.countDocuments({ active: false }),
+  ]);
   const counts = await Product.aggregate<{ _id: unknown; count: number }>([
     { $match: { category: { $in: categories.map((category) => category._id) } } },
     { $group: { _id: "$category", count: { $sum: 1 } } },
@@ -92,42 +97,28 @@ export default async function CategoriesPage({
         }
       />
       <PageBody>
-        <form className="mb-4 flex flex-wrap items-end gap-2" action="/admin/categories">
-          <div>
-            <label className="admin-label" htmlFor="q">
-              Search
-            </label>
-            <input
-              id="q"
-              name="q"
-              defaultValue={params.q ?? ""}
-              className="admin-field w-[240px]"
-              placeholder="Name or slug"
-            />
-          </div>
-          <div>
-            <label className="admin-label" htmlFor="status">
-              Visibility
-            </label>
-            <select id="status" name="status" defaultValue={params.status ?? ""} className="admin-field w-[160px]">
-              <option value="">All categories</option>
-              <option value="active">Visible</option>
-              <option value="hidden">Hidden</option>
-            </select>
-          </div>
-          <button
-            type="submit"
-            className="inline-flex h-9 items-center rounded-[6px] bg-navy px-4 text-[13px] font-medium text-white"
-          >
-            Apply filters
-          </button>
-          <Link
-            href="/admin/categories"
-            className="inline-flex h-9 items-center rounded-[6px] border border-admin-line bg-white px-3 text-[13px] text-ink"
-          >
-            Clear
-          </Link>
-        </form>
+        <ListFilters
+          basePath="/admin/categories"
+          params={{ q: params.q, status: params.status }}
+          search={{ placeholder: "Name or slug", ariaLabel: "Search categories by name or slug" }}
+          pills={[
+            { key: "all", label: "All", count: visibleCount + hiddenCount, patch: {}, active: !params.status },
+            {
+              key: "visible",
+              label: "Visible",
+              count: visibleCount,
+              patch: { status: "active" },
+              active: params.status === "active",
+            },
+            {
+              key: "hidden",
+              label: "Hidden",
+              count: hiddenCount,
+              patch: { status: "hidden" },
+              active: params.status === "hidden",
+            },
+          ]}
+        />
 
         <DataTable
           columns={[

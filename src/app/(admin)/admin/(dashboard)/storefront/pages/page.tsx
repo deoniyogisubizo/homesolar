@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PageBody, PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type AdminTableRow } from "@/components/admin/DataTable";
+import { ListFilters } from "@/components/admin/ListFilters";
 import { labelize, statusToneFor } from "@/components/admin/StatusBadge";
 import { guardPage } from "@/lib/admin/page-guard";
 import { connectToDatabase } from "@/lib/mongodb";
@@ -29,14 +30,16 @@ export default async function PagesListPage({
     filter.$or = [{ title: pattern }, { slug: pattern }, { content: pattern }];
   }
 
-  const [pages, total] = await Promise.all([
+  const [pages, total, statusCounts] = await Promise.all([
     Page.find(filter)
       .sort({ order: 1, title: 1 })
       .skip((page - 1) * pageSize)
       .limit(pageSize)
       .lean(),
     Page.countDocuments(filter),
+    Page.aggregate<{ _id: string; count: number }>([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
   ]);
+  const countByStatus = new Map(statusCounts.map((entry) => [entry._id, entry.count]));
 
   const rows: AdminTableRow[] = pages.map((entry) => ({
     id: String(entry._id),
@@ -77,45 +80,27 @@ export default async function PagesListPage({
         }
       />
       <PageBody>
-        <form className="mb-4 flex flex-wrap items-end gap-2" action="/admin/storefront/pages">
-          <div>
-            <label className="admin-label" htmlFor="q">
-              Search
-            </label>
-            <input
-              id="q"
-              name="q"
-              defaultValue={params.q ?? ""}
-              className="admin-field w-[240px]"
-              placeholder="Title, slug or content"
-            />
-          </div>
-          <div>
-            <label className="admin-label" htmlFor="status">
-              Status
-            </label>
-            <select id="status" name="status" defaultValue={params.status ?? ""} className="admin-field w-[160px]">
-              <option value="">All statuses</option>
-              {STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {labelize(status)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            type="submit"
-            className="inline-flex h-9 items-center rounded-[6px] bg-navy px-4 text-[13px] font-medium text-white"
-          >
-            Apply filters
-          </button>
-          <Link
-            href="/admin/storefront/pages"
-            className="inline-flex h-9 items-center rounded-[6px] border border-admin-line bg-white px-3 text-[13px] text-ink"
-          >
-            Clear
-          </Link>
-        </form>
+        <ListFilters
+          basePath="/admin/storefront/pages"
+          params={{ q: params.q, status: params.status, size: params.size }}
+          search={{ placeholder: "Title, slug or content", ariaLabel: "Search pages by title, slug or content" }}
+          pills={[
+            {
+              key: "all",
+              label: "All",
+              count: Array.from(countByStatus.values()).reduce((sum, value) => sum + value, 0),
+              patch: {},
+              active: !params.status,
+            },
+            ...STATUSES.map((status) => ({
+              key: status,
+              label: labelize(status),
+              count: countByStatus.get(status) ?? 0,
+              patch: { status },
+              active: params.status === status,
+            })),
+          ]}
+        />
 
         <DataTable
           columns={[
@@ -139,9 +124,10 @@ export default async function PagesListPage({
           defaultSort={{ key: "order", desc: false }}
           bulkOptions={[{ value: "delete", label: "Delete" }]}
           bulkAction={bulkDeletePagesFormAction}
+          rowActionsDisplay="menu"
           rowActions={[
-            { label: "Edit", kind: "edit", hrefPrefix: "/admin/storefront/pages" },
-            { label: "Delete", kind: "delete", onDeleteAction: deletePageAction },
+            { label: "Edit", kind: "edit", hrefPrefix: "/admin/storefront/pages", hint: "E" },
+            { label: "Delete", kind: "delete", onDeleteAction: deletePageAction, hint: "Z" },
           ]}
         />
       </PageBody>

@@ -188,6 +188,87 @@ export async function deleteProductAction(input: unknown): Promise<ActionResult<
   });
 }
 
+/**
+ * Copies a product so staff can start from an existing one instead of a blank
+ * form. The copy lands as a draft, drops the featured/best-seller slots (those
+ * positions are unique hand-offs on the homepage) and ships without variants:
+ * variant SKUs carry a unique index across the catalogue, so they are re-entered
+ * with fresh SKUs in the editor.
+ */
+export async function duplicateProductAction(input: unknown): Promise<ActionResult<{ id: string }>> {
+  return runAdminAction(async () => {
+    await assertSameOrigin();
+    const session = await requirePermission("products:write");
+    const parsed = z.object({ id: idSchema }).safeParse(input);
+    if (!parsed.success) return actionError("Invalid product.");
+
+    await connectToDatabase();
+    const source = await Product.findById(parsed.data.id).lean();
+    if (!source) return actionError("Product not found.");
+
+    const slugBase = `${source.slug}-copy`.slice(0, 120);
+    let slug = slugBase;
+    for (let attempt = 2; await Product.exists({ slug }); attempt += 1) {
+      slug = `${slugBase}-${attempt}`.slice(0, 120);
+    }
+
+    const copy = await Product.create({
+      name: `Copy of ${source.name}`.slice(0, 200),
+      pageTitle: source.pageTitle ?? null,
+      slug,
+      slugHistory: [],
+      publishStatus: "draft",
+      archivedAt: null,
+      tags: source.tags ?? [],
+      seoTitle: source.seoTitle,
+      seoDescription: source.seoDescription,
+      noindex: source.noindex,
+      brand: source.brand,
+      gtin: source.gtin,
+      mpn: source.mpn,
+      lowStockThreshold: source.lowStockThreshold ?? null,
+      description: source.description,
+      shortDescription: source.shortDescription,
+      price: source.price,
+      compareAtPrice: source.compareAtPrice ?? null,
+      priceMax: source.priceMax ?? null,
+      category: source.category,
+      badge: source.badge ?? null,
+      stock: source.stock,
+      status: statusFor(source.stock, source.lowStockThreshold ?? null),
+      image: source.image,
+      gallery: source.gallery ?? [],
+      images: source.images ?? [],
+      options: source.options ?? { colors: [], sizes: [] },
+      variants: [],
+      detailsIntro: source.detailsIntro,
+      features: source.features ?? [],
+      detailBanner: source.detailBanner ?? null,
+      shippingReturns: source.shippingReturns,
+      sizeGuide: source.sizeGuide ?? null,
+      relatedProductIds: source.relatedProductIds ?? [],
+      cardTitle: source.cardTitle ?? null,
+      cardSubtitle: source.cardSubtitle ?? null,
+      specs: source.specs ?? [],
+      highlights: source.highlights ?? [],
+      featuredOrder: null,
+      bestSellerOrder: null,
+    });
+
+    await recordAudit({
+      actor: session,
+      action: "create",
+      entity: "product",
+      entityId: String(copy._id),
+      summary: `Duplicated product ${source.name}`,
+      after: { name: copy.name, slug: copy.slug, sourceId: parsed.data.id },
+    });
+
+    revalidateStorefront(["products", `product-${copy.slug}`, "homepage", "categories", "campaigns"]);
+    return actionOk({ id: String(copy._id) });
+  });
+}
+
 export async function bulkProductsAction(input: unknown): Promise<ActionResult<{ updated: number }>> {
   return runAdminAction(async () => {
     await assertSameOrigin();

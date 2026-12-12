@@ -2,11 +2,12 @@
  * Roles are split by responsibility, not by seniority:
  *
  * - owner: everything, including account management.
- * - developer: structural/technical work — homepage and section arrangement,
- *   media, SEO, performance, system email, invoices, notifications, users, audit.
- * - shop_admin (shopkeeper): running the shop — products, stock, orders,
- *   customers, promotions, reviews, reports and the customer-facing settings
- *   (contact details, checkout/WhatsApp, shipping and payment).
+ * - developer: the super admin — full access to both halves of the sidebar
+ *   and every permission, the same power as the owner.
+ * - shop_admin (shopkeeper): running the shop — the ten sidebar links for
+ *   products, stock, orders, customers, promotions, reviews and reports.
+ *   Settings, SEO, storefront design, users and the audit log are the
+ *   developer's half and stay out of the shopkeeper's sidebar.
  * - photographer: the inventory portal only — browsing inventory and capturing
  *   product photos. Nothing else in the admin panel is reachable.
  *
@@ -32,8 +33,8 @@ export const ROLE_LABELS: Record<AdminRole, string> = {
 
 export const ROLE_DESCRIPTIONS: Record<AssignableAdminRole, string> = {
   owner: "Full access, including user accounts and roles.",
-  developer: "Homepage and section layout, media, SEO, performance, email, users, audit log.",
-  shop_admin: "Products, inventory, orders, customers, discounts, reviews, reports, shop settings.",
+  developer: "Super admin — full access to the shop and developer halves of the sidebar.",
+  shop_admin: "Products, inventory, orders, customers, discounts, reviews and reports.",
 };
 
 export const PERMISSIONS = [
@@ -91,53 +92,6 @@ export const PERMISSIONS = [
 export type Permission = (typeof PERMISSIONS)[number];
 
 const ALL: Permission[] = [...PERMISSIONS];
-
-/**
- * The developer keeps the catalogue read-only (to check what the shop sells)
- * but never edits products, stock or orders — that is the shopkeeper's job.
- */
-const DEVELOPER_ALLOWED: Permission[] = [
-  "dashboard:read",
-  // Read-only visibility, so the developer can debug what the shop sells.
-  "orders:read",
-  "customers:read",
-  "products:read",
-  "categories:read",
-  "inventory:read",
-  "reviews:read",
-  "campaigns:read",
-  "coupons:read",
-  // Layout and design of the storefront.
-  "homepage:read",
-  "homepage:write",
-  "navigation:read",
-  "navigation:write",
-  "footer:read",
-  "footer:write",
-  "pages:read",
-  "pages:write",
-  "media:read",
-  "media:write",
-  "newsletter:read",
-  "newsletter:write",
-  "emails:read",
-  "emails:write",
-  "messages:read",
-  "messages:write",
-  "reports:read",
-  // Technical configuration.
-  "settings:read",
-  "settings:write",
-  "notifications:read",
-  "notifications:write",
-  "smtp:read",
-  "smtp:write",
-  "seo:read",
-  "seo:write",
-  "users:read",
-  "users:write",
-  "audit:read",
-];
 
 /** Everything the shopkeeper needs to run the shop day to day. */
 const SHOP_ADMIN_ALLOWED: Permission[] = [
@@ -257,7 +211,8 @@ const SUPPORT_ALLOWED: Permission[] = [
 
 const MATRIX: Record<AdminRole, Permission[]> = {
   owner: ALL,
-  developer: DEVELOPER_ALLOWED,
+  // Super admin: same reach as the owner, including the shopkeeper's half.
+  developer: ALL,
   shop_admin: SHOP_ADMIN_ALLOWED,
   admin: ALL.filter((permission) => !ADMIN_DENIED.includes(permission)),
   editor: EDITOR_ALLOWED,

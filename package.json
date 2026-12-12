@@ -17,6 +17,8 @@
     "budgets": "node scripts/check-budgets.mjs",
     "db:import:excel": "tsx scripts/import-excel-inventory.ts",
     "db:import:nyereka": "tsx scripts/import-nyereka-products.ts",
+    "db:import:nyereka-catalog": "tsx scripts/import-nyereka-catalog.ts --force",
+    "db:import:trans001": "tsx scripts/import-trans001.ts --force",
     "db:publish": "tsx scripts/publish-products.ts",
     "db:reseed:excel": "tsx scripts/import-excel-inventory.ts && tsx scripts/publish-products.ts",
     "db:check:test": "tsx scripts/db-check-test.ts",

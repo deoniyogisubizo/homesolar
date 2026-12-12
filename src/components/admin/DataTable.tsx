@@ -13,8 +13,21 @@ import {
   type VisibilityState,
 } from "@tanstack/react-table";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Columns3, Download, Loader2, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronLeft,
+  ChevronRight,
+  Columns3,
+  Copy as CopyIcon,
+  Download,
+  Loader2,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import { StatusBadge, type StatusTone } from "@/components/admin/StatusBadge";
+import { ProductThumb } from "@/components/product/ProductThumb";
 import { useToast } from "@/components/admin/ToastProvider";
 import type { ActionResult } from "@/lib/admin/action-result";
 
@@ -27,10 +40,14 @@ export type AdminTableCell = {
   href?: string;
   title?: string;
   sortValue?: string | number;
+  /** Optional leading thumbnail, e.g. the product photo in a catalog table. */
+  image?: { src: string; alt: string };
 };
 
 export type AdminTableRow = {
   id: string;
+  /** Accessible name used by row-level controls, e.g. the product name. */
+  label?: string;
   cells: Record<string, AdminTableCell>;
 };
 
@@ -45,11 +62,19 @@ export type BulkOption = { value: string; label: string };
 
 export type RowAction = {
   label: string;
-  kind: "edit" | "delete";
+  kind: "edit" | "delete" | "custom";
+  /** Keyboard shortcut hint rendered in the row menu, e.g. "E". */
+  hint?: string;
   /** Base path for edit links. The row id is appended, e.g. `/admin/products` → `/admin/products/<id>`. */
   hrefPrefix?: string;
+  /** Link target for a custom row that navigates instead of running an action. */
+  href?: string;
   /** Server action invoked with `{ id }` to delete the row. Must be exported from a `"use server"` module. */
   onDeleteAction?: (input: { id: string }) => Promise<ActionResult<null>>;
+  /** Server action invoked with `{ id }` for custom menu rows (duplicate, export, …). */
+  onSelectAction?: (input: { id: string }) => Promise<ActionResult<unknown>>;
+  /** Toast shown after a custom action succeeds. */
+  successMessage?: string;
 };
 
 type RowData = AdminTableRow & { values: Record<string, AdminTableCell | undefined> };
@@ -66,6 +91,7 @@ export function DataTable({
   bulkAction,
   defaultSort,
   rowActions,
+  rowActionsDisplay = "inline",
 }: {
   columns: AdminTableColumn[];
   rows: AdminTableRow[];
@@ -78,6 +104,11 @@ export function DataTable({
   bulkAction?: (formData: FormData) => Promise<void>;
   defaultSort?: { key: string; desc?: boolean };
   rowActions?: RowAction[];
+  /**
+   * "menu" collapses the row actions into a `⋮` dropdown (with shortcut hints);
+   * "inline" keeps the previous always-visible text links.
+   */
+  rowActionsDisplay?: "inline" | "menu";
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -93,6 +124,7 @@ export function DataTable({
   const [bulkIntent, setBulkIntent] = useState(bulkOptions?.[0]?.value ?? "");
   const [pending, startTransition] = useTransition();
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [customizing, setCustomizing] = useState<string | null>(null);
 
   const data = useMemo<RowData[]>(
     () => rows.map((row) => ({ ...row, values: row.cells })),
@@ -125,6 +157,21 @@ export function DataTable({
 
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const allOnPageSelected = rows.length > 0 && rows.every((row) => selected.includes(row.id));
+
+  /** Page numbers with "gap" markers, e.g. [1, "gap", 4, 5, 6, "gap", 38]. */
+  const pageNumbers = useMemo<Array<number | "gap">>(() => {
+    if (pageCount <= 7) return Array.from({ length: pageCount }, (_, index) => index + 1);
+    const wanted = new Set([1, pageCount, page, page - 1, page + 1]);
+    const sorted = [...wanted].filter((entry) => entry >= 1 && entry <= pageCount).sort((a, b) => a - b);
+    const entries: Array<number | "gap"> = [];
+    let previous = 0;
+    for (const entry of sorted) {
+      if (previous && entry - previous > 1) entries.push("gap");
+      entries.push(entry);
+      previous = entry;
+    }
+    return entries;
+  }, [page, pageCount]);
 
   useEffect(() => {
     setSelected([]);
@@ -183,39 +230,53 @@ export function DataTable({
     }
   };
 
+  const runCustom = async (action: RowAction, id: string) => {
+    if (!action.onSelectAction) return;
+    setCustomizing(id);
+    try {
+      const result = await action.onSelectAction({ id });
+      setCustomizing(null);
+      if (!result.ok) {
+        toast(result.error, "error");
+        return;
+      }
+      router.refresh();
+      toast(action.successMessage ?? "Action completed.");
+    } catch (error) {
+      setCustomizing(null);
+      toast(error instanceof Error ? error.message : "Action failed.", "error");
+    }
+  };
+
   return (
     <div className="rounded-[8px] border border-admin-line bg-white">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-admin-line px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
-          {bulkOptions?.length && bulkAction ? (
-            selected.length ? (
-              <div className="flex items-center gap-2">
-                <span className="text-[12px] text-admin-muted">{selected.length} selected</span>
-                <select
-                  value={bulkIntent}
-                  onChange={(event) => setBulkIntent(event.target.value)}
-                  className="h-8 rounded-[5px] border border-admin-line bg-white px-2 text-[12px]"
-                  aria-label="Bulk action"
-                >
-                  {bulkOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={runBulk}
-                  disabled={pending}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-[5px] bg-navy px-3 text-[12px] font-medium text-white hover:bg-navy-deep disabled:opacity-60"
-                >
-                  {pending ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
-                  Apply
-                </button>
-              </div>
-            ) : (
-              <span className="text-[12px] text-admin-muted">Select rows for bulk actions</span>
-            )
+          {bulkOptions?.length && bulkAction && selected.length ? (
+            <div className="flex items-center gap-2">
+              <span className="text-[12px] text-admin-muted">{selected.length} selected</span>
+              <select
+                value={bulkIntent}
+                onChange={(event) => setBulkIntent(event.target.value)}
+                className="h-8 rounded-[5px] border border-admin-line bg-white px-2 text-[12px]"
+                aria-label="Bulk action"
+              >
+                {bulkOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={runBulk}
+                disabled={pending}
+                className="inline-flex h-8 items-center gap-1.5 rounded-[5px] bg-navy px-3 text-[12px] font-medium text-white hover:bg-navy-deep disabled:opacity-60"
+              >
+                {pending ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+                Apply
+              </button>
+            </div>
           ) : null}
         </div>
         <div className="flex items-center gap-1">
@@ -295,6 +356,11 @@ export function DataTable({
                   )}
                 </th>
               ))}
+              {rowActions?.length ? (
+                <th className="w-12 px-3 py-2.5">
+                  <span className="sr-only">Actions</span>
+                </th>
+              ) : null}
             </tr>
           </thead>
           <tbody>
@@ -324,6 +390,11 @@ export function DataTable({
                     <td key={cell.id} className={`px-3 py-2.5 text-[13px] ${align === "right" ? "text-right" : ""}`}>
                       {value ? (
                         <div className={align === "right" ? "flex flex-col items-end" : ""}>
+                          {value.image ? (
+                            <span className="relative mb-1.5 flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-[5px] border border-admin-line bg-white">
+                              <ProductThumb src={value.image.src} alt={value.image.alt} sizes="32px" />
+                            </span>
+                          ) : null}
                           {value.tone ? (
                             <StatusBadge label={value.label} tone={value.tone} />
                           ) : value.href ? (
@@ -344,37 +415,120 @@ export function DataTable({
                   );
                 })}
                 {rowActions?.length && (
-                  <td key="actions" className={`px-3 py-2.5 text-[11px] flex items-center gap-1 ${deleting === row.original.id ? "bg-admin-line/10" : ""}`}>
-                    {rowActions.map((action) => {
-                      if (action.kind === "edit" && action.hrefPrefix) {
-                        return (
-                          <Link
-                            key="edit"
-                            href={`${action.hrefPrefix}/${row.original.id}`}
-                            className="font-medium text-brand-deep hover:underline text-[11px]"
-                          >
-                            Edit
-                          </Link>
-                        );
-                      }
-                      if (action.kind === "delete" && action.onDeleteAction) {
-                        return (
+                  <td key="actions" className={`px-3 py-2.5 ${deleting === row.original.id ? "bg-admin-line/10" : ""}`}>
+                    {rowActionsDisplay === "menu" ? (
+                      <DropdownMenu.Root>
+                        <DropdownMenu.Trigger asChild>
                           <button
-                            key="delete"
-                            onClick={() => runDelete(action, row.original.id)}
-                            disabled={deleting === row.original.id}
-                            className={`inline-flex h-8 items-center gap-1.5 rounded-[5px] px-2.5 text-[11px] font-medium text-danger hover:text-danger/90 ${deleting === row.original.id ? "bg-danger/10" : ""}`}
+                            type="button"
+                            aria-label={`Actions for ${row.original.label ?? "row"}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-[5px] text-admin-muted hover:bg-tile hover:text-ink data-[state=open]:bg-tile"
                           >
-                            {deleting === row.original.id ? (
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                            ) : (
-                              <Trash2 className="h-3 w-3" />
-                            )}
+                            <MoreHorizontal className="h-4 w-4" />
                           </button>
-                        );
-                      }
-                      return null;
-                    })}
+                        </DropdownMenu.Trigger>
+                        <DropdownMenu.Portal>
+                          <DropdownMenu.Content
+                            align="end"
+                            sideOffset={4}
+                            className="z-[80] min-w-[200px] rounded-[6px] border border-admin-line bg-white p-1 shadow-[0_12px_32px_rgba(16,24,40,0.12)]"
+                          >
+                            {rowActions.map((action) => {
+                              const Icon = action.kind === "delete" ? Trash2 : action.kind === "edit" ? Pencil : CopyIcon;
+                              const busy =
+                                (deleting === row.original.id && action.kind === "delete") ||
+                                (customizing === row.original.id && action.kind !== "delete");
+                              const content = (
+                                <>
+                                  {busy ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin text-admin-muted" />
+                                  ) : (
+                                    <Icon className="h-3.5 w-3.5 text-admin-muted" />
+                                  )}
+                                  <span>{action.label}</span>
+                                  {action.hint ? (
+                                    <span className="ml-auto pl-4 text-[10px] font-medium tracking-[0.08em] text-admin-muted">
+                                      {action.hint}
+                                    </span>
+                                  ) : null}
+                                </>
+                              );
+                              const itemClass = `flex cursor-pointer items-center gap-2 rounded-[4px] px-2 py-1.5 text-[12px] outline-none data-[highlighted]:bg-tile ${
+                                action.kind === "delete" ? "text-danger" : "text-ink"
+                              }`;
+                              if (action.kind === "edit" && action.hrefPrefix) {
+                                return (
+                                  <DropdownMenu.Item key={action.label} asChild>
+                                    <Link href={`${action.hrefPrefix}/${row.original.id}`} className={itemClass}>
+                                      {content}
+                                    </Link>
+                                  </DropdownMenu.Item>
+                                );
+                              }
+                              if (action.kind === "custom" && action.href) {
+                                return (
+                                  <DropdownMenu.Item key={action.label} asChild>
+                                    <Link href={action.href} className={itemClass}>
+                                      {content}
+                                    </Link>
+                                  </DropdownMenu.Item>
+                                );
+                              }
+                              return (
+                                <DropdownMenu.Item
+                                  key={action.label}
+                                  className={itemClass}
+                                  disabled={busy}
+                                  onSelect={async (event) => {
+                                    event.preventDefault();
+                                    if (action.kind === "delete" && action.onDeleteAction) {
+                                      await runDelete(action, row.original.id);
+                                    } else if (action.onSelectAction) {
+                                      await runCustom(action, row.original.id);
+                                    }
+                                  }}
+                                >
+                                  {content}
+                                </DropdownMenu.Item>
+                              );
+                            })}
+                          </DropdownMenu.Content>
+                        </DropdownMenu.Portal>
+                      </DropdownMenu.Root>
+                    ) : (
+                      <div className="flex items-center gap-1">
+                        {rowActions.map((action) => {
+                          if (action.kind === "edit" && action.hrefPrefix) {
+                            return (
+                              <Link
+                                key="edit"
+                                href={`${action.hrefPrefix}/${row.original.id}`}
+                                className="font-medium text-brand-deep hover:underline text-[11px]"
+                              >
+                                Edit
+                              </Link>
+                            );
+                          }
+                          if (action.kind === "delete" && action.onDeleteAction) {
+                            return (
+                              <button
+                                key="delete"
+                                onClick={() => runDelete(action, row.original.id)}
+                                disabled={deleting === row.original.id}
+                                className={`inline-flex h-8 items-center gap-1.5 rounded-[5px] px-2.5 text-[11px] font-medium text-danger hover:text-danger/90 ${deleting === row.original.id ? "bg-danger/10" : ""}`}
+                              >
+                                {deleting === row.original.id ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <Trash2 className="h-3 w-3" />
+                                )}
+                              </button>
+                            );
+                          }
+                          return null;
+                        })}
+                      </div>
+                    )}
                   </td>
                 )}
               </tr>
@@ -393,7 +547,9 @@ export function DataTable({
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-admin-line px-4 py-2.5">
         <div className="flex items-center gap-2 text-[12px] text-admin-muted">
           <span>
-            {total ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, total)} of {total}
+            {total
+              ? `Displaying ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} of ${total} in total`
+              : "No records"}
           </span>
           <select
             value={pageSize}
@@ -412,6 +568,28 @@ export function DataTable({
           </select>
         </div>
         <div className="flex items-center gap-1">
+          {pageNumbers.map((entry, index) =>
+            entry === "gap" ? (
+              <span key={`gap-${index}`} className="px-1 text-[12px] text-admin-muted">
+                …
+              </span>
+            ) : (
+              <button
+                key={entry}
+                type="button"
+                onClick={() => updateParam("page", String(entry))}
+                aria-label={`Page ${entry}`}
+                aria-current={entry === page ? "page" : undefined}
+                className={`inline-flex h-8 min-w-8 items-center justify-center rounded-[5px] border px-2 text-[12px] ${
+                  entry === page
+                    ? "border-navy bg-navy font-medium text-white"
+                    : "border-admin-line text-ink hover:bg-tile"
+                }`}
+              >
+                {entry}
+              </button>
+            ),
+          )}
           <button
             type="button"
             onClick={() => updateParam("page", String(page - 1))}
@@ -421,9 +599,6 @@ export function DataTable({
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <span className="px-2 text-[12px] text-admin-muted">
-            Page {page} of {pageCount}
-          </span>
           <button
             type="button"
             onClick={() => updateParam("page", String(page + 1))}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PageBody, PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type AdminTableRow } from "@/components/admin/DataTable";
+import { ListFilters } from "@/components/admin/ListFilters";
 import { labelize, statusToneFor } from "@/components/admin/StatusBadge";
 import { guardPage } from "@/lib/admin/page-guard";
 import { getSetting } from "@/lib/admin/settings";
@@ -101,80 +102,38 @@ export default async function CampaignsPage({
         description="Scheduled storefront discounts. The active campaign drives the sale strip, promo card and product prices."
         breadcrumbs={[{ label: "Sales" }, { label: "Campaigns" }]}
         action={
-          <Link
-            href="/admin/discounts/campaigns/new"
-            className="inline-flex h-9 items-center rounded-[6px] bg-navy px-3.5 text-[13px] font-medium text-white hover:bg-navy-deep"
-          >
-            New campaign
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/admin/discounts/coupons"
+              className="inline-flex h-9 items-center rounded-[6px] border border-admin-line bg-white px-3.5 text-[13px] font-medium text-ink hover:bg-tile"
+            >
+              Manage coupons
+            </Link>
+            <Link
+              href="/admin/discounts/campaigns/new"
+              className="inline-flex h-9 items-center rounded-[6px] bg-navy px-3.5 text-[13px] font-medium text-white hover:bg-navy-deep"
+            >
+              New campaign
+            </Link>
+          </div>
         }
       />
       <PageBody>
-        <div className="mb-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            { label: "Active", value: counts.get("active") ?? 0, href: "/admin/discounts/campaigns?status=active" },
-            { label: "Scheduled", value: counts.get("scheduled") ?? 0, href: "/admin/discounts/campaigns?status=scheduled" },
-            { label: "Paused", value: counts.get("paused") ?? 0, href: "/admin/discounts/campaigns?status=paused" },
-            { label: "Expired", value: counts.get("expired") ?? 0, href: "/admin/discounts/campaigns?status=expired" },
-          ].map((card) => (
-            <Link
-              key={card.label}
-              href={card.href}
-              className="rounded-[8px] border border-admin-line bg-white px-4 py-3 hover:border-brand/40"
-            >
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-admin-muted">{card.label}</p>
-              <p className="mt-1 text-[22px] font-semibold leading-none text-ink">{card.value}</p>
-            </Link>
-          ))}
-        </div>
-
-        <form className="mb-4 flex flex-wrap items-end gap-2" action="/admin/discounts/campaigns">
-          <div>
-            <label className="admin-label" htmlFor="q">
-              Search
-            </label>
-            <input
-              id="q"
-              name="q"
-              defaultValue={params.q ?? ""}
-              className="admin-field w-[240px]"
-              placeholder="Name, slug or promo code"
-            />
-          </div>
-          <div>
-            <label className="admin-label" htmlFor="status">
-              Status
-            </label>
-            <select id="status" name="status" defaultValue={params.status ?? ""} className="admin-field w-[160px]">
-              <option value="">All statuses</option>
-              {STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {labelize(status)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            type="submit"
-            className="inline-flex h-9 items-center rounded-[6px] bg-navy px-4 text-[13px] font-medium text-white hover:bg-navy-deep"
-          >
-            Apply filters
-          </button>
-          {hasFilters ? (
-            <Link
-              href="/admin/discounts/campaigns"
-              className="inline-flex h-9 items-center rounded-[6px] border border-admin-line bg-white px-3 text-[13px] text-ink hover:bg-tile"
-            >
-              Clear
-            </Link>
-          ) : null}
-          <Link
-            href="/admin/discounts/coupons"
-            className="ml-auto inline-flex h-9 items-center rounded-[6px] border border-admin-line bg-white px-3 text-[13px] font-medium text-ink hover:bg-tile"
-          >
-            Manage coupons
-          </Link>
-        </form>
+        <ListFilters
+          basePath="/admin/discounts/campaigns"
+          params={{ q: params.q, status: params.status, size: params.size }}
+          search={{ placeholder: "Name, slug or promo code", ariaLabel: "Search campaigns by name, slug or promo code" }}
+          pills={[
+            { key: "all", label: "All", count: campaigns.length, patch: {}, active: !params.status },
+            ...STATUSES.map((status) => ({
+              key: status,
+              label: labelize(status),
+              count: counts.get(status) ?? 0,
+              patch: { status },
+              active: params.status === status,
+            })),
+          ]}
+        />
 
         <DataTable
           columns={[

@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { PageBody, PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type AdminTableRow } from "@/components/admin/DataTable";
+import { ListFilters } from "@/components/admin/ListFilters";
 import { guardPage } from "@/lib/admin/page-guard";
 import { getSetting } from "@/lib/admin/settings";
 import { connectToDatabase } from "@/lib/mongodb";
@@ -34,9 +34,11 @@ export default async function CustomersPage({
     filter.$or = [{ name: pattern }, { email: pattern }, { phone: pattern }];
   }
 
-  const [customers, total] = await Promise.all([
+  const [customers, total, blockedCount, activeCount] = await Promise.all([
     Customer.find(filter).sort({ createdAt: -1 }).skip((page - 1) * pageSize).limit(pageSize).lean(),
     Customer.countDocuments(filter),
+    Customer.countDocuments({ blocked: true }),
+    Customer.countDocuments({ blocked: false }),
   ]);
 
   const rows: AdminTableRow[] = customers.map((customer) => ({
@@ -80,44 +82,28 @@ export default async function CustomersPage({
         breadcrumbs={[{ label: "Sales" }, { label: "Customers" }]}
       />
       <PageBody>
-        <form className="mb-4 flex flex-wrap items-end gap-2" action="/admin/customers">
-          <div>
-            <label className="admin-label" htmlFor="q">
-              Search
-            </label>
-            <input
-              id="q"
-              name="q"
-              defaultValue={params.q ?? ""}
-              className="admin-field w-[260px]"
-              placeholder="Name, email or phone"
-            />
-          </div>
-          <div>
-            <label className="admin-label" htmlFor="blocked">
-              Status
-            </label>
-            <select id="blocked" name="blocked" defaultValue={params.blocked ?? ""} className="admin-field w-[140px]">
-              <option value="">All</option>
-              <option value="false">Active</option>
-              <option value="true">Blocked</option>
-            </select>
-          </div>
-          <button
-            type="submit"
-            className="inline-flex h-9 items-center rounded-[6px] bg-navy px-4 text-[13px] font-medium text-white hover:bg-navy-deep"
-          >
-            Apply filters
-          </button>
-          {hasFilters ? (
-            <Link
-              href="/admin/customers"
-              className="inline-flex h-9 items-center rounded-[6px] border border-admin-line bg-white px-3 text-[13px] text-ink hover:bg-tile"
-            >
-              Clear
-            </Link>
-          ) : null}
-        </form>
+        <ListFilters
+          basePath="/admin/customers"
+          params={{ q: params.q, blocked: params.blocked, size: params.size }}
+          search={{ placeholder: "Name, email or phone", ariaLabel: "Search customers by name, email or phone" }}
+          pills={[
+            { key: "all", label: "All", count: total, patch: {}, active: !params.blocked },
+            {
+              key: "active",
+              label: "Active",
+              count: activeCount,
+              patch: { blocked: "false" },
+              active: params.blocked === "false",
+            },
+            {
+              key: "blocked",
+              label: "Blocked",
+              count: blockedCount,
+              patch: { blocked: "true" },
+              active: params.blocked === "true",
+            },
+          ]}
+        />
 
         <DataTable
           columns={[
@@ -143,9 +129,10 @@ export default async function CustomersPage({
           defaultSort={{ key: "created", desc: true }}
           bulkOptions={[{ value: "delete", label: "Delete" }]}
           bulkAction={bulkDeleteCustomersFormAction}
+          rowActionsDisplay="menu"
           rowActions={[
-            { label: "Edit", kind: "edit", hrefPrefix: "/admin/customers" },
-            { label: "Delete", kind: "delete", onDeleteAction: deleteCustomerAction },
+            { label: "Edit", kind: "edit", hrefPrefix: "/admin/customers", hint: "E" },
+            { label: "Delete", kind: "delete", onDeleteAction: deleteCustomerAction, hint: "Z" },
           ]}
         />
       </PageBody>

@@ -7,7 +7,7 @@ import { getSetting } from "@/lib/admin/settings";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Category } from "@/models/Category";
 import { Product } from "@/models/Product";
-import InventoryFilters from "@/components/admin/inventory/InventoryFilters";
+import { ListFilters } from "@/components/admin/ListFilters";
 import ProductPhotoBoard, { type PhotoBoardProduct } from "@/components/admin/inventory/ProductPhotoBoard";
 import { sortCategoriesByPriority, rankStageExpression } from "@/lib/admin/category-priority";
 import { bulkProductsFormAction } from "@/app/(admin)/admin/(dashboard)/products/actions";
@@ -302,25 +302,74 @@ export default async function InventoryPage({
         }
       />
       <PageBody>
-        <div className="mb-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            { label: "Units on hand", value: totals.units.toLocaleString("en-US"), href: "/admin/inventory" },
-            { label: "Stock value", value: money(totals.value), href: "/admin/inventory" },
-            { label: "Understock", value: String(totals.low), href: "/admin/inventory?level=low" },
-            { label: "Out of stock", value: String(totals.out), href: "/admin/inventory?level=out" },
-          ].map((card) => (
-            <Link
-              key={card.label}
-              href={card.href}
-              className="rounded-[8px] border border-admin-line bg-white px-4 py-3 hover:border-brand/40"
-            >
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-admin-muted">{card.label}</p>
-              <p className="mt-1 text-[22px] font-semibold leading-none text-ink">{card.value}</p>
-            </Link>
-          ))}
-        </div>
-
-        <InventoryFilters categories={categories} />
+        <ListFilters
+          basePath="/admin/inventory"
+          params={{
+            q: params.q,
+            level: params.level,
+            category: params.category,
+            noImage: params.noImage,
+            noPrice: params.noPrice,
+            size: params.size,
+          }}
+          search={{ placeholder: "Product name or slug", ariaLabel: "Search inventory by product name or slug" }}
+          selects={[
+            {
+              param: "category",
+              ariaLabel: "Filter by category",
+              value: params.category,
+              options: [
+                { value: "", label: "All categories" },
+                ...categories.map((category) => ({ value: category.slug, label: category.name })),
+              ],
+            },
+            {
+              param: "noImage",
+              ariaLabel: "Filter by image state",
+              value: params.noImage,
+              options: [
+                { value: "", label: "Any images" },
+                { value: "1", label: "Missing images" },
+              ],
+            },
+            {
+              param: "noPrice",
+              ariaLabel: "Filter by price state",
+              value: params.noPrice,
+              options: [
+                { value: "", label: "Any price" },
+                { value: "1", label: "No price set" },
+              ],
+            },
+          ]}
+          pills={[
+            { key: "all", label: "All", patch: { level: null }, active: !params.level },
+            { key: "in", label: "In stock", patch: { level: "in" }, active: params.level === "in" },
+            {
+              key: "low",
+              label: "Understock",
+              count: totals.low,
+              patch: { level: "low" },
+              active: params.level === "low",
+            },
+            {
+              key: "out",
+              label: "Out of stock",
+              count: totals.out,
+              patch: { level: "out" },
+              active: params.level === "out",
+            },
+          ]}
+        >
+          <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-admin-line bg-tile px-3 text-[12px] text-admin-muted">
+            Units on hand
+            <span className="font-semibold text-ink">{totals.units.toLocaleString("en-US")}</span>
+          </span>
+          <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-admin-line bg-tile px-3 text-[12px] text-admin-muted">
+            Stock value
+            <span className="font-semibold text-ink">{money(totals.value)}</span>
+          </span>
+        </ListFilters>
 
         <DataTable
           columns={[
@@ -345,9 +394,10 @@ export default async function InventoryPage({
           defaultSort={{ key: "stock", desc: false }}
           bulkOptions={[{ value: "delete", label: "Delete" }]}
           bulkAction={bulkProductsFormAction}
+          rowActionsDisplay="menu"
           rowActions={[
-            { label: "Edit", kind: "edit", hrefPrefix: "/admin/inventory" },
-            { label: "Delete", kind: "delete", onDeleteAction: deleteInventoryAction },
+            { label: "Edit", kind: "edit", hrefPrefix: "/admin/inventory", hint: "E" },
+            { label: "Delete", kind: "delete", onDeleteAction: deleteInventoryAction, hint: "Z" },
           ]}
         />
       </PageBody>

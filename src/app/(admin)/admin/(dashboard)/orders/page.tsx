@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { PageBody, PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type AdminTableRow } from "@/components/admin/DataTable";
+import { ListFilters } from "@/components/admin/ListFilters";
 import { labelize, statusToneFor } from "@/components/admin/StatusBadge";
 import { guardPage } from "@/lib/admin/page-guard";
 import { getSetting } from "@/lib/admin/settings";
@@ -204,36 +204,7 @@ export default async function OrdersPage({
     },
   }));
 
-  const cards = [
-    { label: "Total", value: Array.from(summaryMap.values()).reduce((sum, value) => sum + value, 0) },
-    {
-      label: "New",
-      value: summaryMap.get("new") ?? 0,
-      href: "/admin/orders?status=new",
-    },
-    {
-      label: "Needs follow-up",
-      value: followUpCount,
-      href: "/admin/orders?followUp=1",
-    },
-    {
-      label: "In progress",
-      value:
-        (summaryMap.get("confirmed") ?? 0) +
-        (summaryMap.get("processing") ?? 0) +
-        (summaryMap.get("out_for_delivery") ?? 0),
-    },
-    {
-      label: "Delivered",
-      value: summaryMap.get("delivered") ?? 0,
-      href: "/admin/orders?status=delivered",
-    },
-    {
-      label: "Cancelled",
-      value: summaryMap.get("cancelled") ?? 0,
-      href: "/admin/orders?status=cancelled",
-    },
-  ];
+  const allCount = Array.from(summaryMap.values()).reduce((sum, value) => sum + value, 0);
 
   return (
     <>
@@ -243,165 +214,105 @@ export default async function OrdersPage({
         breadcrumbs={[{ label: "Sales" }, { label: "Orders" }]}
       />
       <PageBody>
-        <div className="mb-4 grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
-          {cards.map((card) => (
-            <Link
-              key={card.label}
-              href={card.href ?? "/admin/orders"}
-              className="rounded-[8px] border border-admin-line bg-white px-4 py-3 hover:border-brand/40"
-            >
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-admin-muted">
-                {card.label}
-              </p>
-              <p className="mt-1 text-[22px] font-semibold leading-none text-ink">{card.value}</p>
-            </Link>
-          ))}
-        </div>
-
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <Link
-            href="/admin/orders?followUp=1"
-            className={`inline-flex h-8 items-center rounded-[6px] border px-3 text-[12px] font-medium ${
-              followUp
-                ? "border-navy bg-navy text-white"
-                : "border-admin-line bg-white text-ink hover:bg-tile"
-            }`}
-          >
-            Needs follow-up
-          </Link>
-          <span className="text-[11px] text-admin-muted">
-            New for more than {whatsappOrder.followUpMinutes} minutes
-          </span>
-        </div>
-
-        <form className="mb-4 flex flex-wrap items-end gap-2" action="/admin/orders">
-          <div>
-            <label className="admin-label" htmlFor="q">
-              Search
-            </label>
-            <input
-              id="q"
-              name="q"
-              defaultValue={params.q ?? ""}
-              className="admin-field w-[260px]"
-              placeholder="Order number, name, email, phone, coupon"
-            />
-          </div>
-          <div>
-            <label className="admin-label" htmlFor="status">
-              Status
-            </label>
-            <select
-              id="status"
-              name="status"
-              defaultValue={params.status ?? ""}
-              className="admin-field w-[160px]"
-            >
-              <option value="">All statuses</option>
-              {ORDER_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {labelize(status)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="admin-label" htmlFor="payment">
-              Payment
-            </label>
-            <select
-              id="payment"
-              name="payment"
-              defaultValue={params.payment ?? ""}
-              className="admin-field w-[160px]"
-            >
-              <option value="">All payment</option>
-              {PAYMENT_STATUSES.map((payment) => (
-                <option key={payment} value={payment}>
-                  {labelize(payment)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="admin-label" htmlFor="invoice">
-              Invoice
-            </label>
-            <select id="invoice" name="invoice" defaultValue={params.invoice ?? ""} className="admin-field w-[150px]">
-              <option value="">All invoices</option>
-              <option value="issued">Issued</option>
-              <option value="missing">Missing</option>
-            </select>
-          </div>
-          <div>
-            <label className="admin-label" htmlFor="dateFrom">
-              From
-            </label>
-            <input
-              id="dateFrom"
-              name="dateFrom"
-              type="date"
-              defaultValue={params.dateFrom ?? ""}
-              className="admin-field w-[140px]"
-            />
-          </div>
-          <div>
-            <label className="admin-label" htmlFor="dateTo">
-              To
-            </label>
-            <input
-              id="dateTo"
-              name="dateTo"
-              type="date"
-              defaultValue={params.dateTo ?? ""}
-              className="admin-field w-[140px]"
-            />
-          </div>
-          <div>
-            <label className="admin-label" htmlFor="minTotal">
-              Min total
-            </label>
-            <input
-              id="minTotal"
-              name="minTotal"
-              type="number"
-              min="0"
-              step="0.01"
-              defaultValue={params.minTotal ?? ""}
-              className="admin-field w-[110px]"
-              placeholder="Min"
-            />
-          </div>
-          <div>
-            <label className="admin-label" htmlFor="maxTotal">
-              Max total
-            </label>
-            <input
-              id="maxTotal"
-              name="maxTotal"
-              type="number"
-              min="0"
-              step="0.01"
-              defaultValue={params.maxTotal ?? ""}
-              className="admin-field w-[110px]"
-              placeholder="Max"
-            />
-          </div>
-          <button
-            type="submit"
-            className="inline-flex h-9 items-center rounded-[6px] bg-navy px-4 text-[13px] font-medium text-white hover:bg-navy-deep"
-          >
-            Apply filters
-          </button>
-          {hasFilters ? (
-            <Link
-              href="/admin/orders"
-              className="inline-flex h-9 items-center rounded-[6px] border border-admin-line bg-white px-3 text-[13px] text-ink hover:bg-tile"
-            >
-              Clear
-            </Link>
-          ) : null}
-        </form>
+        <ListFilters
+          basePath="/admin/orders"
+          params={{
+            q: params.q,
+            status: params.status,
+            payment: params.payment,
+            invoice: params.invoice,
+            dateFrom: params.dateFrom,
+            dateTo: params.dateTo,
+            minTotal: params.minTotal,
+            maxTotal: params.maxTotal,
+            followUp: followUp ? "1" : undefined,
+            size: params.size,
+          }}
+          search={{
+            placeholder: "Order number, name, email, phone, coupon",
+            ariaLabel: "Search orders by number, customer or coupon",
+          }}
+          selects={[
+            {
+              param: "status",
+              ariaLabel: "Filter by order status",
+              value: params.status,
+              options: [
+                { value: "", label: "All statuses" },
+                ...ORDER_STATUSES.map((status) => ({ value: status, label: labelize(status) })),
+              ],
+            },
+            {
+              param: "payment",
+              ariaLabel: "Filter by payment status",
+              value: params.payment,
+              options: [
+                { value: "", label: "All payment" },
+                ...PAYMENT_STATUSES.map((payment) => ({ value: payment, label: labelize(payment) })),
+              ],
+            },
+            {
+              param: "invoice",
+              ariaLabel: "Filter by invoice state",
+              value: invoiceFilter || undefined,
+              options: [
+                { value: "", label: "All invoices" },
+                { value: "issued", label: "Issued" },
+                { value: "missing", label: "Missing" },
+              ],
+            },
+          ]}
+          dates={[
+            { param: "dateFrom", ariaLabel: "Placed from", value: params.dateFrom },
+            { param: "dateTo", ariaLabel: "Placed to", value: params.dateTo },
+          ]}
+          numbers={[
+            { param: "minTotal", ariaLabel: "Minimum total", value: params.minTotal, placeholder: "Min", step: "0.01" },
+            { param: "maxTotal", ariaLabel: "Maximum total", value: params.maxTotal, placeholder: "Max", step: "0.01" },
+          ]}
+          pills={[
+            { key: "all", label: "All", count: allCount, patch: {}, active: !params.status && !followUp },
+            {
+              key: "new",
+              label: "New",
+              count: summaryMap.get("new") ?? 0,
+              patch: { status: "new", followUp: null },
+              active: params.status === "new" && !followUp,
+            },
+            {
+              key: "follow-up",
+              label: "Follow-up",
+              count: followUpCount,
+              patch: { followUp: "1", status: null },
+              active: followUp,
+            },
+            {
+              key: "in-progress",
+              label: "In progress",
+              count:
+                (summaryMap.get("confirmed") ?? 0) +
+                (summaryMap.get("processing") ?? 0) +
+                (summaryMap.get("out_for_delivery") ?? 0),
+              patch: {},
+              active: false,
+              static: true,
+            },
+            {
+              key: "delivered",
+              label: "Delivered",
+              count: summaryMap.get("delivered") ?? 0,
+              patch: { status: "delivered", followUp: null },
+              active: params.status === "delivered",
+            },
+            {
+              key: "cancelled",
+              label: "Cancelled",
+              count: summaryMap.get("cancelled") ?? 0,
+              patch: { status: "cancelled", followUp: null },
+              active: params.status === "cancelled",
+            },
+          ]}
+        />
 
         <DataTable
           columns={[
@@ -430,9 +341,10 @@ export default async function OrdersPage({
           defaultSort={{ key: "created", desc: true }}
           bulkOptions={[{ value: "delete", label: "Delete" }]}
           bulkAction={bulkDeleteOrdersFormAction}
+          rowActionsDisplay="menu"
           rowActions={[
-            { label: "Edit", kind: "edit", hrefPrefix: "/admin/orders" },
-            { label: "Delete", kind: "delete", onDeleteAction: deleteOrderAction },
+            { label: "Edit", kind: "edit", hrefPrefix: "/admin/orders", hint: "E" },
+            { label: "Delete", kind: "delete", onDeleteAction: deleteOrderAction, hint: "Z" },
           ]}
         />
       </PageBody>

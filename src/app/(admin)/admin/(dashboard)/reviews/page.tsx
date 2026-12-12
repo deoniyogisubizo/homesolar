@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { PageBody, PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type AdminTableRow } from "@/components/admin/DataTable";
+import { ListFilters } from "@/components/admin/ListFilters";
 import { labelize, statusToneFor } from "@/components/admin/StatusBadge";
 import { guardPage } from "@/lib/admin/page-guard";
 import { connectToDatabase } from "@/lib/mongodb";
@@ -90,77 +90,35 @@ export default async function ReviewsPage({
         breadcrumbs={[{ label: "Catalog" }, { label: "Reviews" }]}
       />
       <PageBody>
-        <div className="mb-4 grid gap-2 sm:grid-cols-3">
-          {[
-            { label: "Pending", value: summaryMap.get("pending") ?? 0, href: "/admin/reviews?status=pending" },
-            { label: "Approved", value: summaryMap.get("approved") ?? 0, href: "/admin/reviews?status=approved" },
-            { label: "Rejected", value: summaryMap.get("rejected") ?? 0, href: "/admin/reviews?status=rejected" },
-          ].map((card) => (
-            <Link
-              key={card.label}
-              href={card.href}
-              className="rounded-[8px] border border-admin-line bg-white px-4 py-3 hover:border-brand/40"
-            >
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-admin-muted">{card.label}</p>
-              <p className="mt-1 text-[22px] font-semibold leading-none text-ink">{card.value}</p>
-            </Link>
-          ))}
-        </div>
-
-        <form className="mb-4 flex flex-wrap items-end gap-2" action="/admin/reviews">
-          <div>
-            <label className="admin-label" htmlFor="q">
-              Search
-            </label>
-            <input
-              id="q"
-              name="q"
-              defaultValue={params.q ?? ""}
-              className="admin-field w-[240px]"
-              placeholder="Author, title, body or product"
-            />
-          </div>
-          <div>
-            <label className="admin-label" htmlFor="status">
-              Status
-            </label>
-            <select id="status" name="status" defaultValue={params.status ?? ""} className="admin-field w-[160px]">
-              <option value="">All statuses</option>
-              {STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {labelize(status)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="admin-label" htmlFor="rating">
-              Rating
-            </label>
-            <select id="rating" name="rating" defaultValue={params.rating ?? ""} className="admin-field w-[140px]">
-              <option value="">Any rating</option>
-              {[5, 4, 3, 2, 1].map((value) => (
-                <option key={value} value={value}>
-                  {value} stars
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            type="submit"
-            className="inline-flex h-9 items-center rounded-[6px] bg-navy px-4 text-[13px] font-medium text-white hover:bg-navy-deep"
-          >
-            Apply filters
-          </button>
-          {hasFilters ? (
-            <Link
-              href="/admin/reviews"
-              className="inline-flex h-9 items-center rounded-[6px] border border-admin-line bg-white px-3 text-[13px] text-ink hover:bg-tile"
-            >
-              Clear
-            </Link>
-          ) : null}
-        </form>
+        <ListFilters
+          basePath="/admin/reviews"
+          params={{ q: params.q, status: params.status, rating: params.rating, size: params.size }}
+          search={{
+            placeholder: "Author, title, body or product",
+            ariaLabel: "Search reviews by author, title, body or product",
+          }}
+          selects={[
+            {
+              param: "rating",
+              ariaLabel: "Filter by rating",
+              value: params.rating,
+              options: [
+                { value: "", label: "Any rating" },
+                ...[5, 4, 3, 2, 1].map((value) => ({ value: String(value), label: `${value} stars` })),
+              ],
+            },
+          ]}
+          pills={[
+            { key: "all", label: "All", count: total, patch: {}, active: !params.status },
+            ...STATUSES.map((status) => ({
+              key: status,
+              label: labelize(status),
+              count: summaryMap.get(status) ?? 0,
+              patch: { status },
+              active: params.status === status,
+            })),
+          ]}
+        />
 
         <DataTable
           columns={[

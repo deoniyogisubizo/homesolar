@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { saveProductAction } from "@/app/(admin)/admin/(dashboard)/products/actions";
 import { Field, FieldGrid, FormSection } from "@/components/admin/FormSection";
+import { AdvancedFields } from "@/components/admin/AdvancedFields";
 import { ImagePicker } from "@/components/admin/ImagePicker";
 import { RichTextEditor } from "@/components/admin/RichTextEditor";
 import { SettingsSectionForm, fieldError, useSectionForm } from "@/components/admin/settings/SettingsForm";
@@ -64,14 +65,13 @@ export const EMPTY_PRODUCT: ProductFormValues = {
   highlightsText: "",
 };
 
-type Tab = "basics" | "media" | "details" | "variants" | "related" | "seo";
+type Tab = "basics" | "media" | "details" | "variants" | "seo";
 
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: "basics", label: "Basics" },
   { id: "media", label: "Media" },
   { id: "details", label: "Details" },
   { id: "variants", label: "Options and variants" },
-  { id: "related", label: "Related products" },
   { id: "seo", label: "SEO" },
 ];
 
@@ -271,7 +271,7 @@ export function ProductEditor({
               <FormSection title="Product identity">
                 <div className="space-y-4">
                   <FieldGrid>
-                    <Field label="Name" htmlFor="product-name" error={fieldError(form, "name")}>
+                    <Field label="Name" htmlFor="product-name" error={fieldError(form, "name")} className="md:col-span-2">
                       <input
                         id="product-name"
                         className="admin-field"
@@ -281,36 +281,6 @@ export function ProductEditor({
                           setValue({ ...value, name, ...(slugTouched ? {} : { slug: slugify(name) }) });
                         }}
                       />
-                    </Field>
-                    <Field label="Page title" htmlFor="product-page-title" hint="Optional browser title. Defaults to the name.">
-                      <input
-                        id="product-page-title"
-                        className="admin-field"
-                        value={value.pageTitle ?? ""}
-                        onChange={(event) => setValue({ ...value, pageTitle: event.target.value || null })}
-                      />
-                    </Field>
-                    <Field
-                      label="URL slug"
-                      htmlFor="product-slug"
-                      hint={`/product/${value.slug || "…"}`}
-                      error={fieldError(form, "slug")}
-                    >
-                      <input
-                        id="product-slug"
-                        className="admin-field"
-                        value={value.slug}
-                        onChange={(event) => {
-                          setSlugTouched(true);
-                          setValue({ ...value, slug: event.target.value.toLowerCase() });
-                        }}
-                      />
-                      {initial.id && initial.slug !== value.slug ? (
-                        <p className="admin-help text-warning">
-                          The old address /product/{initial.slug} will redirect here with a 308
-                          response, so existing links keep working.
-                        </p>
-                      ) : null}
                     </Field>
                     <Field label="Category" htmlFor="product-category" error={fieldError(form, "category")}>
                       <select
@@ -328,29 +298,55 @@ export function ProductEditor({
                       </select>
                     </Field>
                   </FieldGrid>
-                  <Field label="Tags" htmlFor="product-tags" hint="Comma-separated keywords used by search and filters.">
-                    <input
-                      id="product-tags"
-                      className="admin-field"
-                      placeholder="solar, inverter, home"
-                      value={value.tagsText}
-                      onChange={(event) => setValue({ ...value, tagsText: event.target.value })}
+                  <Field label="Short description" htmlFor="product-short" error={fieldError(form, "shortDescription")}>
+                    <textarea
+                      id="product-short"
+                      className="admin-field admin-textarea min-h-[80px]"
+                      value={value.shortDescription}
+                      onChange={(event) => setValue({ ...value, shortDescription: event.target.value })}
                     />
                   </Field>
-                  <FieldGrid columns={3}>
-                    <Field label="Publish status" htmlFor="product-publish">
-                      <select
-                        id="product-publish"
-                        className="admin-field"
-                        value={value.publishStatus}
-                        onChange={(event) =>
-                          setValue({ ...value, publishStatus: event.target.value as ProductFormValues["publishStatus"] })
-                        }
+                  <AdvancedFields label="URL, tags and card options" hint="Mostly leave these as they are.">
+                    <FieldGrid>
+                      <Field
+                        label="URL slug"
+                        htmlFor="product-slug"
+                        hint={`/product/${value.slug || "…"}`}
+                        error={fieldError(form, "slug")}
                       >
-                        <option value="draft">Draft</option>
-                        <option value="active">Active</option>
-                        <option value="archived">Archived</option>
-                      </select>
+                        <input
+                          id="product-slug"
+                          className="admin-field"
+                          value={value.slug}
+                          onChange={(event) => {
+                            setSlugTouched(true);
+                            setValue({ ...value, slug: event.target.value.toLowerCase() });
+                          }}
+                        />
+                        {initial.id && initial.slug !== value.slug ? (
+                          <p className="admin-help text-warning">
+                            The old address /product/{initial.slug} will redirect here with a 308
+                            response, so existing links keep working.
+                          </p>
+                        ) : null}
+                      </Field>
+                      <Field label="Page title" htmlFor="product-page-title" hint="Optional browser title. Defaults to the name.">
+                        <input
+                          id="product-page-title"
+                          className="admin-field"
+                          value={value.pageTitle ?? ""}
+                          onChange={(event) => setValue({ ...value, pageTitle: event.target.value || null })}
+                        />
+                      </Field>
+                    </FieldGrid>
+                    <Field label="Tags" htmlFor="product-tags" hint="Comma-separated keywords used by search and filters.">
+                      <input
+                        id="product-tags"
+                        className="admin-field"
+                        placeholder="solar, inverter, home"
+                        value={value.tagsText}
+                        onChange={(event) => setValue({ ...value, tagsText: event.target.value })}
+                      />
                     </Field>
                     <Field label="Badge" htmlFor="product-badge">
                       <select
@@ -366,26 +362,11 @@ export function ProductEditor({
                         <option value="sale">Sale</option>
                       </select>
                     </Field>
-                    <Field label="Low stock threshold" htmlFor="product-low-stock" hint="Defaults to 5 when empty.">
-                      <input
-                        id="product-low-stock"
-                        type="number"
-                        min={0}
-                        className="admin-field"
-                        value={value.lowStockThreshold ?? ""}
-                        onChange={(event) =>
-                          setValue({
-                            ...value,
-                            lowStockThreshold: event.target.value === "" ? null : Number(event.target.value),
-                          })
-                        }
-                      />
-                    </Field>
-                  </FieldGrid>
+                  </AdvancedFields>
                 </div>
               </FormSection>
 
-              <FormSection title="Price and stock">
+              <FormSection title="Pricing and stock">
                 <FieldGrid columns={3}>
                   <Field label="Price" htmlFor="product-price" error={fieldError(form, "price")}>
                     <input
@@ -403,22 +384,6 @@ export function ProductEditor({
                       }
                     />
                   </Field>
-                  <Field label="Compare-at price" htmlFor="product-compare" hint="Shown as a strikethrough original price.">
-                    <input
-                      id="product-compare"
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      className="admin-field"
-                      value={value.compareAtPrice ?? ""}
-                      onChange={(event) =>
-                        setValue({
-                          ...value,
-                          compareAtPrice: event.target.value === "" ? null : Number(event.target.value),
-                        })
-                      }
-                    />
-                  </Field>
                   <Field label="Stock quantity" htmlFor="product-stock">
                     <input
                       id="product-stock"
@@ -430,39 +395,88 @@ export function ProductEditor({
                       onChange={(event) => setValue({ ...value, stock: Number(event.target.value) })}
                     />
                   </Field>
-                </FieldGrid>
-                <FieldGrid>
-                  <Field label="Featured order" htmlFor="product-featured-order" hint="Blank hides it from featured ordering.">
-                    <input
-                      id="product-featured-order"
-                      type="number"
-                      min={0}
+                  <Field label="Publish status" htmlFor="product-publish">
+                    <select
+                      id="product-publish"
                       className="admin-field"
-                      value={value.featuredOrder ?? ""}
+                      value={value.publishStatus}
                       onChange={(event) =>
-                        setValue({
-                          ...value,
-                          featuredOrder: event.target.value === "" ? null : Number(event.target.value),
-                        })
+                        setValue({ ...value, publishStatus: event.target.value as ProductFormValues["publishStatus"] })
                       }
-                    />
-                  </Field>
-                  <Field label="Best seller order" htmlFor="product-best-order" hint="Blank hides it from best-seller ordering.">
-                    <input
-                      id="product-best-order"
-                      type="number"
-                      min={0}
-                      className="admin-field"
-                      value={value.bestSellerOrder ?? ""}
-                      onChange={(event) =>
-                        setValue({
-                          ...value,
-                          bestSellerOrder: event.target.value === "" ? null : Number(event.target.value),
-                        })
-                      }
-                    />
+                    >
+                      <option value="draft">Draft</option>
+                      <option value="active">Active</option>
+                      <option value="archived">Archived</option>
+                    </select>
                   </Field>
                 </FieldGrid>
+                <AdvancedFields label="Compare-at price, stock alert and merchandising" hint="Only when this product goes on sale or the homepage.">
+                  <FieldGrid>
+                    <Field label="Compare-at price" htmlFor="product-compare" hint="Shown as a strikethrough original price.">
+                      <input
+                        id="product-compare"
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        className="admin-field"
+                        value={value.compareAtPrice ?? ""}
+                        onChange={(event) =>
+                          setValue({
+                            ...value,
+                            compareAtPrice: event.target.value === "" ? null : Number(event.target.value),
+                          })
+                        }
+                      />
+                    </Field>
+                    <Field label="Low stock threshold" htmlFor="product-low-stock" hint="Defaults to 5 when empty.">
+                      <input
+                        id="product-low-stock"
+                        type="number"
+                        min={0}
+                        className="admin-field"
+                        value={value.lowStockThreshold ?? ""}
+                        onChange={(event) =>
+                          setValue({
+                            ...value,
+                            lowStockThreshold: event.target.value === "" ? null : Number(event.target.value),
+                          })
+                        }
+                      />
+                    </Field>
+                  </FieldGrid>
+                  <FieldGrid>
+                    <Field label="Featured order" htmlFor="product-featured-order" hint="Blank hides it from featured ordering.">
+                      <input
+                        id="product-featured-order"
+                        type="number"
+                        min={0}
+                        className="admin-field"
+                        value={value.featuredOrder ?? ""}
+                        onChange={(event) =>
+                          setValue({
+                            ...value,
+                            featuredOrder: event.target.value === "" ? null : Number(event.target.value),
+                          })
+                        }
+                      />
+                    </Field>
+                    <Field label="Best seller order" htmlFor="product-best-order" hint="Blank hides it from best-seller ordering.">
+                      <input
+                        id="product-best-order"
+                        type="number"
+                        min={0}
+                        className="admin-field"
+                        value={value.bestSellerOrder ?? ""}
+                        onChange={(event) =>
+                          setValue({
+                            ...value,
+                            bestSellerOrder: event.target.value === "" ? null : Number(event.target.value),
+                          })
+                        }
+                      />
+                    </Field>
+                  </FieldGrid>
+                </AdvancedFields>
               </FormSection>
             </>
           ) : null}
@@ -569,9 +583,8 @@ export function ProductEditor({
                   </p>
                 </div>
                 {fieldError(form, "images") ? <p className="admin-error">{fieldError(form, "images")}</p> : null}
-              </FormSection>
 
-              <FormSection title="Card copy" description="Optional card-specific text used instead of the product name.">
+              <AdvancedFields label="Card copy" hint="Optional card text used instead of the product name.">
                 <FieldGrid>
                   <Field label="Card title" htmlFor="product-card-title">
                     <input
@@ -590,6 +603,7 @@ export function ProductEditor({
                     />
                   </Field>
                 </FieldGrid>
+              </AdvancedFields>
               </FormSection>
             </>
           ) : null}
@@ -598,36 +612,12 @@ export function ProductEditor({
             <>
               <FormSection title="Descriptions">
                 <div className="space-y-4">
-                  <Field label="Short description" htmlFor="product-short" error={fieldError(form, "shortDescription")}>
-                    <textarea
-                      id="product-short"
-                      className="admin-field admin-textarea min-h-[80px]"
-                      value={value.shortDescription}
-                      onChange={(event) => setValue({ ...value, shortDescription: event.target.value })}
-                    />
-                  </Field>
                   <RichTextEditor
                     label="Full description"
                     id="product-description"
                     value={value.description}
                     onChange={(description) => setValue({ ...value, description })}
                   />
-                  <Field label="Details introduction" htmlFor="product-details-intro" hint="Opening paragraph on the details tab.">
-                    <textarea
-                      id="product-details-intro"
-                      className="admin-field admin-textarea min-h-[80px]"
-                      value={value.detailsIntro}
-                      onChange={(event) => setValue({ ...value, detailsIntro: event.target.value })}
-                    />
-                  </Field>
-                  <Field label="Shipping and returns" htmlFor="product-shipping">
-                    <textarea
-                      id="product-shipping"
-                      className="admin-field admin-textarea min-h-[80px]"
-                      value={value.shippingReturns}
-                      onChange={(event) => setValue({ ...value, shippingReturns: event.target.value })}
-                    />
-                  </Field>
                   <Field label="Highlights" htmlFor="product-highlights" hint="One highlight per line.">
                     <textarea
                       id="product-highlights"
@@ -636,6 +626,24 @@ export function ProductEditor({
                       onChange={(event) => setValue({ ...value, highlightsText: event.target.value })}
                     />
                   </Field>
+                  <AdvancedFields label="Details tab intro, shipping and returns" hint="Optional copy blocks on the product page.">
+                    <Field label="Details introduction" htmlFor="product-details-intro" hint="Opening paragraph on the details tab.">
+                      <textarea
+                        id="product-details-intro"
+                        className="admin-field admin-textarea min-h-[80px]"
+                        value={value.detailsIntro}
+                        onChange={(event) => setValue({ ...value, detailsIntro: event.target.value })}
+                      />
+                    </Field>
+                    <Field label="Shipping and returns" htmlFor="product-shipping">
+                      <textarea
+                        id="product-shipping"
+                        className="admin-field admin-textarea min-h-[80px]"
+                        value={value.shippingReturns}
+                        onChange={(event) => setValue({ ...value, shippingReturns: event.target.value })}
+                      />
+                    </Field>
+                  </AdvancedFields>
                 </div>
               </FormSection>
 
@@ -945,6 +953,17 @@ export function ProductEditor({
                 ) : (
                   <p className="text-[12px] text-admin-muted">No size guide.</p>
                 )}
+              </FormSection>
+
+              <FormSection title="Related products" description="Suggested alongside this product on the detail page.">
+                <ProductPicker
+                  value={value.relatedProductIds}
+                  onChange={(relatedProductIds) => setValue({ ...value, relatedProductIds })}
+                  initialOptions={relatedOptions}
+                  max={12}
+                  label="Related products"
+                  hint="Only active products are shown on the storefront. Order matters."
+                />
               </FormSection>
             </>
           ) : null}
@@ -1300,19 +1319,6 @@ export function ProductEditor({
                 </div>
               </FormSection>
             </>
-          ) : null}
-
-          {tab === "related" ? (
-            <FormSection title="Related products" description="Suggested alongside this product on the detail page.">
-              <ProductPicker
-                value={value.relatedProductIds}
-                onChange={(relatedProductIds) => setValue({ ...value, relatedProductIds })}
-                initialOptions={relatedOptions}
-                max={12}
-                label="Related products"
-                hint="Only active products are shown on the storefront. Order matters."
-              />
-            </FormSection>
           ) : null}
 
           {tab === "seo" ? (

@@ -12,7 +12,7 @@ export type AdminSide = "shop" | "developer";
 
 export const SIDE_LABELS: Record<AdminSide, string> = {
   shop: "Shop Management",
-  developer: "Developer & Design",
+  developer: "Developer & System",
 };
 
 export type AdminNavGroup = {
@@ -24,7 +24,9 @@ export type AdminNavGroup = {
 
 const SIDE_ACCESS: Record<AdminRole, Array<AdminSide | "both">> = {
   owner: ["both"],
-  developer: ["developer"],
+  // The developer is the super admin: they see both halves and hold every
+  // permission, including writing the catalogue the shop side owns.
+  developer: ["both"],
   shop_admin: ["shop"],
   photographer: ["shop"],
   // Legacy accounts keep seeing both halves, filtered further by permission.
@@ -39,12 +41,21 @@ export function canSeeSide(role: AdminRole, side: AdminSide): boolean {
   return access.includes("both") || access.includes(side);
 }
 
+/**
+ * The shop half is deliberately short: the ten links a shopkeeper touches every
+ * day. Everything else — storefront design, every settings page, SEO,
+ * performance, users and the audit log — lives on the developer half, which the
+ * developer (super admin) and the owner see.
+ */
 export const ADMIN_NAV: AdminNavGroup[] = [
   // ---------------------------------------------------------------- shopkeeper
   {
     side: "shop",
     label: "Overview",
-    items: [{ label: "Dashboard", href: "/admin", icon: "gauge", permission: "dashboard:read", exact: true }],
+    items: [
+      { label: "Dashboard", href: "/admin", icon: "gauge", permission: "dashboard:read", exact: true },
+      { label: "Reports", href: "/admin/reports", icon: "bar-chart", permission: "reports:read" },
+    ],
   },
   {
     side: "shop",
@@ -52,14 +63,6 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { label: "Orders", href: "/admin/orders", icon: "receipt", permission: "orders:read" },
       { label: "Customers", href: "/admin/customers", icon: "users", permission: "customers:read" },
-    ],
-  },
-  {
-    side: "shop",
-    label: "Promotions",
-    items: [
-      { label: "Campaigns", href: "/admin/discounts/campaigns", icon: "megaphone", permission: "campaigns:read" },
-      { label: "Coupons", href: "/admin/discounts/coupons", icon: "tag", permission: "coupons:read" },
     ],
   },
   {
@@ -74,12 +77,27 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   },
   {
     side: "shop",
-    label: "Reports",
-    items: [{ label: "Reports", href: "/admin/reports", icon: "bar-chart", permission: "reports:read" }],
+    label: "Promotions",
+    items: [
+      { label: "Campaigns", href: "/admin/discounts/campaigns", icon: "megaphone", permission: "campaigns:read" },
+      { label: "Coupons", href: "/admin/discounts/coupons", icon: "tag", permission: "coupons:read" },
+    ],
+  },
+  // ----------------------------------------------------------------- developer
+  {
+    side: "developer",
+    label: "Storefront design",
+    items: [
+      { label: "Homepage", href: "/admin/storefront/homepage", icon: "layout", permission: "homepage:read" },
+      { label: "Navigation", href: "/admin/storefront/navigation", icon: "menu", permission: "navigation:read" },
+      { label: "Footer", href: "/admin/storefront/footer", icon: "panel-bottom", permission: "footer:read" },
+      { label: "Pages", href: "/admin/storefront/pages", icon: "file-text", permission: "pages:read" },
+      { label: "Media library", href: "/admin/media", icon: "image", permission: "media:read" },
+    ],
   },
   {
-    side: "shop",
-    label: "Shop Settings",
+    side: "developer",
+    label: "Shop settings",
     items: [
       { label: "Contact and social", href: "/admin/settings/contact", icon: "phone", permission: "contact:read" },
       {
@@ -96,21 +114,9 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       },
     ],
   },
-  // ----------------------------------------------------------------- developer
   {
     side: "developer",
-    label: "Design & Layout",
-    items: [
-      { label: "Homepage", href: "/admin/storefront/homepage", icon: "layout", permission: "homepage:read" },
-      { label: "Navigation", href: "/admin/storefront/navigation", icon: "menu", permission: "navigation:read" },
-      { label: "Footer", href: "/admin/storefront/footer", icon: "panel-bottom", permission: "footer:read" },
-      { label: "Pages", href: "/admin/storefront/pages", icon: "file-text", permission: "pages:read" },
-      { label: "Media library", href: "/admin/media", icon: "image", permission: "media:read" },
-    ],
-  },
-  {
-    side: "developer",
-    label: "System Settings",
+    label: "System settings",
     items: [
       { label: "General", href: "/admin/settings/general", icon: "settings", permission: "settings:read" },
       {
@@ -136,7 +142,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   },
   {
     side: "developer",
-    label: "SEO & Performance",
+    label: "SEO and performance",
     items: [
       { label: "SEO", href: "/admin/settings/seo", icon: "search", permission: "seo:read" },
       { label: "SEO Health", href: "/admin/seo-health", icon: "gauge", permission: "seo:read" },

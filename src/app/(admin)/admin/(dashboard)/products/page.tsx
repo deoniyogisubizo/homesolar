@@ -3,12 +3,18 @@ import { PageBody, PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type AdminTableRow } from "@/components/admin/DataTable";
 import { labelize, statusToneFor } from "@/components/admin/StatusBadge";
 import { ProductImportDialog } from "@/components/admin/catalog/ProductImportDialog";
-import { bulkProductsFormAction, deleteProductAction } from "@/app/(admin)/admin/(dashboard)/products/actions";
+import { ListFilters } from "@/components/admin/ListFilters";
+import {
+  bulkProductsFormAction,
+  deleteProductAction,
+  duplicateProductAction,
+} from "@/app/(admin)/admin/(dashboard)/products/actions";
 import { guardPage } from "@/lib/admin/page-guard";
 import { getSetting } from "@/lib/admin/settings";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Category } from "@/models/Category";
 import { Product } from "@/models/Product";
+import { resolveProductImage } from "@/lib/product-image";
 
 export const metadata = { title: "Products" };
 
@@ -45,9 +51,9 @@ export default async function ProductsPage({
     const pattern = new RegExp(params.q.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
     filter.$or = [{ name: pattern }, { slug: pattern }, { tags: pattern }];
   }
-  const categoryBySlug = new Map(categories.map((category) => [category.slug, category]));
-  if (params.category && categoryBySlug.has(params.category)) {
-    filter.category = categoryBySlug.get(params.category)!._id;
+  const categoryById = new Map(categories.map((category) => [String(category._id), category]));
+  if (params.category && /^[a-f\d]{24}$/i.test(params.category) && categoryById.has(params.category)) {
+    filter.category = categoryById.get(params.category)!._id;
   }
 
   const [products, total, summary] = await Promise.all([
@@ -78,11 +84,16 @@ export default async function ProductsPage({
 
     return {
       id: String(product._id),
+      label: product.name,
       cells: {
         name: {
           label: product.name,
           href: `/admin/products/${product._id}`,
           sub: product.shortDescription || undefined,
+          image: {
+            src: resolveProductImage(product.image || product.images?.[0]?.src),
+            alt: product.name,
+          },
         },
         category: { label: product.category?.name ?? "Uncategorised", sub: product.category?.slug },
         price: {
@@ -139,87 +150,53 @@ export default async function ProductsPage({
         }
       />
       <PageBody>
-        <div className="mb-4 grid gap-2 sm:grid-cols-3">
-          {[
-            { label: "Active", value: activeCount, href: "/admin/products?status=active" },
-            { label: "Drafts", value: draftCount, href: "/admin/products?status=draft" },
-            { label: "Archived", value: archivedCount, href: "/admin/products?status=archived" },
-          ].map((card) => (
-            <Link
-              key={card.label}
-              href={card.href}
-              className="rounded-[8px] border border-admin-line bg-white px-4 py-3 hover:border-brand/40"
-            >
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-admin-muted">{card.label}</p>
-              <p className="mt-1 text-[22px] font-semibold leading-none text-ink">{card.value}</p>
-            </Link>
-          ))}
-        </div>
-
-        <form className="mb-4 flex flex-wrap items-end gap-2" action="/admin/products">
-          <div>
-            <label className="admin-label" htmlFor="q">
-              Search
-            </label>
-            <input
-              id="q"
-              name="q"
-              defaultValue={params.q ?? ""}
-              className="admin-field w-[220px]"
-              placeholder="Name, slug or tag"
-            />
-          </div>
-          <div>
-            <label className="admin-label" htmlFor="status">
-              Status
-            </label>
-            <select id="status" name="status" defaultValue={params.status ?? ""} className="admin-field w-[150px]">
-              <option value="">All statuses</option>
-              {STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {labelize(status)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="admin-label" htmlFor="category">
-              Category
-            </label>
-            <select id="category" name="category" defaultValue={params.category ?? ""} className="admin-field w-[180px]">
-              <option value="">All categories</option>
-              {categories.map((category) => (
-                <option key={String(category._id)} value={category.slug}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="admin-label" htmlFor="stock">
-              Stock
-            </label>
-            <select id="stock" name="stock" defaultValue={params.stock ?? ""} className="admin-field w-[150px]">
-              <option value="">Any stock</option>
-              <option value="low">Low stock</option>
-              <option value="out">Out of stock</option>
-            </select>
-          </div>
-          <button
-            type="submit"
-            className="inline-flex h-9 items-center rounded-[6px] bg-navy px-4 text-[13px] font-medium text-white hover:bg-navy-deep"
-          >
-            Apply filters
-          </button>
-          {hasFilters ? (
-            <Link
-              href="/admin/products"
-              className="inline-flex h-9 items-center rounded-[6px] border border-admin-line bg-white px-3 text-[13px] text-ink hover:bg-tile"
-            >
-              Clear
-            </Link>
-          ) : null}
-        </form>
+        <ListFilters
+          basePath="/admin/products"
+          params={{
+            q: params.q,
+            status: params.status,
+            category: params.category,
+            stock: params.stock,
+            size: params.size,
+          }}
+          search={{ placeholder: "Search product name, slug or tag", ariaLabel: "Search products by name, slug or tag" }}
+          selects={[
+            {
+              param: "category",
+              ariaLabel: "Filter by category",
+              value: params.category,
+              options: [
+                { value: "", label: "All categories" },
+                ...categories.map((category) => ({ value: String(category._id), label: category.name })),
+              ],
+            },
+          ]}
+          pills={[
+            { key: "all", label: "All", count: total, patch: {}, active: !params.status && !params.stock },
+            {
+              key: "active",
+              label: "Active",
+              count: activeCount,
+              patch: { status: "active" },
+              active: params.status === "active",
+            },
+            {
+              key: "draft",
+              label: "Drafts",
+              count: draftCount,
+              patch: { status: "draft" },
+              active: params.status === "draft",
+            },
+            {
+              key: "archived",
+              label: "Archived",
+              count: archivedCount,
+              patch: { status: "archived" },
+              active: params.status === "archived",
+            },
+            { key: "low", label: "Low stock", patch: { stock: "low" }, active: params.stock === "low" },
+          ]}
+        />
 
         <DataTable
           columns={[
@@ -247,9 +224,17 @@ export default async function ProductsPage({
             { value: "delete", label: "Delete" },
           ]}
           bulkAction={bulkProductsFormAction}
+          rowActionsDisplay="menu"
           rowActions={[
-            { label: "Edit", kind: "edit", hrefPrefix: "/admin/products" },
-            { label: "Delete", kind: "delete", onDeleteAction: deleteProductAction },
+            { label: "Edit", kind: "edit", hrefPrefix: "/admin/products", hint: "E" },
+            {
+              label: "Duplicate",
+              kind: "custom",
+              hint: "C",
+              onSelectAction: duplicateProductAction,
+              successMessage: "Duplicated as a draft — variants were not copied.",
+            },
+            { label: "Delete", kind: "delete", onDeleteAction: deleteProductAction, hint: "Z" },
           ]}
           emptyTitle={hasFilters ? "No products match these filters" : "No products yet"}
           emptyDescription={

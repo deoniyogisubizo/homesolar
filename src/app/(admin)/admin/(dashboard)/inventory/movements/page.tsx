@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { PageBody, PageHeader } from "@/components/admin/PageHeader";
 import { DataTable, type AdminTableRow } from "@/components/admin/DataTable";
+import { ListFilters } from "@/components/admin/ListFilters";
 import { labelize } from "@/components/admin/StatusBadge";
 import { guardPage } from "@/lib/admin/page-guard";
 import { connectToDatabase } from "@/lib/mongodb";
@@ -87,47 +87,25 @@ export default async function InventoryMovementsPage({
         ]}
       />
       <PageBody>
-        <form className="mb-4 flex flex-wrap items-end gap-2" action="/admin/inventory/movements">
-          <div>
-            <label className="admin-label" htmlFor="q">
-              Search
-            </label>
-            <input
-              id="q"
-              name="q"
-              defaultValue={params.q ?? ""}
-              className="admin-field w-[240px]"
-              placeholder="Product, staff, SKU or note"
-            />
-          </div>
-          <div>
-            <label className="admin-label" htmlFor="reason">
-              Reason
-            </label>
-            <select id="reason" name="reason" defaultValue={params.reason ?? ""} className="admin-field w-[190px]">
-              <option value="">All reasons</option>
-              {STOCK_REASONS.map((reason) => (
-                <option key={reason} value={reason}>
-                  {labelize(reason)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            type="submit"
-            className="inline-flex h-9 items-center rounded-[6px] bg-navy px-4 text-[13px] font-medium text-white hover:bg-navy-deep"
-          >
-            Apply filters
-          </button>
-          {hasFilters ? (
-            <Link
-              href="/admin/inventory/movements"
-              className="inline-flex h-9 items-center rounded-[6px] border border-admin-line bg-white px-3 text-[13px] text-ink hover:bg-tile"
-            >
-              Clear
-            </Link>
-          ) : null}
-        </form>
+        <ListFilters
+          basePath="/admin/inventory/movements"
+          params={{ q: params.q, reason: params.reason, size: params.size }}
+          search={{
+            placeholder: "Product, staff, SKU or note",
+            ariaLabel: "Search stock movements by product, staff, SKU or note",
+          }}
+          selects={[
+            {
+              param: "reason",
+              ariaLabel: "Filter by reason",
+              value: params.reason,
+              options: [
+                { value: "", label: "All reasons" },
+                ...STOCK_REASONS.map((reason) => ({ value: reason, label: labelize(reason) })),
+              ],
+            },
+          ]}
+        />
 
         <DataTable
           columns={[

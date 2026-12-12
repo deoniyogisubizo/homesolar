@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ASSIGNABLE_ADMIN_ROLES, ROLE_LABELS, can, isAdminRole } from "@/lib/admin/permissions";
-import { canSeeSide } from "@/lib/admin/nav";
+import { ADMIN_NAV, canSeeSide } from "@/lib/admin/nav";
 
 describe("split admin roles", () => {
   it("keeps legacy roles readable for sign-in", () => {
@@ -69,15 +69,22 @@ describe("split admin roles", () => {
     }
   });
 
-  it("developer only reads the shop's catalogue and never writes it", () => {
-    expect(can("developer", "products:read")).toBe(true);
-    expect(can("developer", "products:write")).toBe(false);
-    expect(can("developer", "orders:read")).toBe(true);
-    expect(can("developer", "orders:write")).toBe(false);
-    expect(can("developer", "inventory:write")).toBe(false);
-    expect(can("developer", "shipping:write")).toBe(false);
-    expect(can("developer", "contact:write")).toBe(false);
-    expect(can("developer", "campaigns:write")).toBe(false);
+  it("developer is the super admin with full access", () => {
+    const full = [
+      "products:read",
+      "products:write",
+      "orders:read",
+      "orders:write",
+      "inventory:write",
+      "shipping:write",
+      "contact:write",
+      "campaigns:write",
+      "users:write",
+      "settings:write",
+    ];
+    for (const permission of full) {
+      expect(can("developer", permission as never)).toBe(true);
+    }
   });
 
   it("shop admin runs products, stock, orders, customers and shop settings", () => {
@@ -125,12 +132,36 @@ describe("split admin roles", () => {
   it("shows each role only its half of the sidebar", () => {
     expect(canSeeSide("owner", "shop")).toBe(true);
     expect(canSeeSide("owner", "developer")).toBe(true);
-    expect(canSeeSide("developer", "shop")).toBe(false);
+    // The developer is the super admin: both halves.
+    expect(canSeeSide("developer", "shop")).toBe(true);
     expect(canSeeSide("developer", "developer")).toBe(true);
     expect(canSeeSide("shop_admin", "shop")).toBe(true);
     expect(canSeeSide("shop_admin", "developer")).toBe(false);
     expect(canSeeSide("photographer", "shop")).toBe(true);
     expect(canSeeSide("photographer", "developer")).toBe(false);
+  });
+
+  it("keeps the shop half to the ten day-to-day links", () => {
+    const shopItems = ADMIN_NAV.filter((group) => group.side === "shop").flatMap((group) => group.items);
+    expect(shopItems).toHaveLength(10);
+    const hrefs = shopItems.map((item) => item.href);
+    expect(hrefs).toEqual([
+      "/admin",
+      "/admin/reports",
+      "/admin/orders",
+      "/admin/customers",
+      "/admin/products",
+      "/admin/categories",
+      "/admin/inventory",
+      "/admin/reviews",
+      "/admin/discounts/campaigns",
+      "/admin/discounts/coupons",
+    ]);
+    // Nothing settings-, SEO- or design-shaped belongs on the shop half.
+    expect(hrefs.some((href) => href.startsWith("/admin/settings"))).toBe(false);
+    expect(hrefs.some((href) => href.startsWith("/admin/storefront"))).toBe(false);
+    expect(hrefs).not.toContain("/admin/users");
+    expect(hrefs).not.toContain("/admin/audit");
   });
 
   it("keeps every role able to read the dashboard", () => {
