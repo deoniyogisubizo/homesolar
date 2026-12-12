@@ -13,7 +13,11 @@
  * most browsed leaf is the first thing a shopper sees.
  */
 
-/** Electronics leaves the storefront navigation shows. */
+/**
+ * Electronics leaves the storefront navigation shows: the shop's lead
+ * departments — component shelves (resistors, capacitors, diodes, transistors,
+ * inductors, ICs), audio, home & kitchen, plus Accessories, which leads.
+ */
 export const VISIBLE_NAV_CATEGORY_SLUGS = [
   "accessories",
   "audio",
@@ -21,6 +25,8 @@ export const VISIBLE_NAV_CATEGORY_SLUGS = [
   "resistors",
   "transistors",
   "capacitors",
+  "diodes-rectifiers",
+  "inductors",
   "home-appliances",
 ] as const;
 

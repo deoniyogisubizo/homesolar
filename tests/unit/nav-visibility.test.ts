@@ -37,12 +37,16 @@ describe("filterNavCategories", () => {
   it("hides microcontrollers, sensors and every other leaf", () => {
     expect(isNavCategoryVisible("microcontrollers-boards")).toBe(false);
     expect(isNavCategoryVisible("sensors-modules")).toBe(false);
-    expect(isNavCategoryVisible("diodes-rectifiers")).toBe(false);
     expect(isNavCategoryVisible("mosfets")).toBe(false);
     expect(isNavCategoryVisible("switches")).toBe(false);
+    expect(isNavCategoryVisible("logic-ics")).toBe(false);
+    expect(isNavCategoryVisible("potentiometers")).toBe(false);
+    expect(isNavCategoryVisible("voltage-regulators")).toBe(false);
+    expect(isNavCategoryVisible("motors-pumps")).toBe(false);
+    expect(isNavCategoryVisible("tools-equipment")).toBe(false);
   });
 
-  it("keeps the seven electronics leaves the shop leads with", () => {
+  it("keeps the electronics leaves the shop leads with", () => {
     expect([...VISIBLE_NAV_CATEGORY_SLUGS]).toEqual([
       "accessories",
       "audio",
@@ -50,6 +54,8 @@ describe("filterNavCategories", () => {
       "resistors",
       "transistors",
       "capacitors",
+      "diodes-rectifiers",
+      "inductors",
       "home-appliances",
     ]);
     for (const slug of VISIBLE_NAV_CATEGORY_SLUGS) {
