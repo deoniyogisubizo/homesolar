@@ -1349,11 +1349,20 @@ async function main() {
     );
   }
 
-  // Create admin user if not exists
-  const adminEmail = "admin@solarhome.com";
+  // Create the owner (super admin) account if it does not exist yet. The
+  // password comes from the environment so it is never baked into the
+  // repository; .env.local is git-ignored.
+  const adminEmail = process.env.ADMIN_SEED_EMAIL ?? "admin@solarhome.com";
+  const adminPassword = process.env.ADMIN_SEED_PASSWORD;
   const existingAdmin = await AdminUser.findOne({ email: adminEmail }).lean();
   if (!existingAdmin) {
-    const passwordHash = await bcrypt.hash("admin123!", 12);
+    if (!adminPassword) {
+      throw new Error(
+        "ADMIN_SEED_PASSWORD is not set — the owner account cannot be created without it. " +
+          "Add it to .env.local (git-ignored) and run the seed again.",
+      );
+    }
+    const passwordHash = await bcrypt.hash(adminPassword, 12);
     await AdminUser.create({
       name: "Admin",
       email: adminEmail,
@@ -1363,7 +1372,7 @@ async function main() {
       forcePasswordChange: false,
       sessionVersion: 1,
     });
-    console.log("Admin user created: admin@solarhome.com / admin123!");
+    console.log(`Admin user created: ${adminEmail} (password from ADMIN_SEED_PASSWORD)`);
   } else {
     console.log("Admin user already exists");
   }

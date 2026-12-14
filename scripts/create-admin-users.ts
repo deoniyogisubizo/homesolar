@@ -5,40 +5,49 @@
  * Safe to run again — it only creates accounts that do not exist yet and
  * resets the password of an existing account only when --reset is passed.
  *
+ * Staff passwords are read from the environment (.env.local is git-ignored, so
+ * no password is baked into the repository). When a variable is missing the
+ * script generates a strong one-off password and prints it — change it after
+ * the first sign-in.
+ *
  * Usage:
  *   npx tsx scripts/create-admin-users.ts            # create missing accounts
  *   npx tsx scripts/create-admin-users.ts --reset    # also reset their passwords
  */
 import dotenv from "dotenv";
 import bcrypt from "bcryptjs";
+import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { AdminUser } from "../src/models/AdminUser";
 import type { AdminRole } from "../src/lib/admin/permissions";
 
 dotenv.config({ path: ".env.local" });
 
-/** The inventory account shares the default admin password ("admin123!"). */
-const DEFAULT_PASSWORD = "admin123!";
+/** Environment variable holding each account's password. */
+const PASSWORD_ENV: Record<string, string> = {
+  developer: "ADMIN_DEVELOPER_PASSWORD",
+  shop_admin: "ADMIN_SHOP_PASSWORD",
+  photographer: "ADMIN_INVENTORY_PASSWORD",
+};
 
-const ACCOUNTS: Array<{ name: string; email: string; role: AdminRole; password: string }> = [
-  {
-    name: "Developer",
-    email: "developer@solarhome.com",
-    role: "developer",
-    password: "developer125!",
-  },
-  {
-    name: "Shop Admin",
-    email: "shop@solarhome.com",
-    role: "shop_admin",
-    password: "shop125!",
-  },
-  {
-    name: "Inventory",
-    email: "inventory@solarhome.com",
-    role: "photographer",
-    password: DEFAULT_PASSWORD,
-  },
+/**
+ * The account's password: the environment value when set, otherwise a strong
+ * generated one that is printed so the operator can use it once.
+ */
+function passwordFor(role: string): string {
+  const envVar = PASSWORD_ENV[role];
+  const fromEnv = envVar ? process.env[envVar] : undefined;
+  if (fromEnv && fromEnv.trim()) return fromEnv.trim();
+
+  const generated = crypto.randomBytes(18).toString("base64url");
+  console.log(`  ${envVar ?? "password"} is not set — using this generated password: ${generated}`);
+  return generated;
+}
+
+const ACCOUNTS: Array<{ name: string; email: string; role: AdminRole; envVar: string }> = [
+  { name: "Developer", email: "developer@solarhome.com", role: "developer", envVar: "ADMIN_DEVELOPER_PASSWORD" },
+  { name: "Shop Admin", email: "shop@solarhome.com", role: "shop_admin", envVar: "ADMIN_SHOP_PASSWORD" },
+  { name: "Inventory", email: "inventory@solarhome.com", role: "photographer", envVar: "ADMIN_INVENTORY_PASSWORD" },
 ];
 
 const reset = process.argv.includes("--reset");
@@ -52,28 +61,30 @@ async function main() {
   for (const account of ACCOUNTS) {
     const existing = await AdminUser.findOne({ email: account.email });
     if (!existing) {
+      const password = passwordFor(account.role);
       await AdminUser.create({
         name: account.name,
         email: account.email,
         role: account.role,
-        passwordHash: await bcrypt.hash(account.password, 12),
+        passwordHash: await bcrypt.hash(password, 12),
         active: true,
         forcePasswordChange: false,
         sessionVersion: 1,
       });
-      console.log(`Created ${account.role} account: ${account.email} / ${account.password}`);
+      console.log(`Created ${account.role} account: ${account.email} / ${password}`);
       continue;
     }
 
     if (reset) {
+      const password = passwordFor(account.role);
       existing.role = account.role;
       existing.active = true;
       existing.forcePasswordChange = false;
-      existing.passwordHash = await bcrypt.hash(account.password, 12);
+      existing.passwordHash = await bcrypt.hash(password, 12);
       // Drop any live sessions so the new password takes effect immediately.
       existing.sessionVersion += 1;
       await existing.save();
-      console.log(`Reset ${account.role} account: ${account.email} / ${account.password}`);
+      console.log(`Reset ${account.role} account: ${account.email} / ${password}`);
       continue;
     }
 
